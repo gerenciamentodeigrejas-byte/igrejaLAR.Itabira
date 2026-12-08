@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caixa - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --green: #10b981;
+    --red: #ef4444;
+    --bg-color: #f8fafc;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+  }
+
+  .caixa-page { padding: 20px; max-width: 1000px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  
+  /* Header */
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+  
+  /* Cartão de Saldo */
+  .saldo-card { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-radius: 16px; padding: 30px; color: white; display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+  .saldo-card-info h3 { font-size: 0.9rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 10px 0; }
+  .saldo-card-info h2 { font-size: 2.5rem; font-weight: 800; margin: 0; }
+  
+  /* Botões de Ação Rápida */
+  .action-buttons { display: flex; gap: 15px; margin-bottom: 30px; flex-wrap: wrap; }
+  .btn-action { flex: 1; min-width: 150px; padding: 15px; border-radius: 12px; border: none; font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; transition: 0.2s; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+  .btn-action:hover { transform: translateY(-2px); }
+  .btn-entrada { background: var(--green); }
+  .btn-saida { background: var(--red); }
+  .btn-relatorio { background: #fff; color: var(--text-main); border: 1px solid var(--border); }
+  .btn-import { background: #f59e0b; color: #fff; }
+  
+  /* Área do Histórico */
+  .historico-section { background: #fff; border-radius: 16px; padding: 25px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+  .historico-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
+  .historico-header h3 { margin: 0; font-size: 1.2rem; color: var(--text-main); }
+  
+  /* Filtros */
+  .filtros { display: flex; gap: 10px; background: #f1f5f9; padding: 5px; border-radius: 20px; }
+  .filtro-btn { padding: 8px 16px; border: none; background: none; border-radius: 16px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
+  .filtro-btn.active { background: #fff; color: var(--text-main); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+  
+  /* Lista de Transações */
+  .lista-transacoes { display: flex; flex-direction: column; }
+  .transacao-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 10px; border-bottom: 1px solid var(--border); cursor: pointer; transition: 0.2s; border-radius: 8px; }
+  .transacao-item:hover { background: #f8fafc; }
+  .transacao-item:last-child { border-bottom: none; }
+  
+  .transacao-left { display: flex; align-items: center; gap: 15px; }
+  .icon-box { width: 45px; height: 45px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; }
+  .icon-entrada { background: #dcfce7; color: var(--green); }
+  .icon-saida { background: #fee2e2; color: var(--red); }
+  
+  .transacao-info { display: flex; flex-direction: column; gap: 4px; }
+  .transacao-titulo { font-size: 1rem; font-weight: 600; color: var(--text-main); }
+  .transacao-desc { font-size: 0.85rem; color: var(--text-muted); }
+  
+  .transacao-valor { font-size: 1.1rem; font-weight: 700; }
+  .valor-entrada { color: var(--green); }
+  .valor-saida { color: var(--red); }
+
+  /* Formulários e Botões do Modal */
+  .field { margin-bottom: 15px; }
+  .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+  .field input, .field select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; background: #fff; color: #1e293b; transition: 0.2s; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+  
+  .btn-submit { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer; margin-top: 10px; transition: 0.2s; box-shadow: 0 4px 6px rgba(79, 70, 229, 0.2); }
+  .btn-submit:hover { background: var(--primary-hover); transform: translateY(-1px); }
+  .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  /* =========================================
+     NOVO VISUAL DO MODAL DE DETALHES
+     ========================================= */
+  .modal-det {
+    background: #fff; border-radius: 16px; width: 100%; max-width: 480px;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); overflow: hidden;
+    position: relative; animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  .modal-det-header {
+    background: #1e293b; color: white; padding: 20px 25px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-det-header h2 { font-size: 1.2rem; margin: 0; font-weight: 700; }
+  .btn-close-modal {
+    background: rgba(255,255,255,0.1); border: none; color: white;
+    width: 32px; height: 32px; border-radius: 50%; font-size: 1.2rem;
+    cursor: pointer; display: flex; justify-content: center; align-items: center;
+    transition: 0.2s;
+  }
+  .btn-close-modal:hover { background: rgba(255,255,255,0.25); }
+
+  .modal-det-body { padding: 25px; display: flex; flex-direction: column; gap: 15px; }
+
+  .det-card {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 20px; position: relative;
+  }
+  
+  .det-label {
+    font-size: 0.75rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.5px; color: #64748b; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  
+  .det-valor {
+    font-size: 2rem; font-weight: 800; color: #0f172a; margin: 0;
+  }
+  .det-valor.entrada { color: var(--green); }
+  .det-valor.saida { color: var(--red); }
+
+  .det-linha { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #e2e8f0; }
+  .det-linha:last-child { border-bottom: none; padding-bottom: 0; }
+  .det-linha span { font-size: 0.9rem; color: #64748b; }
+  .det-linha strong { font-size: 0.95rem; color: #1e293b; text-align: right; }
+
+  .det-footer {
+    text-align: center; font-size: 0.75rem; color: #94a3b8;
+    margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 15px;
+  }
+
+  /* Responsivo */
+  @media (max-width: 768px) {
+    .caixa-page { padding: 15px; }
+    .page-header { display: none; }
+    .saldo-card { flex-direction: column; align-items: flex-start; gap: 15px; padding: 20px; }
+    .saldo-card-info h2 { font-size: 2rem; }
+    .action-buttons { flex-direction: column; }
+    .historico-header { flex-direction: column; align-items: flex-start; gap: 15px; }
+    .modal-det { max-height: 90vh; overflow-y: auto; border-radius: 16px 16px 0 0; position: absolute; bottom: 0; margin: 0; }
+  }
+</style>
+</head>
+<body data-page="caixa">
+
+<div class="app">
+  <div id="menu"></div>
+  
+  <div class="header-mobile-caixa" style="display: none; position: fixed; top: 0; width: 100%; background: #1e293b; padding: 15px; z-index: 100;">
+    <button style="background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer;" onclick="window.location.href='home.html'">←</button>
+    <span style="color: white; font-weight: 600; margin-left: 10px;">Caixa</span>
+  </div>
+
+  <main class="main">
+    <div class="caixa-page">
+      
+      <div class="page-header desktop-title">
+        <h1>Controle de Caixa</h1>
+        <div class="user-info" id="userName" style="background: #fff; padding: 8px 15px; border-radius: 20px; border: 1px solid #e2e8f0; font-weight: 600; color: #64748b;">Carregando...</div>
+      </div>
+
+      <div class="saldo-card">
+        <div class="saldo-card-info">
+          <h3>Saldo Atual em Caixa</h3>
+          <h2 id="saldoAtual">R$ 0,00</h2>
+        </div>
+        <div style="font-size: 3rem; opacity: 0.2;">💰</div>
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn-action btn-entrada" onclick="abrirModalMovimentacao('Entrada')">↓ Nova Entrada</button>
+        <button class="btn-action btn-saida" onclick="abrirModalMovimentacao('Saída')">↑ Nova Saída</button>
+        <button class="btn-action btn-import" onclick="abrirModalImportar()">📥 Importar CSV</button>
+        <button class="btn-action btn-relatorio" onclick="window.location.href='relatorios.html'">📊 Relatórios</button>
+      </div>
+
+      <div class="historico-section">
+        <div class="historico-header">
+          <h3>Histórico de Transações</h3>
+          <div class="filtros">
+            <button class="filtro-btn active" onclick="filtrarTransacoes('Todos', this)">Todas</button>
+            <button class="filtro-btn" onclick="filtrarTransacoes('Entrada', this)">Entradas</button>
+            <button class="filtro-btn" onclick="filtrarTransacoes('Saída', this)">Saídas</button>
+          </div>
+        </div>
+
+        <div class="lista-transacoes" id="listaTransacoes">
+          <p style="text-align: center; color: #64748b; padding: 20px;">Carregando transações...</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL DE ADICIONAR MOVIMENTAÇÃO -->
+<div class="modal-overlay" id="modalMovimentacao">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="tituloModalMov">Nova Movimentação</h2>
+      <button class="btn-close" onclick="closeModal('modalMovimentacao')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="formMovimentacao">
+        <input type="hidden" id="tipoMov" value="Entrada">
+        
+        <div class="field">
+          <label>Valor da Transação</label>
+          <input type="number" step="0.01" id="valorMov" required placeholder="0,00">
+        </div>
+        
+        <div class="field">
+          <label>Data</label>
+          <input type="date" id="dataMov" required>
+        </div>
+
+        <div class="field">
+          <label>Motivo</label>
+          <select id="tipoDetalheMov" required onchange="verificarCampoDizimista()"></select>
+        </div>
+
+        <div class="field" id="fieldNomeDizimista" style="display: none;">
+          <label>Quem ofertou o Dízimo?</label>
+          <input type="text" id="nomeDizimista" list="listaMembros" placeholder="Digite o nome para buscar..." autocomplete="off">
+          <datalist id="listaMembros"></datalist>
+        </div>
+
+        <div class="field">
+          <label>Descrição (Opcional)</label>
+          <input type="text" id="descMov" placeholder="Ex: Conta de Luz...">
+        </div>
+
+        <button type="submit" class="btn-submit" id="btnSalvarMov">Salvar Movimentação</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- NOVO MODAL DE DETALHES DA TRANSAÇÃO -->
+<div class="modal-overlay" id="modalDetalhesMov" style="display: none; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);">
+  <div class="modal-det">
+    <div class="modal-det-header">
+      <h2>Detalhes da Transação</h2>
+      <button class="btn-close-modal" onclick="closeModal('modalDetalhesMov')">&times;</button>
+    </div>
+    
+    <div class="modal-det-body">
+      
+      <div class="det-card">
+        <div class="det-label">💰 Valor da Transação</div>
+        <p class="det-valor" id="detValor">R$ 0,00</p>
+      </div>
+
+      <div class="det-card">
+        <div class="det-label">📝 Informações</div>
+        <div class="det-linha">
+          <span>Tipo</span>
+          <strong id="detTipo">--</strong>
+        </div>
+        <div class="det-linha">
+          <span>Descrição</span>
+          <strong id="detDesc">--</strong>
+        </div>
+        <div class="det-linha">
+          <span>Data</span>
+          <strong id="detData">--/--/----</strong>
+        </div>
+      </div>
+
+      <div class="det-footer">
+        ⛪ Igreja Lar • Relatório gerado em <span id="detGeradoEm"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE IMPORTAR CSV -->
+<div class="modal-overlay" id="modalImportarCSV">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2>📥 Importar Extrato (CSV)</h2>
+      <button class="btn-close" onclick="closeModal('modalImportarCSV')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size: 0.9rem; color: #64748b; margin-bottom: 20px;">
+        Selecione o arquivo CSV. O sistema vai ler o <strong>"ID/Nosso Número"</strong> para não importar duplicado, mas se a pessoa mandar dois PIX no mesmo dia, os dois vão entrar.
+      </p>
+      
+      <div class="field">
+        <label>Arquivo CSV</label>
+        <input type="file" id="fileCSV" accept=".csv" style="padding: 10px; border: 1px dashed var(--border); background: #f8fafc;">
+      </div>
+
+      <div id="previewCSV" style="margin-top: 15px; max-height: 200px; overflow-y: auto; display: none; background: #f1f5f9; padding: 10px; border-radius: 8px;">
+      </div>
+
+      <button type="button" class="btn-submit" id="btnProcessarCSV" style="background: #f59e0b; margin-top: 20px;" onclick="processarCSV()" disabled>
+        Importar Movimentações
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let transacoes = [];
+  let listaMembros = [];
+  let filtroAtual = 'Todos';
+
+  function formatarDinheiro(valor) { return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+  function formatarData(dataStr) { if (!dataStr) return '--/--/----'; const data = new Date(dataStr + (dataStr.includes('T') ? '' : 'T00:00:00')); return data.toLocaleDateString('pt-BR'); }
+
+  async function initCaixa() {
+    if (!window.currentUser) return;
+    await carregarMembros(); 
+    await carregarTransacoes();
+  }
+
+  async function carregarMembros() {
+    const { data } = await db.from('gerenciamento_igrejas_membros').select('id, nome, sobrenome').eq('igreja_id', IGREJA_ID).order('nome');
+    if (data) {
+      listaMembros = data;
+      document.getElementById('listaMembros').innerHTML = listaMembros.map(m => {
+        const nomeCompleto = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
+        return `<option value="${nomeCompleto}">`;
+      }).join('');
+    }
+  }
+
+  async function carregarTransacoes() {
+    const { data, error } = await db.from('gerenciamento_igrejas_financeiro').select('*').eq('igreja_id', IGREJA_ID).order('data', { ascending: false });
+    if (!error) { transacoes = data || []; calcularSaldo(); renderizarLista(); }
+  }
+
+  function calcularSaldo() {
+    const saldoTotal = transacoes.reduce((acc, t) => {
+      const valor = Math.abs(Number(t.valor));
+      return t.tipo_movimentacao === 'Entrada' ? acc + valor : acc - valor;
+    }, 0);
+    document.getElementById('saldoAtual').textContent = formatarDinheiro(saldoTotal);
+  }
+
+  function renderizarLista() {
+    const container = document.getElementById('listaTransacoes');
+    let listaFiltrada = filtroAtual !== 'Todos' ? transacoes.filter(t => t.tipo_movimentacao === filtroAtual) : transacoes;
+    if (listaFiltrada.length === 0) { container.innerHTML = '<p style="text-align: center; color: #64748b; font-size: 0.9rem; padding: 20px;">Nenhuma transação encontrada.</p>'; return; }
+    container.innerHTML = listaFiltrada.map(t => {
+      const isEntrada = t.tipo_movimentacao === 'Entrada';
+      const sinal = isEntrada ? '+' : '-';
+      const classeTipo = isEntrada ? 'entrada' : 'saida';
+      const icone = isEntrada ? '↓' : '↑';
+      const valorAbsoluto = Math.abs(Number(t.valor));
+      return `
+        <div class="transacao-item" onclick="abrirDetalhes('${t.id}')">
+          <div class="transacao-left">
+            <div class="icon-box icon-${classeTipo}">${icone}</div>
+            <div class="transacao-info">
+              <span class="transacao-titulo">${t.tipo_movimentacao} - ${t.motivo || 'Geral'}</span>
+              <span class="transacao-desc">${t.descricao || t.dizimista || 'Sem descrição'}</span>
+            </div>
+          </div>
+          <div class="transacao-valor valor-${classeTipo}">${sinal} ${formatarDinheiro(valorAbsoluto).replace('R$', 'R$ ')}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function filtrarTransacoes(filtro, btn) {
+    filtroAtual = filtro;
+    document.querySelectorAll('.filtro-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderizarLista();
+  }
+
+  function abrirModalMovimentacao(tipo) {
+    document.getElementById('formMovimentacao').reset();
+    document.getElementById('tipoMov').value = tipo;
+    document.getElementById('tituloModalMov').textContent = `Adicionar ${tipo}`;
+    document.getElementById('dataMov').value = new Date().toISOString().split('T')[0];
+    const selectMotivo = document.getElementById('tipoDetalheMov');
+    if (tipo === 'Entrada') {
+      selectMotivo.innerHTML = `<option value="" disabled selected>Selecione o motivo</option><option value="Dízimo">Dízimo</option><option value="Oferta">Oferta</option><option value="Depósito">Depósito</option><option value="Outros">Outros</option>`;
+    } else {
+      selectMotivo.innerHTML = `<option value="" disabled selected>Selecione o motivo</option><option value="Aluguel">Aluguel</option><option value="Compra">Compra</option><option value="Despesa">Despesa</option><option value="Outros">Outros</option>`;
+    }
+    verificarCampoDizimista();
+    openModal('modalMovimentacao');
+  }
+
+  function verificarCampoDizimista() {
+    const motivo = document.getElementById('tipoDetalheMov').value;
+    const campoNome = document.getElementById('fieldNomeDizimista');
+    const inputNome = document.getElementById('nomeDizimista');
+    if (motivo === 'Dízimo') { campoNome.style.display = 'block'; inputNome.required = true; }
+    else { campoNome.style.display = 'none'; inputNome.required = false; }
+  }
+
+  document.getElementById('formMovimentacao').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btnSalvarMov');
+    if (btn.disabled) return; 
+    btn.textContent = 'Salvando...';
+    btn.disabled = true;
+
+    const tipo = document.getElementById('tipoMov').value;
+    const valor = parseFloat(document.getElementById('valorMov').value);
+    const motivo = document.getElementById('tipoDetalheMov').value;
+    const descricao = document.getElementById('descMov').value;
+    const dataMov = document.getElementById('dataMov').value;
+    const nomeDizimista = document.getElementById('nomeDizimista').value;
+
+    const dataObj = new Date(dataMov + 'T00:00:00');
+    const mesNumero = String(dataObj.getMonth() + 1);
+    const ano = String(dataObj.getFullYear());
+
+    const payloadFinanceiro = {
+      igreja_id: IGREJA_ID, tipo_movimentacao: tipo, motivo: motivo,
+      descricao: descricao || (motivo === 'Dízimo' ? nomeDizimista : null),
+      dizimista: motivo === 'Dízimo' ? nomeDizimista : null, valor: Math.abs(valor), data: dataMov
+    };
+
+    const { error: errorFin } = await db.from('gerenciamento_igrejas_financeiro').insert([payloadFinanceiro]);
+
+    if (!errorFin && motivo === 'Dízimo' && nomeDizimista) {
+      const { data: existente } = await db.from('gerenciamento_igrejas_dizimo').select('id').eq('igreja_id', IGREJA_ID).eq('nome', nomeDizimista).eq('mes', mesNumero).eq('ano', ano);
+      if (!existente || existente.length === 0) {
+        await db.from('gerenciamento_igrejas_dizimo').insert([{ igreja_id: IGREJA_ID, nome: nomeDizimista, mes: mesNumero, ano: ano, data: dataMov }]);
+      }
+    }
+
+    btn.textContent = 'Salvar Movimentação';
+    btn.disabled = false;
+    closeModal('modalMovimentacao');
+    await carregarTransacoes();
+  });
+
+  function abrirDetalhes(id) {
+    const t = transacoes.find(item => String(item.id) === String(id));
+    if (!t) return;
+    
+    document.getElementById('detData').textContent = formatarData(t.data);
+    document.getElementById('detTipo').textContent = t.motivo || t.tipo_movimentacao;
+    document.getElementById('detDesc').textContent = t.descricao || t.dizimista || 'Sem descrição';
+    
+    const isEntrada = t.tipo_movimentacao === 'Entrada';
+    const sinal = isEntrada ? '+' : '-';
+    const elValor = document.getElementById('detValor');
+    elValor.textContent = sinal + ' ' + formatarDinheiro(Math.abs(Number(t.valor)));
+    elValor.className = 'det-valor ' + (isEntrada ? 'entrada' : 'saida');
+    
+    const agora = new Date();
+    document.getElementById('detGeradoEm').textContent = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
+    
+    // Abre o modal flexbox centralizado
+    const modal = document.getElementById('modalDetalhesMov');
+    modal.style.display = 'flex';
+    setTimeout(() => modal.classList.add('active'), 10);
+  }
+
+  // ==========================================
+  // FUNÇÕES DE IMPORTAÇÃO DE CSV
+  // ==========================================
+  let dadosCSV = [];
+
+  function abrirModalImportar() {
+    document.getElementById('fileCSV').value = '';
+    document.getElementById('previewCSV').style.display = 'none';
+    document.getElementById('btnProcessarCSV').disabled = true;
+    openModal('modalImportarCSV');
+  }
+
+  document.getElementById('fileCSV').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      complete: function(results) {
+        dadosCSV = results.data;
+        const preview = document.getElementById('previewCSV');
+        preview.style.display = 'block';
+        preview.innerHTML = `<p style="font-size: 0.85rem; font-weight: bold; margin-bottom: 5px;">Foram encontradas ${dadosCSV.length} linhas.</p>
+          <ul style="font-size: 0.8rem; color: #475569; padding-left: 20px;">
+            ${dadosCSV.slice(0, 3).map(l => `<li>${l.Movimentação || 'Sem descrição'} - ${l.Valor || '0'}</li>`).join('')}
+            ${dadosCSV.length > 3 ? '<li>...</li>' : ''}
+          </ul>`;
+        document.getElementById('btnProcessarCSV').disabled = false;
+      }
+    });
+  });
+
+  async function processarCSV() {
+    const btn = document.getElementById('btnProcessarCSV');
+    btn.textContent = 'Importando...';
+    btn.disabled = true;
+
+    let importados = 0;
+    let ignorados = 0;
+
+    for (const linha of dadosCSV) {
+      // 1. Tratamento do Valor
+      let valorStr = linha.Valor || linha['Valor (R$)'] || '0';
+      valorStr = valorStr.replace('R$', '').replace(/\./g, '').replace(',', '.').replace('-', '').trim();
+      const valor = Math.abs(parseFloat(valorStr));
+      
+      if (isNaN(valor) || valor === 0) continue;
+
+      // 2. Entrada ou Saída
+      const movText = (linha.Movimentação || '').toLowerCase();
+      const isDebito = movText.includes('débito') || movText.includes('envio') || movText.includes('pagamento') || movText.includes('saída');
+      const tipoMov = isDebito ? 'Saída' : 'Entrada';
+      
+      // 3. Descrição e Motivo
+      const descricao = linha['Destino'] || linha['Origem'] || linha['Descrição'] || 'Importado do Banco';
+      const motivo = tipoMov === 'Entrada' ? 'Outros' : 'Despesa';
+
+      // 4. ID Único
+      let idTransacao = linha['Nosso Número'] || linha['ID'] || linha['Documento'] || '';
+      if (!idTransacao) {
+        idTransacao = 'import_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+      }
+
+      // 5. Data
+      const dataOriginal = linha.Data || '';
+      let dataFormatada = new Date().toISOString().split('T')[0];
+      if (dataOriginal.includes('/')) {
+        const parteData = dataOriginal.split(' ')[0];
+        const [dia, mes, ano] = parteData.split('/');
+        if (dia && mes && ano) dataFormatada = `${ano}-${mes}-${dia}`;
+      }
+
+      // 6. Verifica duplicatas pelo ID único
+      const { data: existe } = await db.from('gerenciamento_igrejas_financeiro')
+        .select('id')
+        .eq('igreja_id', IGREJA_ID)
+        .eq('id_transacao_banco', idTransacao);
+
+      if (existe && existe.length > 0) {
+        ignorados++;
+        continue;
+      }
+
+      // 7. Salva
+      const payload = {
+        igreja_id: IGREJA_ID,
+        tipo_movimentacao: tipoMov,
+        motivo: motivo,
+        descricao: descricao,
+        valor: valor,
+        data: dataFormatada,
+        id_transacao_banco: idTransacao
+      };
+
+      const { error } = await db.from('gerenciamento_igrejas_financeiro').insert([payload]);
+      if (!error) importados++;
+    }
+
+    alert(`✅ Importação finalizada!\n\n📥 Importados: ${importados}\n⏭️ Ignorados (já existiam): ${ignorados}`);
+    closeModal('modalImportarCSV');
+    await carregarTransacoes();
+  }
+
+  function openModal(id) { 
+    const modal = document.getElementById(id);
+    // Força o display flex para o modal voltar a aparecer
+    modal.style.display = 'flex'; 
+    // Adiciona a classe para a animação (opacidade) funcionar
+    setTimeout(() => modal.classList.add('active'), 10);
+  }
+
+  function closeModal(id) { 
+    const modal = document.getElementById(id);
+    modal.classList.remove('active'); 
+    // Esconde o modal após a animação de saída
+    setTimeout(() => modal.style.display = 'none', 200);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (window.currentUser) {
+        clearInterval(verificar);
+        initCaixa();
+      }
+      if (tentativas > 25) clearInterval(verificar);
+    }, 200);
+  });
+</script>
+</body>
+</html>

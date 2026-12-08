@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Gerenciar Menu - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .page { padding: 20px; max-width: 800px; margin: 0 auto; }
+  .card { background: #fff; padding: 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+  .btn-primary { background: #4f46e5; color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  .btn-icon { padding: 8px 12px; border: 1px solid #e2e8f0; background: #fff; border-radius: 8px; cursor: pointer; }
+  .field label { display: block; font-weight: 600; margin-bottom: 5px; color: #475569; font-size: 0.85rem;}
+  .field input, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+</style>
+</head>
+<body data-page="gerenciar_menu">
+
+<div class="app">
+  <div id="menu"></div>
+  <main class="main">
+    <div class="page">
+      <div style="display:flex; justify-content:space-between; margin-bottom:20px;">
+        <h1>Gerenciar Menu</h1>
+        <button class="btn-primary" onclick="abrirModal()">+ Nova Página</button>
+      </div>
+      <div id="listaMenu"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalMenu">
+  <div class="modal-content">
+    <div class="modal-header"><h2>Cadastrar Página</h2><button class="btn-close" onclick="closeModal('modalMenu')">&times;</button></div>
+    <div class="modal-body">
+      <form id="formMenu">
+        <input type="hidden" id="menuId">
+        
+        <div class="field" style="margin-bottom:15px;">
+          <label>Nome da Página (Ex: Dizimistas)</label>
+          <input type="text" id="mNome" required>
+        </div>
+        
+        <div class="field" style="margin-bottom:15px;">
+          <label>Ícone (Emoji, Ex: 💵)</label>
+          <input type="text" id="mIcone" required maxlength="2">
+        </div>
+        
+        <div class="field" style="margin-bottom:15px;">
+          <label>Link (Sem .html, Ex: dizimistas)</label>
+          <input type="text" id="mLink" required>
+        </div>
+        
+        <div class="field" style="margin-bottom:15px;">
+          <label>Grupo (Ex: Financeiro, Culto)</label>
+          <input type="text" id="mGrupo" required placeholder="Ex: Financeiro">
+        </div>
+        
+        <div class="field" style="margin-bottom:15px;">
+          <label>Ordem (Número)</label>
+          <input type="number" id="mOrdem" value="1">
+        </div>
+
+        <!-- NOVO CAMPO: PÁGINA PÚBLICA -->
+        <div class="field" style="margin-bottom:15px; display:flex; align-items:center; gap:10px; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
+          <input type="checkbox" id="mPublica" style="width: 20px; height: 20px; cursor: pointer;">
+          <label for="mPublica" style="margin:0; cursor: pointer; font-size:0.9rem;">Esta é uma Página Pública? (Não exige login)</label>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width:100%;">Salvar</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let menus = [];
+
+  async function carregarMenu() {
+    const { data } = await db.from('gerenciamento_igrejas_menu').select('*').eq('igreja_id', IGREJA_ID).order('ordem');
+    menus = data || [];
+    document.getElementById('listaMenu').innerHTML = menus.map(m => `
+      <div class="card">
+        <div>
+          <strong>${m.icone} ${m.nome}</strong> <br>
+          <small>Grupo: ${m.grupo} | Link: ${m.link}.html</small> <br>
+          <small style="color: ${m.publica ? '#10b981' : '#64748b'}; font-weight: bold;">
+            ${m.publica ? '🌐 Pública (sem login)' : '🔒 Protegida (exige login)'}
+          </small>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-icon" onclick="abrirModal(${m.id})">✏️</button>
+          <button class="btn-icon" style="color:red;" onclick="excluir(${m.id})">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function abrirModal(id = null) {
+    document.getElementById('formMenu').reset();
+    document.getElementById('menuId').value = id || '';
+    document.getElementById('mPublica').checked = false;
+    
+    if (id) {
+      const m = menus.find(x => x.id === id);
+      document.getElementById('mNome').value = m.nome;
+      document.getElementById('mIcone').value = m.icone;
+      document.getElementById('mLink').value = m.link;
+      document.getElementById('mGrupo').value = m.grupo;
+      document.getElementById('mOrdem').value = m.ordem;
+      document.getElementById('mPublica').checked = m.publica || false;
+    }
+    openModal('modalMenu');
+  }
+
+  document.getElementById('formMenu').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const id = document.getElementById('menuId').value;
+    
+    // Pega o link e remove o ".html" se o usuário digitou por engano
+    let linkLimpo = document.getElementById('mLink').value.trim();
+    if (linkLimpo.endsWith('.html')) linkLimpo = linkLimpo.replace('.html', '');
+
+    const payload = {
+      igreja_id: IGREJA_ID,
+      nome: document.getElementById('mNome').value,
+      icone: document.getElementById('mIcone').value,
+      link: linkLimpo,
+      grupo: document.getElementById('mGrupo').value,
+      ordem: parseInt(document.getElementById('mOrdem').value),
+      publica: document.getElementById('mPublica').checked
+    };
+
+    if (id) await db.from('gerenciamento_igrejas_menu').update(payload).eq('id', id);
+    else await db.from('gerenciamento_igrejas_menu').insert([payload]);
+    
+    closeModal('modalMenu');
+    carregarMenu();
+  });
+
+  async function excluir(id) {
+    if(!confirm('Excluir esta página do menu?')) return;
+    await db.from('gerenciamento_igrejas_menu').delete().eq('id', id);
+    carregarMenu();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let t=0; const v=setInterval(()=>{ t++; if(window.currentUser){ clearInterval(v); carregarMenu(); } if(t>25) clearInterval(v); },200);
+  });
+</script>
+</body>
+</html>

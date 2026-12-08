@@ -4,7 +4,7 @@
 const SUPABASE_URL = "https://tzolokxetilunyfzovav.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_0HJWnbqDMg1LFwLuhaRLDg_FvEXwxZd";
 const { createClient } = supabase;
-// Configuração explícita para garantir que a sessão seja salva (persistida)
+
 const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
     persistSession: true,
@@ -16,9 +16,6 @@ window.db = db;
 
 let currentUser = null;
 
-// ==========================================
-// ADICIONAR FAVICON (LOGO.PNG) EM TODAS AS PÁGINAS
-// ==========================================
 (function adicionarFavicon() {
   if (!document.querySelector("link[rel*='icon']")) {
     const link = document.createElement('link');
@@ -49,7 +46,6 @@ function toggleSubmenu(submenuId, arrowId) {
   } else {
     document.querySelectorAll('.submenu').forEach(el => el.style.display = 'none');
     document.querySelectorAll('.arrow').forEach(el => el.textContent = '▼');
-
     submenu.style.display = "block";
     if (arrow) arrow.textContent = "▲";
   }
@@ -59,32 +55,50 @@ async function loadMenu() {
   const menuDiv = $("menu");
   if (!menuDiv) return;
   
-  try {
-    const response = await fetch("menu.html", { cache: "no-cache" });
-    if (!response.ok) throw new Error("Erro ao carregar menu");
-    menuDiv.innerHTML = await response.text();
-    
-    const page = document.body.dataset.page;
+  if (window.menuSistema) {
+    const grupos = {};
+    window.menuSistema.forEach(item => {
+      if (!grupos[item.grupo]) grupos[item.grupo] = [];
+      grupos[item.grupo].push(item);
+    });
 
+    let menuHtml = `
+      <div class="sidebar">
+        <div class="logo-area"><h2>⛪ Gestão Igreja</h2></div>
+        <nav class="nav">
+          <button onclick="go('home')" data-page="home">🏠 Início</button>
+    `;
+
+    for (const [nomeGrupo, itens] of Object.entries(grupos)) {
+      if (nomeGrupo === 'Geral') continue; 
+
+      const itensPermitidos = itens.filter(i => window.userPermissions.includes(i.link));
+      if (itensPermitidos.length === 0) continue;
+
+      menuHtml += `
+        <div class="menu-group">
+          <button onclick="toggleSubmenu('submenu-${nomeGrupo}', 'arrow-${nomeGrupo}')">
+            <span>${itens[0].icone} ${nomeGrupo}</span>
+            <span class="arrow" id="arrow-${nomeGrupo}">▼</span>
+          </button>
+          <div class="submenu" id="submenu-${nomeGrupo}">
+      `;
+      
+      itensPermitidos.forEach(item => {
+        menuHtml += `<button onclick="go('${item.link}')" data-page="${item.link}">${item.icone} ${item.nome}</button>`;
+      });
+      
+      menuHtml += `</div></div>`;
+    }
+
+    menuHtml += `<div style="flex: 1;"></div><button onclick="logout()" style="color: #dc2626; margin-top: 20px;">🚪 Sair</button></nav></div>`;
+    
+    menuDiv.innerHTML = menuHtml;
+
+    const page = document.body.dataset.page;
     document.querySelectorAll(".nav button").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.page === page);
     });
-
-    if (['financeiro', 'movimentacoes', 'membros'].includes(page)) {
-      const submenu = document.getElementById('submenu-financeiro');
-      const arrow = document.getElementById('arrow-financeiro');
-      if (submenu) submenu.style.display = "block";
-      if (arrow) arrow.textContent = "▲";
-    } 
-    else if (['veiculos', 'manutencao', 'abastecimento'].includes(page)) {
-      const submenu = document.getElementById('submenu-veiculos');
-      const arrow = document.getElementById('arrow-veiculos');
-      if (submenu) submenu.style.display = "block";
-      if (arrow) arrow.textContent = "▲";
-    }
-
-  } catch (error) {
-    console.error("Erro no menu:", error);
   }
 }
 
@@ -109,12 +123,8 @@ async function initLogin() {
       return;
     }
 
-    // REDIRECIONAMENTO INTELIGENTE
-    if (window.innerWidth <= 768) {
-      window.location.href = "home.html"; 
-    } else {
-      window.location.href = "agenda.html"; 
-    }
+    // REDIRECIONAMENTO PADRONIZADO PARA HOME
+    window.location.href = "home.html"; 
   });
 }
 
@@ -129,10 +139,55 @@ async function requireAuth() {
   currentUser = result.data.session.user;
   window.currentUser = currentUser;
 
-  const userNameElement = document.getElementById("userName");
-  if (userNameElement) {
-    userNameElement.textContent = currentUser.email || "Usuário Logado";
+  try {
+    const { data: vinculo } = await db
+      .from('gerenciamento_igrejas_usuarios')
+      .select('igreja_id, cargo_id')
+      .eq('user_id', currentUser.id)
+      .single();
+
+    if (vinculo) {
+      window.igrejaAtualId = vinculo.igreja_id;
+      
+      if (vinculo.cargo_id) {
+        const { data: cargo } = await db.from('gerenciamento_igrejas_cargos').select('permissoes').eq('id', vinculo.cargo_id).single();
+        if (cargo) window.userPermissions = cargo.permissoes || [];
+      }
+
+      const { data: menuDb } = await db
+        .from('gerenciamento_igrejas_menu')
+        .select('*')
+        .eq('igreja_id', window.igrejaAtualId)
+        .eq('visivel', true)
+        .order('ordem');
+        
+      window.menuSistema = menuDb || [];
+
+    } else {
+      window.igrejaAtualId = 2;
+      window.userPermissions = ['home'];
+      window.menuSistema = [];
+    }
+  } catch (err) {
+    console.error("Erro ao buscar dados:", err);
+    window.igrejaAtualId = 2;
+    window.userPermissions = ['home'];
+    window.menuSistema = [];
   }
+
+  // BLOQUEIO DINÂMICO DE PÁGINAS
+  const paginaAtual = document.body.dataset.page;
+  
+  if (paginaAtual && paginaAtual !== 'login' && paginaAtual !== 'home') {
+    if (window.userPermissions && !window.userPermissions.includes(paginaAtual)) {
+      alert("Você não tem permissão para acessar esta página.");
+      window.location.replace("home.html"); // <-- AQUI ESTAVA O PROBLEMA (mandava para agenda)
+      return false;
+    }
+  }
+
+  const userNameElement = document.getElementById("userName");
+  if (userNameElement) userNameElement.textContent = currentUser.email;
 
   return true;
 }
@@ -142,9 +197,6 @@ async function logout() {
   window.location.replace("index.html");
 }
 
-// ==========================================
-// INJETAR BOTÃO DE INÍCIO NO CELULAR
-// ==========================================
 function injetarBotaoMobile() {
   if (window.innerWidth <= 768) {
     const page = document.body.dataset.page;
@@ -152,51 +204,36 @@ function injetarBotaoMobile() {
       const btnHome = document.createElement('button');
       btnHome.className = 'btn-mobile-home';
       btnHome.innerHTML = '🏠';
+      btnHome.setAttribute('aria-label', 'Voltar ao início');
       btnHome.onclick = () => { window.location.href = 'home.html'; };
       document.body.appendChild(btnHome);
     }
   }
 }
 
-// ==========================================
-// INICIALIZAÇÃO DO SISTEMA
-// ==========================================
 document.addEventListener("DOMContentLoaded", async function () {
   const page = document.body.dataset.page;
 
-  // 1. Tela de Login
   if (page === "login" || $("loginForm")) {
-    
-    // === AQUI ESTÁ A CORREÇÃO DO "PULAR LOGIN" ===
-    // Verifica se o usuário já tem uma sessão salva no celular
     const { data: { session } } = await db.auth.getSession();
-    
     if (session) {
-      // Se já estiver logado, vai direto para o app
-      if (window.innerWidth <= 768) {
-        window.location.href = "home.html";
-      } else {
-        window.location.href = "agenda.html";
-      }
-      return; // Para a execução aqui
+      window.location.href = "home.html";
+      return;
     }
-    // ===============================================
-
-    // Se não tiver sessão, mostra a tela de login normal
     await initLogin();
     return;
   }
 
-  // 2. Páginas Protegidas
-  const paginasProtegidas = [
-    "home", 
-    "ferias", "financeiro", "movimentacoes", "relatorio_detalhe", "membros",
-    "checklists", "checklist_detalhe", "filmes", "listas_compras",
-    "lista_detalhe", "restaurantes", "veiculos", "abastecimento", 
-    "historico_km", "manutencao", "agenda", "agenda-lista","tarefas", "agua","simulador_viagem"
+  const paginasPublicas = [
+    "inscricao_evento", 
+    "escala_publica"
   ];
-  
-  if (paginasProtegidas.includes(page)) {
+
+  if (paginasPublicas.includes(page)) {
+    return;
+  }
+
+  if (page) {
     const auth = await requireAuth();
     
     if (auth) {

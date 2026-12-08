@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatório Financeiro - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --green: #10b981;
+    --red: #ef4444;
+  }
+
+  .relatorio-page {
+    padding: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+
+  .btn-primary {
+    background: var(--primary); color: #fff; padding: 10px 20px;
+    border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
+    transition: 0.2s; display: flex; align-items: center; gap: 8px;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+
+  .filter-bar {
+    display: flex; gap: 15px; align-items: center;
+    background: #fff; padding: 15px 20px; border-radius: 12px;
+    border: 1px solid var(--border); margin-bottom: 25px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02); flex-wrap: wrap;
+  }
+  .filter-bar input[type="month"],
+  .filter-bar input[type="text"] {
+    padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+    font-size: 0.95rem; outline: none;
+  }
+  .filter-bar input[type="text"] { flex: 1; min-width: 200px; }
+  .filter-bar .resumo {
+    background: #e0e7ff; color: #3730a3; padding: 8px 14px;
+    border-radius: 20px; font-weight: 700; font-size: 0.85rem; white-space: nowrap;
+  }
+
+  .relatorios-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 20px;
+  }
+
+  .relatorio-card {
+    background: #fff; border-radius: 12px;
+    border: 1px solid var(--border); border-left: 4px solid var(--primary);
+    padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+    display: flex; flex-direction: column; gap: 14px;
+    transition: 0.2s; position: relative;
+  }
+  .relatorio-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 15px rgba(0,0,0,0.05);
+  }
+
+  .relatorio-data {
+    display: inline-block;
+    font-size: 0.8rem; font-weight: 700;
+    background: #e0e7ff; color: #3730a3;
+    padding: 4px 10px; border-radius: 12px;
+    text-transform: uppercase;
+  }
+  .relatorio-titulo {
+    margin: 8px 0 4px 0; font-size: 1.15rem; color: var(--text-main);
+  }
+
+  .relatorio-info {
+    display: flex; flex-direction: column; gap: 7px;
+    font-size: 0.88rem; color: var(--text-muted);
+    border-top: 1px solid var(--border); padding-top: 12px;
+  }
+  .relatorio-info .linha {
+    display: flex; justify-content: space-between; gap: 10px;
+  }
+  .relatorio-info .linha strong {
+    color: var(--text-main); font-weight: 600;
+  }
+  .relatorio-info .linha span:last-child {
+    text-align: right; color: var(--text-main);
+  }
+
+  .badge-total {
+    padding: 6px 12px; border-radius: 10px;
+    font-size: 0.9rem; font-weight: 800;
+    display: inline-block;
+  }
+  .badge-total.positivo { background: #d1fae5; color: #065f46; }
+  .badge-total.negativo { background: #fee2e2; color: #991b1b; }
+
+  .relatorio-actions {
+    display: flex; gap: 8px; margin-top: auto;
+    padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .btn-icon {
+    flex: 1; min-width: 80px; padding: 8px;
+    border: 1px solid var(--border); background: #fff;
+    border-radius: 8px; font-weight: 600; color: var(--text-main);
+    cursor: pointer; transition: 0.2s;
+    display: flex; justify-content: center; align-items: center;
+    gap: 5px; font-size: 0.85rem;
+  }
+  .btn-icon:hover { background: #f1f5f9; }
+  .btn-icon.danger { color: var(--red); border-color: #fee2e2; }
+  .btn-icon.danger:hover { background: #fee2e2; }
+
+  .empty-state {
+    grid-column: 1 / -1; text-align: center;
+    padding: 50px 20px; color: var(--text-muted);
+    background: #fff; border-radius: 12px;
+    border: 1px dashed var(--border);
+  }
+  .empty-state .icone { font-size: 3rem; margin-bottom: 10px; }
+
+  /* Modal */
+  .modal-content.large { max-width: 820px; }
+  .form-section {
+    background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 10px; padding: 20px; margin-bottom: 20px;
+  }
+  .form-section h3 {
+    font-size: 0.95rem; color: var(--primary);
+    margin: 0 0 15px 0; text-transform: uppercase;
+    letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 10px;
+  }
+
+  .form-row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 15px; margin-bottom: 15px;
+  }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field label {
+    display: block; font-size: 0.8rem; font-weight: 600;
+    color: #475569; margin-bottom: 5px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 10px; border: 1px solid #cbd5e1;
+    border-radius: 8px; font-size: 0.9rem; background: #fff;
+    color: #1e293b; box-sizing: border-box; font-family: inherit;
+    resize: vertical;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+  }
+
+  /* Bloco dizimistas */
+  .dizimistas-box {
+    background: #fff; border: 1px solid #e2e8f0;
+    border-radius: 8px; padding: 15px; margin-top: 10px;
+    max-height: 220px; overflow-y: auto;
+  }
+  .item-dizimista {
+    display: flex; gap: 10px; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid #f1f5f9;
+  }
+  .item-dizimista:last-child { border-bottom: none; }
+  .item-dizimista .nome-dizimista {
+    flex: 1; font-weight: 600; color: var(--text-main);
+    font-size: 0.9rem;
+  }
+  .item-dizimista .valor-dizimista {
+    width: 120px; padding: 6px 10px;
+    border: 1px solid #cbd5e1; border-radius: 6px;
+    font-size: 0.85rem; text-align: right;
+  }
+  .btn-remove-item {
+    background: none; border: none; color: var(--red);
+    font-weight: bold; cursor: pointer; font-size: 1.1rem;
+    padding: 0 5px;
+  }
+
+  .btn-add-dizimista {
+    width: 100%; padding: 10px; border: 1px dashed var(--primary);
+    background: #f0fdf4; color: var(--primary); border-radius: 8px;
+    font-weight: 600; cursor: pointer; transition: 0.2s;
+    display: flex; justify-content: center; align-items: center;
+    gap: 5px; font-size: 0.9rem; margin-top: 10px;
+  }
+  .btn-add-dizimista:hover { background: #e0e7ff; }
+
+  .linha-add-dizimista {
+    display: none;
+    gap: 10px; margin-top: 10px;
+    background: #f8fafc; padding: 10px;
+    border-radius: 8px; border: 1px dashed #cbd5e1;
+  }
+  .linha-add-dizimista.visivel { display: flex; flex-wrap: wrap; }
+  .linha-add-dizimista select,
+  .linha-add-dizimista input {
+    padding: 8px 10px; border: 1px solid #cbd5e1;
+    border-radius: 6px; font-size: 0.85rem;
+  }
+  .linha-add-dizimista select { flex: 1; min-width: 160px; }
+  .linha-add-dizimista input { width: 110px; text-align: right; }
+  .linha-add-dizimista input.nome-livre { flex: 1; min-width: 160px; text-align: left; }
+
+  .total-dizimo {
+    text-align: right; font-size: 0.9rem; color: var(--text-muted);
+    margin-top: 8px;
+  }
+  .total-dizimo strong { color: var(--primary); }
+
+  .modal-footer {
+    display: flex; justify-content: flex-end; gap: 10px;
+    margin-top: 20px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-cancel {
+    padding: 10px 20px; border: 1px solid var(--border);
+    background: #fff; border-radius: 8px; font-weight: 600;
+    color: var(--text-main); cursor: pointer;
+  }
+  .btn-cancel:hover { background: #f1f5f9; }
+  .btn-save {
+    padding: 10px 24px; background: var(--primary);
+    color: #fff; border: none; border-radius: 8px;
+    font-weight: 600; cursor: pointer;
+  }
+  .btn-save:hover { background: var(--primary-hover); }
+  .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    .relatorio-page { padding: 15px; }
+    .page-header { display: flex !important; justify-content: flex-end; margin-bottom: 15px; }
+    .page-header > div:first-child { display: none; }
+    .page-header .btn-primary { width: 100%; justify-content: center; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar .resumo { text-align: center; }
+    .relatorios-grid { grid-template-columns: 1fr; gap: 14px; }
+    .form-row, .form-row.triple { grid-template-columns: 1fr; }
+    .relatorio-card { padding: 16px; }
+    .relatorio-info .linha { flex-direction: column; gap: 2px; }
+    .relatorio-info .linha span:last-child { text-align: left; }
+    .linha-add-dizimista { flex-direction: column; }
+    .linha-add-dizimista select,
+    .linha-add-dizimista input,
+    .linha-add-dizimista input.nome-livre { width: 100%; }
+  }
+</style>
+</head>
+<body data-page="relatorio_financeiro">
+
+<div class="app">
+  <div id="menu"></div>
+
+  <main class="main">
+    <div class="relatorio-page">
+
+      <div class="page-header">
+        <div>
+          <h1>💰 Relatório Financeiro</h1>
+          <div class="user-info" id="userName" style="display: none;">Carregando...</div>
+        </div>
+        <button class="btn-primary" onclick="abrirModalRelatorio()">+ Novo Relatório</button>
+      </div>
+
+      <div class="filter-bar">
+        <input type="month" id="filtroMes" onchange="renderizarRelatorios()">
+        <input type="text" id="buscaRelatorio" placeholder="🔍 Buscar por responsável, descrição..." oninput="renderizarRelatorios()">
+        <span class="resumo" id="resumoRelatorios">Carregando...</span>
+      </div>
+
+      <div class="relatorios-grid" id="listaRelatorios">
+        <div class="empty-state">
+          <div class="icone">⏳</div>
+          <p>Carregando relatórios...</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL CADASTRO / EDIÇÃO -->
+<div class="modal-overlay" id="modalRelatorio">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2 id="modalRelatorioTitle">Cadastrar Relatório Financeiro</h2>
+      <button class="btn-close" onclick="closeModal('modalRelatorio')">&times;</button>
+    </div>
+
+    <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+      <form id="formRelatorio">
+        <input type="hidden" id="relatorioId">
+
+        <div class="form-section">
+          <h3>Informações Gerais</h3>
+          <div class="form-row">
+            <div class="field">
+              <label>Data *</label>
+              <input type="date" id="relData" required>
+            </div>
+            <div class="field">
+              <label>Responsável</label>
+              <input type="text" id="relResponsavel" placeholder="Quem preencheu">
+            </div>
+          </div>
+          <div class="form-row single">
+            <div class="field">
+              <label>Mês / Ano</label>
+              <input type="text" id="relMesAno" disabled placeholder="Auto">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Entradas</h3>
+          <div class="form-row">
+            <div class="field">
+              <label>Ofertas (R$)</label>
+              <input type="number" id="relOfertas" step="0.01" min="0" value="0">
+            </div>
+            <div class="field">
+              <label>Valor do Dízimo (R$)</label>
+              <input type="number" id="relValorDizimo" step="0.01" min="0" value="0">
+            </div>
+          </div>
+
+          <div style="margin-top: 10px;">
+            <label style="display:block; font-size:0.8rem; font-weight:600; color:#475569; margin-bottom:5px;">
+              Dizimistas (a soma entra automaticamente no "Valor do Dízimo")
+            </label>
+            <div class="dizimistas-box" id="dizimistasBox">
+              <p style="font-size:0.8rem; color:#94a3b8; text-align:center; padding:10px;">Nenhum dizimista adicionado.</p>
+            </div>
+            <button type="button" class="btn-add-dizimista" onclick="toggleLinhaAddDizimista()">
+              + Adicionar Dizimista
+            </button>
+
+            <div class="linha-add-dizimista" id="linhaAddDizimista">
+              <select id="addDizimistaMembro">
+                <option value="">— Selecione um membro —</option>
+              </select>
+              <input type="text" id="addDizimistaNomeLivre" class="nome-livre" placeholder="Ou digite um nome" style="display:none;">
+              <input type="number" id="addDizimistaValor" step="0.01" min="0" placeholder="Valor R$">
+              <button type="button" class="btn-save" style="padding:8px 14px;" onclick="confirmarAddDizimista()">Adicionar</button>
+            </div>
+
+            <div class="total-dizimo" id="totalDizimo">
+              Total dos dizimistas: <strong>R$ 0,00</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Saídas</h3>
+          <div class="form-row single">
+            <div class="field">
+              <label>Valor de Saída (R$)</label>
+              <input type="number" id="relValorSaida" step="0.01" min="0" value="0">
+            </div>
+          </div>
+          <div class="form-row single">
+            <div class="field">
+              <label>Descrição da Saída</label>
+              <textarea id="relDescricaoSaida" rows="2" placeholder="Ex: Conta de luz, material..."></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section" style="background:#eef2ff;">
+          <h3 style="color:var(--primary); border-bottom-color:#c7d2fe;">Total</h3>
+          <div class="form-row single">
+            <div class="field">
+              <label>Valor Total (Ofertas + Dízimo − Saídas)</label>
+              <input type="text" id="relValorTotal" disabled>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeModal('modalRelatorio')">Cancelar</button>
+          <button type="submit" class="btn-save" id="btnSalvarRelatorio">Salvar Relatório</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let relatorios = [];
+  let relatoriosFiltrados = [];
+  let listaMembros = [];
+  let dizimistasForm = []; // Array que guarda os dados do modal enquanto edita
+
+  const MESES = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  ];
+
+  async function initRelatorios() {
+    if (!window.currentUser) return;
+
+    // Pega a data atual e formata como YYYY-MM para o input type="month"
+    const hoje = new Date();
+    const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+    document.getElementById('filtroMes').value = `${hoje.getFullYear()}-${mesAtual}`;
+
+    await Promise.all([carregarRelatorios(), carregarMembros()]);
+  }
+
+  async function carregarRelatorios() {
+    const container = document.getElementById('listaRelatorios');
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icone">⏳</div>
+        <p>Buscando relatórios...</p>
+      </div>`;
+
+    const { data, error } = await db
+      .from('gerenciamento_igrejas_relatorio_financeiro')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .order('data', { ascending: false });
+
+    if (error) {
+      console.error('Erro no Supabase:', error);
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icone">⚠️</div>
+          <p>Erro ao carregar: ${error.message}</p>
+          <p style="font-size:0.8rem; margin-top:10px;">Verifique o RLS do Supabase.</p>
+        </div>`;
+      return;
+    }
+
+    relatorios = data || [];
+    renderizarRelatorios();
+  }
+
+  async function carregarMembros() {
+    const { data } = await db
+      .from('gerenciamento_igrejas_membros')
+      .select('id, nome, sobrenome')
+      .eq('igreja_id', IGREJA_ID)
+      .order('nome');
+
+    if (data) {
+      listaMembros = data;
+      const select = document.getElementById('addDizimistaMembro');
+      select.innerHTML = '<option value="">— Selecione um membro —</option>' +
+        listaMembros.map(m => {
+          const nome = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
+          return `<option value="${m.id}">${nome}</option>`;
+        }).join('') +
+        '<option value="__livre__">✏️ Outro (digitar nome)</option>';
+    }
+  }
+
+  function formatarMoeda(v) {
+    if (v == null) return 'R$ 0,00';
+    return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function formatarData(dataStr) {
+    if (!dataStr) return '';
+    const [ano, mes, dia] = dataStr.split('-');
+    return `${dia}/${mes}/${ano}`;
+  }
+
+  function renderizarRelatorios() {
+    const container = document.getElementById('listaRelatorios');
+    const filtroMes = document.getElementById('filtroMes').value; // Ex: "2025-09"
+    const busca = (document.getElementById('buscaRelatorio').value || '').toLowerCase().trim();
+    const resumo = document.getElementById('resumoRelatorios');
+
+    relatoriosFiltrados = relatorios.filter(r => {
+      if (filtroMes) {
+        const dataStr = r.data || '';
+        const dataFormatada = dataStr.substring(0, 7); // Pega o "2025-09"
+        
+        const rMes = r.mes ? String(r.mes).padStart(2, '0') : dataStr.split('-')[1];
+        const rAno = r.ano ? String(r.ano) : dataStr.split('-')[0];
+        const mesAnoBanco = `${rAno}-${rMes}`;
+
+        if (dataFormatada !== filtroMes && mesAnoBanco !== filtroMes) {
+          return false;
+        }
+      }
+      if (busca) {
+        const resp = (r.responsavel || '').toLowerCase();
+        const desc = (r.descricao_saida || '').toLowerCase();
+        if (!resp.includes(busca) && !desc.includes(busca)) return false;
+      }
+      return true;
+    });
+
+    const total = relatoriosFiltrados.length;
+    const somaTotal = relatoriosFiltrados.reduce((s, r) => s + (Number(r.valor_total) || 0), 0);
+    resumo.textContent = `${total} relatório(s) · Total: ${formatarMoeda(somaTotal)}`;
+
+    if (relatoriosFiltrados.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icone">💰</div>
+          <p>Nenhum relatório encontrado para este mês.</p>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = relatoriosFiltrados.map(r => {
+      const total = Number(r.valor_total) || 0;
+      const positivo = total >= 0;
+      return `
+        <div class="relatorio-card">
+          <div>
+            <span class="relatorio-data">📅 ${formatarData(r.data)}</span>
+            <h3 class="relatorio-titulo">${escapeHtml(r.responsavel || 'Sem responsável')}</h3>
+          </div>
+
+          <div class="relatorio-info">
+            <div class="linha"><strong>Ofertas</strong><span>${formatarMoeda(r.ofertas)}</span></div>
+            <div class="linha"><strong>Dízimo</strong><span>${formatarMoeda(r.valor_dizimo)}</span></div>
+            <div class="linha"><strong>Saídas</strong><span>${formatarMoeda(r.valor_saida)}</span></div>
+            ${r.descricao_saida ? `<div class="linha"><strong>Descrição saída</strong><span>${escapeHtml(r.descricao_saida)}</span></div>` : ''}
+            ${r.dizimistas ? `<div class="linha"><strong>Dizimistas</strong><span>${escapeHtml(r.dizimistas)}</span></div>` : ''}
+          </div>
+
+          <div>
+            <span class="badge-total ${positivo ? 'positivo' : 'negativo'}">
+              Total: ${formatarMoeda(total)}
+            </span>
+          </div>
+
+          <div class="relatorio-actions">
+            <button class="btn-icon" onclick="abrirModalRelatorio(${r.id})">✏️ Editar</button>
+            <button class="btn-icon danger" onclick="excluirRelatorio(${r.id})">🗑️ Excluir</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  // ===== CONTROLES DO MODAL DE DIZIMISTAS =====
+  function toggleLinhaAddDizimista() {
+    const el = document.getElementById('linhaAddDizimista');
+    el.classList.toggle('visivel');
+    if (el.classList.contains('visivel')) {
+      document.getElementById('addDizimistaMembro').focus();
+    }
+  }
+
+  function confirmarAddDizimista() {
+    const select = document.getElementById('addDizimistaMembro');
+    const inputLivre = document.getElementById('addDizimistaNomeLivre');
+    const inputValor = document.getElementById('addDizimistaValor');
+
+    const valor = parseFloat(inputValor.value);
+    if (!valor || valor <= 0) {
+      alert('Informe um valor válido para o dizimista.');
+      return;
+    }
+
+    let nome = '';
+    let membroId = null;
+
+    if (select.value === '__livre__') {
+      nome = inputLivre.value.trim();
+      if (!nome) { alert('Digite o nome do dizimista.'); return; }
+    } else if (select.value) {
+      const m = listaMembros.find(x => String(x.id) === String(select.value));
+      if (!m) return;
+      nome = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
+      membroId = m.id;
+    } else {
+      alert('Selecione um membro ou escolha "Outro".');
+      return;
+    }
+
+    // Adiciona ao array temporário na tela
+    dizimistasForm.push({ nome, membro_id: membroId, valor });
+    renderizarDizimistasForm();
+    atualizarTotalDizimo();
+
+    // Limpa os campos de adição
+    select.value = '';
+    inputLivre.value = '';
+    inputLivre.style.display = 'none';
+    inputValor.value = '';
+    document.getElementById('linhaAddDizimista').classList.remove('visivel');
+  }
+
+  function renderizarDizimistasForm() {
+    const box = document.getElementById('dizimistasBox');
+    if (dizimistasForm.length === 0) {
+      box.innerHTML = '<p style="font-size:0.8rem; color:#94a3b8; text-align:center; padding:10px;">Nenhum dizimista adicionado.</p>';
+      return;
+    }
+    box.innerHTML = dizimistasForm.map((d, i) => `
+      <div class="item-dizimista">
+        <span class="nome-dizimista">${escapeHtml(d.nome)}</span>
+        <input type="number" class="valor-dizimista" step="0.01" min="0"
+               value="${d.valor}" onchange="alterarValorDizimista(${i}, this.value)">
+        <button type="button" class="btn-remove-item" onclick="removerDizimistaForm(${i})">&times;</button>
+      </div>
+    `).join('');
+  }
+
+  function alterarValorDizimista(index, novoValor) {
+    const v = parseFloat(novoValor) || 0;
+    dizimistasForm[index].valor = v;
+    atualizarTotalDizimo();
+  }
+
+  function removerDizimistaForm(index) {
+    dizimistasForm.splice(index, 1);
+    renderizarDizimistasForm();
+    atualizarTotalDizimo();
+  }
+
+  function atualizarTotalDizimo() {
+    const total = dizimistasForm.reduce((s, d) => s + (Number(d.valor) || 0), 0);
+    const el = document.getElementById('totalDizimo');
+    if (el) {
+      el.innerHTML = `Total dos dizimistas: <strong>${formatarMoeda(total)}</strong>`;
+    }
+
+    // Se houver dizimistas na lista, preenche o valor do dízimo automaticamente
+    if (dizimistasForm.length > 0) {
+      document.getElementById('relValorDizimo').value = total.toFixed(2);
+    }
+    atualizarValorTotal();
+  }
+
+  function atualizarValorTotal() {
+    const ofertas = parseFloat(document.getElementById('relOfertas').value) || 0;
+    const dizimo = parseFloat(document.getElementById('relValorDizimo').value) || 0;
+    const saida = parseFloat(document.getElementById('relValorSaida').value) || 0;
+    const total = ofertas + dizimo - saida;
+    const campoTotal = document.getElementById('relValorTotal');
+    if (campoTotal) campoTotal.value = formatarMoeda(total);
+  }
+
+  ['relOfertas', 'relValorDizimo', 'relValorSaida'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', atualizarValorTotal);
+  });
+
+  function abrirModalRelatorio(id = null) {
+    document.getElementById('formRelatorio').reset();
+    document.getElementById('relatorioId').value = id || '';
+    document.getElementById('modalRelatorioTitle').textContent = id ? 'Editar Relatório Financeiro' : 'Cadastrar Relatório Financeiro';
+
+    dizimistasForm = [];
+    renderizarDizimistasForm();
+    atualizarTotalDizimo();
+
+    if (id) {
+      const r = relatorios.find(x => String(x.id) === String(id));
+      if (r) {
+        document.getElementById('relData').value = r.data || '';
+        document.getElementById('relResponsavel').value = r.responsavel || '';
+        document.getElementById('relOfertas').value = r.ofertas ?? 0;
+        document.getElementById('relValorDizimo').value = r.valor_dizimo ?? 0;
+        document.getElementById('relValorSaida').value = r.valor_saida ?? 0;
+        document.getElementById('relDescricaoSaida').value = r.descricao_saida || '';
+        atualizarMesAno();
+        atualizarValorTotal();
+        
+        // Nota: se ele está editando, os nomes antigos continuam na coluna 'dizimistas' do relatório.
+        // Se você quiser que o modal carregue os nomes antigos para edição, precisaria buscar na tabela dizimistaMensal.
+        // Mas a arquitetura atual mantém o histórico no banco separado.
+      }
+    } else {
+      document.getElementById('relData').value = new Date().toISOString().split('T')[0];
+      atualizarMesAno();
+      atualizarValorTotal();
+    }
+
+    openModal('modalRelatorio');
+  }
+
+  function atualizarMesAno() {
+    const dataStr = document.getElementById('relData').value;
+    const campo = document.getElementById('relMesAno');
+    if (!campo) return;
+    if (!dataStr) { campo.value = ''; return; }
+    const [ano, mes] = dataStr.split('-');
+    campo.value = `${MESES[parseInt(mes, 10) - 1]} / ${ano}`;
+  }
+
+  document.getElementById('relData').addEventListener('change', atualizarMesAno);
+
+    // ===== SALVAR RELATÓRIO =====
+  document.getElementById('formRelatorio').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const btn = document.getElementById('btnSalvarRelatorio');
+    btn.textContent = 'Salvando...';
+    btn.disabled = true;
+
+    const id = document.getElementById('relatorioId').value;
+    const dataStr = document.getElementById('relData').value;
+
+    const numeroOuZero = (id) => {
+      const v = document.getElementById(id).value;
+      const n = Number(v);
+      return isNaN(n) ? 0 : n;
+    };
+
+    const nomesDizimistas = dizimistasForm.map(d => d.nome).join(', ');
+
+    const payload = {
+      igreja_id: IGREJA_ID,
+      data: dataStr,
+      responsavel: document.getElementById('relResponsavel').value.trim() || null,
+      ofertas: numeroOuZero('relOfertas'),
+      valor_dizimo: numeroOuZero('relValorDizimo'),
+      valor_saida: numeroOuZero('relValorSaida'),
+      descricao_saida: document.getElementById('relDescricaoSaida').value.trim() || null,
+      dizimistas: nomesDizimistas || null,
+      updated_at: new Date().toISOString()
+      // REMOVIDO 'mes', 'ano' e 'valor_total' (o banco calcula sozinho)
+    };
+
+    let error;
+    if (id) {
+      const res = await db.from('gerenciamento_igrejas_relatorio_financeiro').update(payload).eq('id', id);
+      error = res.error;
+    } else {
+      const res = await db.from('gerenciamento_igrejas_relatorio_financeiro').insert([payload]);
+      error = res.error;
+    }
+
+    if (error) {
+      alert('Erro ao salvar relatório: ' + error.message);
+      btn.textContent = 'Salvar Relatório';
+      btn.disabled = false;
+      return;
+    }
+
+    // ===== SALVAR DIZIMISTAS NA TABELA CORRETA =====
+    if (dizimistasForm.length > 0) {
+      // Extrai o mês e ano corretamente para a tabela de dízimos
+      const dataObj = new Date(dataStr + 'T12:00:00');
+      const mesStr = String(dataObj.getMonth() + 1).padStart(2, '0'); // "12"
+      const anoStr = String(dataObj.getFullYear()); // "2026"
+      
+      for (const d of dizimistasForm) {
+        const { data: existente, error: errBusca } = await db
+          .from('gerenciamento_igrejas_dizimo')
+          .select('id')
+          .eq('igreja_id', IGREJA_ID)
+          .eq('nome', d.nome)
+          .eq('mes', mesStr)
+          .eq('ano', anoStr);
+
+        if (!errBusca && (!existente || existente.length === 0)) {
+          await db.from('gerenciamento_igrejas_dizimo').insert([{
+            igreja_id: IGREJA_ID,
+            nome: d.nome,
+            mes: mesStr,
+            ano: anoStr,
+            data: dataStr
+          }]);
+        }
+      }
+    }
+
+    btn.textContent = 'Salvar Relatório';
+    btn.disabled = false;
+
+    closeModal('modalRelatorio');
+    await carregarRelatorios();
+  });
+
+  async function excluirRelatorio(id) {
+    if (!confirm('Tem certeza que deseja excluir este relatório?')) return;
+
+    // Remove apenas o relatório financeiro. O histórico de dizimistas permanece salvo.
+    const { error } = await db
+      .from('gerenciamento_igrejas_relatorio_financeiro')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      alert('Erro ao excluir: ' + error.message);
+      return;
+    }
+    await carregarRelatorios();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (window.currentUser) {
+        clearInterval(verificar);
+        initRelatorios();
+      }
+      if (tentativas > 25) clearInterval(verificar);
+    }, 200);
+  });
+</script>
+</body>
+</html>

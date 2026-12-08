@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatórios - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root { --primary: #4f46e5; --green: #10b981; --red: #ef4444; --bg-color: #f8fafc; --text-main: #1e293b; --text-muted: #64748b; --border: #e2e8f0; }
+  .relatorios-page { padding: 20px; max-width: 1000px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+  .filter-card { background: #fff; padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+  .filter-tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
+  .filter-tab { padding: 8px 16px; border: none; background: #f1f5f9; border-radius: 20px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
+  .filter-tab.active { background: var(--primary); color: #fff; }
+  .filter-inputs { display: flex; gap: 15px; align-items: center; flex-wrap: wrap; }
+  .filter-inputs label { font-size: 0.9rem; font-weight: 600; color: var(--text-main); }
+  .filter-inputs input, .filter-inputs select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; color: var(--text-main); }
+  .resumo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 25px; }
+  .resumo-card { background: #fff; padding: 20px; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 2px 5px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 10px; }
+  .resumo-card span { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .resumo-card h3 { font-size: 1.8rem; margin: 0; }
+  .txt-entrada { color: var(--green); }
+  .txt-saida { color: var(--red); }
+  .txt-saldo { color: var(--primary); }
+  .grafico-container { background: #fff; padding: 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 25px; }
+  .grafico-barra { height: 20px; display: flex; border-radius: 10px; overflow: hidden; margin-top: 10px; background: #e2e8f0; }
+  .barra-entrada { background: var(--green); transition: width 0.3s; }
+  .barra-saida { background: var(--red); transition: width 0.3s; }
+  .grafico-legenda { display: flex; gap: 20px; font-size: 0.85rem; color: var(--text-muted); margin-top: 10px; }
+  .table-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
+  .table-header { padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .table-header h3 { margin: 0; font-size: 1.2rem; color: var(--text-main); }
+  .lista-transacoes { display: flex; flex-direction: column; }
+  .transacao-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; border-bottom: 1px solid var(--border); transition: 0.2s; }
+  .transacao-item:hover { background: #f8fafc; }
+  .transacao-item:last-child { border-bottom: none; }
+  .transacao-info { display: flex; flex-direction: column; gap: 4px; }
+  .transacao-titulo { font-size: 1rem; font-weight: 600; color: var(--text-main); }
+  .transacao-desc { font-size: 0.85rem; color: var(--text-muted); }
+  .transacao-valor { font-size: 1.1rem; font-weight: 700; }
+  @media (max-width: 768px) { .relatorios-page { padding: 15px; } .page-header { display: none; } .resumo-grid { grid-template-columns: 1fr; } .filter-inputs { flex-direction: column; align-items: stretch; } .transacao-item { flex-direction: column; align-items: flex-start; gap: 10px; } .transacao-valor { align-self: flex-end; } }
+</style>
+</head>
+<body data-page="relatorios">
+
+<div class="app">
+  <div id="menu"></div>
+  <div class="header-mobile-caixa" style="display: none; position: fixed; top: 0; width: 100%; background: #1e293b; padding: 15px; z-index: 100;">
+    <button style="background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer;" onclick="window.location.href='home.html'">←</button>
+    <span style="color: white; font-weight: 600; margin-left: 10px;">Relatórios</span>
+  </div>
+
+  <main class="main">
+    <div class="relatorios-page">
+      
+      <div class="page-header desktop-title">
+        <h1>Relatórios Financeiros</h1>
+        <div class="user-info" id="userName" style="background: #fff; padding: 8px 15px; border-radius: 20px; border: 1px solid #e2e8f0; font-weight: 600; color: #64748b;">Carregando...</div>
+      </div>
+
+      <div class="filter-card">
+        <div class="filter-tabs">
+          <button class="filter-tab active" onclick="mudarFiltro('diario', this)">Diário</button>
+          <button class="filter-tab" onclick="mudarFiltro('mensal', this)">Mensal</button>
+          <button class="filter-tab" onclick="mudarFiltro('anual', this)">Anual</button>
+        </div>
+
+        <div class="filter-inputs" id="filtroDiario">
+          <label>Selecione o Dia:</label>
+          <input type="date" id="inputDataDiario" onchange="gerarRelatorio()">
+        </div>
+
+        <div class="filter-inputs" id="filtroMensal" style="display: none;">
+          <label>Selecione o Mês e Ano:</label>
+          <input type="month" id="inputMesMensal" onchange="gerarRelatorio()">
+        </div>
+
+        <div class="filter-inputs" id="filtroAnual" style="display: none;">
+          <label>Selecione o Ano:</label>
+          <input type="number" id="inputAnoAnual" min="2000" max="2100" onchange="gerarRelatorio()">
+        </div>
+      </div>
+
+      <div class="resumo-grid">
+        <div class="resumo-card">
+          <span>Total de Entradas</span>
+          <h3 class="txt-entrada" id="resumoEntradas">R$ 0,00</h3>
+        </div>
+        <div class="resumo-card">
+          <span>Total de Saídas</span>
+          <h3 class="txt-saida" id="resumoSaidas">R$ 0,00</h3>
+        </div>
+        <div class="resumo-card">
+          <span>Saldo do Período</span>
+          <h3 class="txt-saldo" id="resumoSaldo">R$ 0,00</h3>
+        </div>
+      </div>
+
+      <div class="grafico-container">
+        <span style="font-size: 0.9rem; font-weight: 600; color: var(--text-muted);">Proporção Entradas vs Saídas</span>
+        <div class="grafico-barra">
+          <div class="barra-entrada" id="barraEntrada" style="width: 0%;"></div>
+          <div class="barra-saida" id="barraSaida" style="width: 0%;"></div>
+        </div>
+        <div class="grafico-legenda">
+          <span style="color: var(--green);">■ Entradas</span>
+          <span style="color: var(--red);">■ Saídas</span>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-header">
+          <h3>Transações do Período</h3>
+          <span id="countTransacoes" style="font-size: 0.85rem; color: var(--text-muted); background: #f1f5f9; padding: 4px 10px; border-radius: 12px;">0 itens</span>
+        </div>
+        <div class="lista-transacoes" id="listaRelatorio">
+          <p style="text-align: center; color: #64748b; padding: 30px;">Selecione um período para carregar os dados.</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let filtroAtual = 'diario';
+  let todasTransacoes = [];
+
+  function formatarDinheiro(valor) {
+    return Number(valor || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  async function initRelatorios() {
+    if (!window.currentUser) return;
+    
+    // Pega o ano atual para preencher os filtros
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoje.getDate()).padStart(2, '0');
+
+    document.getElementById('inputDataDiario').value = `${ano}-${mes}-${dia}`;
+    document.getElementById('inputMesMensal').value = `${ano}-${mes}`;
+    document.getElementById('inputAnoAnual').value = ano;
+
+    await buscarTodasTransacoes();
+    gerarRelatorio();
+  }
+
+  async function buscarTodasTransacoes() {
+    let todas = [];
+    let pagina = 0;
+    const limite = 1000;
+    let continuarBuscando = true;
+
+    while (continuarBuscando) {
+      const inicio = pagina * limite;
+      const fim = inicio + limite - 1;
+
+      const { data, error } = await db.from('gerenciamento_igrejas_financeiro')
+        .select('*')
+        .eq('igreja_id', IGREJA_ID)
+        .order('id', { ascending: false })
+        .range(inicio, fim);
+
+      if (error) {
+        console.error("Erro ao buscar na página", pagina, error);
+        break;
+      }
+
+      if (data && data.length > 0) {
+        todas = todas.concat(data);
+        pagina++;
+        
+        // Se a página veio com menos de 1000 registros, significa que chegamos ao fim
+        if (data.length < limite) {
+          continuarBuscando = false;
+        }
+      } else {
+        continuarBuscando = false;
+      }
+    }
+
+    todasTransacoes = todas;
+    console.log("Total carregado do banco:", todasTransacoes.length);
+  }
+
+  function mudarFiltro(tipo, btn) {
+    filtroAtual = tipo;
+    document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+
+    document.getElementById('filtroDiario').style.display = tipo === 'diario' ? 'flex' : 'none';
+    document.getElementById('filtroMensal').style.display = tipo === 'mensal' ? 'flex' : 'none';
+    document.getElementById('filtroAnual').style.display = tipo === 'anual' ? 'flex' : 'none';
+
+    gerarRelatorio();
+  }
+
+  // Função para garantir que a data fique no padrão YYYY-MM-DD
+  function obterDataLimpa(dataOriginal) {
+    if (!dataOriginal) return "";
+    const dataStr = String(dataOriginal).trim();
+    
+    // Se for formato americano (2023-08-28)
+    if (dataStr.includes('-')) {
+      return dataStr.substring(0, 10);
+    }
+    
+    // Se for formato brasileiro (28/08/2023)
+    if (dataStr.includes('/')) {
+      const partes = dataStr.split(' ')[0].split('/');
+      if (partes.length === 3) {
+        const dia = partes[0].padStart(2, '0');
+        const mes = partes[1].padStart(2, '0');
+        const ano = partes[2];
+        return `${ano}-${mes}-${dia}`;
+      }
+    }
+    
+    return dataStr;
+  }
+
+  function gerarRelatorio() {
+    let filtradas = [];
+    
+    if (filtroAtual === 'diario') {
+      const dataInput = document.getElementById('inputDataDiario').value; // YYYY-MM-DD
+      if (dataInput) {
+        filtradas = todasTransacoes.filter(t => obterDataLimpa(t.data) === dataInput);
+      }
+    } 
+    else if (filtroAtual === 'mensal') {
+      const mesInput = document.getElementById('inputMesMensal').value; // YYYY-MM
+      if (mesInput) {
+        filtradas = todasTransacoes.filter(t => obterDataLimpa(t.data).startsWith(mesInput));
+      }
+    } 
+    else if (filtroAtual === 'anual') {
+      const anoInput = document.getElementById('inputAnoAnual').value; // YYYY
+      if (anoInput) {
+        filtradas = todasTransacoes.filter(t => obterDataLimpa(t.data).startsWith(String(anoInput)));
+      }
+    }
+
+    let totalEntradas = 0;
+    let totalSaidas = 0;
+
+    filtradas.forEach(t => {
+      const valor = Math.abs(Number(t.valor));
+      if (t.tipo_movimentacao === 'Entrada') totalEntradas += valor;
+      else if (t.tipo_movimentacao === 'Saída') totalSaidas += valor;
+    });
+
+    const saldo = totalEntradas - totalSaidas;
+
+    document.getElementById('resumoEntradas').textContent = formatarDinheiro(totalEntradas);
+    document.getElementById('resumoSaidas').textContent = formatarDinheiro(totalSaidas);
+    
+    const elSaldo = document.getElementById('resumoSaldo');
+    elSaldo.textContent = formatarDinheiro(saldo);
+    elSaldo.className = saldo < 0 ? 'txt-saida' : 'txt-entrada';
+
+    atualizarGrafico(totalEntradas, totalSaidas);
+    renderizarTabela(filtradas);
+  }
+
+  function atualizarGrafico(entradas, saidas) {
+    const total = entradas + saidas;
+    const barraEntrada = document.getElementById('barraEntrada');
+    const barraSaida = document.getElementById('barraSaida');
+
+    if (total === 0) {
+      barraEntrada.style.width = '0%';
+      barraSaida.style.width = '0%';
+      return;
+    }
+
+    barraEntrada.style.width = `${(entradas / total) * 100}%`;
+    barraSaida.style.width = `${(saidas / total) * 100}%`;
+  }
+
+  function renderizarTabela(lista) {
+    const container = document.getElementById('listaRelatorio');
+    document.getElementById('countTransacoes').textContent = `${lista.length} itens`;
+
+    if (lista.length === 0) {
+      container.innerHTML = '<p style="text-align: center; color: #64748b; padding: 30px;">Nenhuma transação encontrada para este período.</p>';
+      return;
+    }
+
+    container.innerHTML = lista.map(t => {
+      const isEntrada = t.tipo_movimentacao === 'Entrada';
+      const sinal = isEntrada ? '+' : '-';
+      const classeTipo = isEntrada ? 'txt-entrada' : 'txt-saida';
+      const valorAbsoluto = Math.abs(Number(t.valor));
+      
+      // Formata a data para exibição (DD/MM/YYYY)
+      const dataExibir = obterDataLimpa(t.data).split('-').reverse().join('/');
+
+      return `
+        <div class="transacao-item">
+          <div class="transacao-info">
+            <span class="transacao-titulo">${t.motivo || t.tipo_movimentacao} - ${t.descricao || t.dizimista || 'Sem nome'}</span>
+            <span class="transacao-desc">📅 ${dataExibir} | ${t.tipo_movimentacao}</span>
+          </div>
+          <div class="transacao-valor ${classeTipo}">
+            ${sinal} ${formatarDinheiro(valorAbsoluto).replace('R$', 'R$ ')}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (window.currentUser) {
+        clearInterval(verificar);
+        initRelatorios();
+      }
+      if (tentativas > 25) clearInterval(verificar);
+    }, 200);
+  });
+</script>
+</body>
+</html>
