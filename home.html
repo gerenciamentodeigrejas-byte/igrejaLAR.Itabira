@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Início - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  body { background-color: #f8fafc; }
+  
+  .mobile-home-header {
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: white;
+    padding: 25px 20px 25px;
+    border-radius: 0 0 24px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .mobile-home-header h1 { font-size: 1.8rem; font-weight: 800; margin: 0 0 5px 0; }
+  .mobile-home-header p { margin: 0; opacity: 0.8; font-size: 0.9rem; }
+  .mobile-home-header .user-badge { 
+    background: rgba(255,255,255,0.1); padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; 
+    max-width: 150px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .menu-grupo { margin: 0 20px 25px; }
+  .menu-grupo-titulo { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; margin: 0 0 12px 4px; }
+  .menu-grupo-titulo .linha { flex: 1; height: 1px; background: #e2e8f0; }
+
+  .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; }
+  .menu-card { background: #fff; border-radius: 16px; padding: 20px; text-align: center; text-decoration: none; color: var(--text-main); box-shadow: 0 4px 10px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; transition: transform 0.2s; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .menu-card:active { transform: scale(0.98); background: #f1f5f9; }
+  .menu-card .icon { font-size: 2.5rem; }
+  .menu-card span { font-weight: 700; font-size: 0.95rem; }
+  .menu-card.unico { flex-direction: row; justify-content: flex-start; padding: 18px 20px; gap: 15px; text-align: left; }
+  .menu-card.unico .icon { font-size: 2rem; }
+
+  .btn-logout { display: flex; justify-content: center; align-items: center; gap: 8px; width: calc(100% - 40px); margin: 10px 20px 30px; padding: 15px; background: #fee2e2; color: #dc2626; border: none; border-radius: 12px; font-weight: 700; font-size: 1rem; cursor: pointer; }
+
+  @media (max-width: 768px) {
+    #menu { display: none !important; }
+    .mobile-home-header { padding: 22px 20px 22px; border-radius: 0 0 20px 20px; margin-bottom: 15px; }
+    .mobile-home-header h1 { font-size: 1.5rem; }
+    .mobile-home-header p { font-size: 0.8rem; }
+    .mobile-home-header .user-badge { font-size: 0.75rem; max-width: 120px; }
+    .main { padding: 0 !important; }
+    .menu-grupo { margin: 0 15px 20px; }
+    .menu-grid { gap: 12px; }
+    .menu-card { padding: 16px; }
+    .menu-card .icon { font-size: 2.2rem; }
+    .menu-card span { font-size: 0.88rem; }
+    .btn-logout { margin: 5px 15px 25px; width: calc(100% - 30px); }
+  }
+</style>
+</head>
+<body data-page="home">
+
+<div class="app">
+  <div id="menu"></div>
+
+    <main class="main" style="padding: 0;">
+    
+    <div class="mobile-home-header">
+      <div>
+        <h1>⛪ Igreja Lar</h1>
+        <p>Bem-vindo(a) ao painel</p>
+      </div>
+      <div class="user-badge" id="userName">Carregando...</div>
+    </div>
+
+    <!-- Os botões vão ser injetados aqui -->
+    <div id="home-dinamica"></div>
+
+    <button class="btn-logout" onclick="logout()">
+      🚪 Sair do Sistema
+    </button>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      
+      // Espera o app.js carregar as permissões e o menu
+      if (window.userPermissions && window.menuSistema) {
+        clearInterval(verificar);
+        renderizarHomeDinamica();
+      }
+      
+      if (tentativas > 30) clearInterval(verificar);
+    }, 200);
+  });
+
+  function renderizarHomeDinamica() {
+    const container = document.getElementById('home-dinamica');
+    
+    // Agrupa o menu
+    const grupos = {};
+    window.menuSistema.forEach(item => {
+      if (!grupos[item.grupo]) grupos[item.grupo] = [];
+      grupos[item.grupo].push(item);
+    });
+
+    let html = '';
+
+    for (const [nomeGrupo, itens] of Object.entries(grupos)) {
+      // Filtra apenas o que o usuário tem permissão
+      const itensPermitidos = itens.filter(i => window.userPermissions.includes(i.link));
+      if (itensPermitidos.length === 0) continue;
+
+      html += `
+        <div class="menu-grupo">
+          <div class="menu-grupo-titulo">
+            <span>${itens[0].icone} ${nomeGrupo}</span>
+            <span class="linha"></span>
+          </div>
+          <div class="menu-grid">
+      `;
+
+      itensPermitidos.forEach(item => {
+        const classeUnico = itensPermitidos.length === 1 ? 'unico' : '';
+        html += `
+          <a href="${item.link}.html" class="menu-card ${classeUnico}">
+            <div class="icon">${item.icone}</div>
+            <span>${item.nome}</span>
+          </a>
+        `;
+      });
+
+      html += `</div></div>`;
+    }
+
+    container.innerHTML = html;
+  }
+</script>
+</body>
+</html>
