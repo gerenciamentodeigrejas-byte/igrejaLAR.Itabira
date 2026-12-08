@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Login - Gestão Igreja</title>
+<style>
+  :root {
+    --primary: #1e293b;
+    --primary-hover: #0f172a;
+    --bg-color: #f1f5f9;
+    --text-main: #334155;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --error-bg: #fee2e2;
+    --error-text: #b91c1c;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body {
+    background-color: var(--bg-color);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  /* Container Principal */
+  .login-container {
+    background: #fff;
+    width: 100%;
+    max-width: 400px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+    padding: 40px 30px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Detalhe visual no topo */
+  .login-container::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 6px;
+    background: linear-gradient(90deg, #3b82f6, #1e293b);
+  }
+
+  /* Logo e Título */
+  .login-header {
+    text-align: center;
+    margin-bottom: 30px;
+  }
+
+  .login-logo {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+    display: inline-block;
+  }
+
+  .login-header h1 {
+    font-size: 1.5rem;
+    color: var(--primary);
+    font-weight: 800;
+    margin-bottom: 5px;
+  }
+
+  .login-header p {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+
+  /* Formulário */
+  .login-form .field {
+    margin-bottom: 20px;
+  }
+
+  .login-form label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 8px;
+  }
+
+  .login-form input {
+    width: 100%;
+    padding: 12px 15px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 1rem;
+    color: var(--primary);
+    background-color: #f8fafc;
+    transition: all 0.2s ease;
+  }
+
+  .login-form input:focus {
+    outline: none;
+    border-color: #3b82f6;
+    background-color: #fff;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+  }
+
+  /* Botão */
+  .btn-login {
+    width: 100%;
+    padding: 14px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease;
+    margin-top: 10px;
+  }
+
+  .btn-login:hover {
+    background: var(--primary-hover);
+  }
+
+  .btn-login:disabled {
+    background: var(--text-muted);
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  /* Mensagens de Erro */
+  .message {
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    margin-bottom: 20px;
+    text-align: center;
+    font-weight: 500;
+  }
+
+  .message.error {
+    background: var(--error-bg);
+    color: var(--error-text);
+    border: 1px solid #fca5a5;
+  }
+
+  /* Rodapé */
+  .login-footer {
+    text-align: center;
+    margin-top: 30px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<!-- O data-page="login" é crucial para o app.js saber que deve iniciar o processo de login -->
+<body data-page="login">
+
+  <div class="login-container">
+    <div class="login-header">
+      <span class="login-logo">⛪</span>
+      <h1>Gestão Igreja</h1>
+      <p>Acesse o painel administrativo</p>
+    </div>
+
+    <!-- Div para exibir mensagens de erro -->
+    <div id="loginMessage"></div>
+
+    <form id="loginForm" class="login-form">
+      <div class="field">
+        <label for="loginEmail">E-mail</label>
+        <input type="email" id="loginEmail" placeholder="seu@email.com" required autocomplete="email">
+      </div>
+
+      <div class="field">
+        <label for="loginPassword">Senha</label>
+        <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+      </div>
+
+      <button type="submit" class="btn-login">Entrar</button>
+    </form>
+
+    <div class="login-footer">
+      &copy; 2024 Gestão Igreja. Todos os direitos reservados.
+    </div>
+  </div>
+
+  <!-- Importação do Supabase e do seu app.js -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>

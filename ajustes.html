@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ajustes - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #10b981;
+    --danger: #ef4444;
+  }
+
+  .ajustes-page {
+    padding: 20px;
+    max-width: 900px;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+
+  /* ===== ABAS ===== */
+  .tabs-ajustes {
+    display: flex;
+    gap: 5px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 25px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs-ajustes::-webkit-scrollbar { display: none; }
+
+  .tab-btn {
+    padding: 12px 18px;
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: 0.2s;
+  }
+  .tab-btn:hover { color: var(--text-main); }
+  .tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+
+  /* ===== CONTEÚDO DAS ABAS ===== */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .card-config {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 25px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+  }
+
+  .card-config h2 {
+    font-size: 1.1rem;
+    color: var(--text-main);
+    margin: 0 0 5px 0;
+  }
+  .card-config .descricao {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin: 0 0 20px 0;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 15px;
+  }
+  .form-row.single { grid-template-columns: 1fr; }
+
+  .field label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 5px;
+  }
+  .field input,
+  .field select,
+  .field textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    background: #fff;
+    color: #1e293b;
+    box-sizing: border-box;
+    font-family: inherit;
+    resize: vertical;
+  }
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+  }
+  .field input:disabled {
+    background: #f1f5f9;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .btn-secondary {
+    background: #fff;
+    color: var(--text-main);
+    padding: 10px 20px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .btn-secondary:hover { background: #f1f5f9; }
+
+  .acoes-form {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Toggle switch */
+  .switch-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .switch-row:last-child { border-bottom: none; }
+  .switch-row .switch-info h3 {
+    margin: 0 0 3px 0;
+    font-size: 0.95rem;
+    color: var(--text-main);
+  }
+  .switch-row .switch-info p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 48px;
+    height: 26px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #cbd5e1;
+    transition: 0.3s;
+    border-radius: 26px;
+  }
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.3s;
+    border-radius: 50%;
+  }
+  .switch input:checked + .slider { background-color: var(--primary); }
+  .switch input:checked + .slider:before { transform: translateX(22px); }
+
+  /* Mensagens de feedback */
+  .msg-feedback {
+    padding: 12px 15px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    display: none;
+  }
+  .msg-feedback.sucesso { display: block; background: #d1fae5; color: #065f46; }
+  .msg-feedback.erro    { display: block; background: #fee2e2; color: #991b1b; }
+  .msg-feedback.info    { display: block; background: #dbeafe; color: #1e40af; }
+
+  /* Sobre */
+  .sobre-lista {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .sobre-lista li {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+  }
+  .sobre-lista li:last-child { border-bottom: none; }
+  .sobre-lista strong { color: var(--text-main); }
+  .sobre-lista span { color: var(--text-muted); }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    .ajustes-page { padding: 15px; padding-top: 75px; }
+    .page-header { display: none; }
+    .form-row { grid-template-columns: 1fr; }
+    .card-config { padding: 18px; }
+    .acoes-form { flex-direction: column; }
+    .acoes-form button { width: 100%; }
+    .escalas-page { padding: 15px; }
+  }
+</style>
+</head>
+<body data-page="ajustes">
+
+<div class="app">
+  <div id="menu"></div>
+
+  <main class="main">
+    <div class="ajustes-page">
+
+      <div class="page-header">
+        <div>
+          <h1>⚙️ Ajustes</h1>
+          <div class="user-info" id="userName" style="display: none;">Carregando...</div>
+        </div>
+      </div>
+
+      <!-- ABAS -->
+      <div class="tabs-ajustes">
+        <button class="tab-btn active" data-tab="perfil" onclick="mudarAba('perfil')">👤 Perfil</button>
+        <button class="tab-btn" data-tab="igreja" onclick="mudarAba('igreja')">⛪ Igreja</button>
+        <button class="tab-btn" data-tab="preferencias" onclick="mudarAba('preferencias')">🎛️ Preferências</button>
+        <button class="tab-btn" data-tab="sobre" onclick="mudarAba('sobre')">ℹ️ Sobre</button>
+      </div>
+
+      <!-- ===== ABA: PERFIL ===== -->
+      <div class="tab-content active" id="tab-perfil">
+        <div class="card-config">
+          <h2>Dados do Perfil</h2>
+          <p class="descricao">Informações da sua conta de acesso ao sistema.</p>
+
+          <div class="msg-feedback" id="msgPerfil"></div>
+
+          <div class="form-row single">
+            <div class="field">
+              <label>E-mail</label>
+              <input type="email" id="perfilEmail" disabled>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label>Nome</label>
+              <input type="text" id="perfilNome" placeholder="Seu nome">
+            </div>
+            <div class="field">
+              <label>Telefone</label>
+              <input type="text" id="perfilTelefone" placeholder="(00) 00000-0000">
+            </div>
+          </div>
+
+          <div class="acoes-form" style="justify-content: flex-start;">
+            <button class="btn-secondary" onclick="abrirModalSenha()">🔒 Trocar Senha</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== ABA: IGREJA ===== -->
+      <div class="tab-content" id="tab-igreja">
+        <div class="card-config">
+          <h2>Dados da Igreja</h2>
+          <p class="descricao">Informações cadastrais da igreja.</p>
+
+          <div class="msg-feedback" id="msgIgreja"></div>
+
+          <form id="formIgreja">
+            <div class="form-row single">
+              <div class="field">
+                <label>Nome da Igreja *</label>
+                <input type="text" id="igrejaNome" required placeholder="Ex: Igreja Lar">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label>Telefone</label>
+                <input type="text" id="igrejaTelefone" placeholder="(00) 0000-0000">
+              </div>
+              <div class="field">
+                <label>CNPJ</label>
+                <input type="text" id="igrejaCnpj" placeholder="00.000.000/0000-00">
+              </div>
+            </div>
+
+            <div class="form-row single">
+              <div class="field">
+                <label>Endereço</label>
+                <input type="text" id="igrejaEndereco" placeholder="Rua, número, bairro, cidade">
+              </div>
+            </div>
+
+            <div class="form-row single">
+              <div class="field">
+                <label>URL da Logo</label>
+                <input type="text" id="igrejaLogo" placeholder="https://...">
+              </div>
+            </div>
+
+            <div class="acoes-form">
+              <button type="submit" class="btn-primary" id="btnSalvarIgreja">💾 Salvar Alterações</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- ===== ABA: PREFERÊNCIAS ===== -->
+      <div class="tab-content" id="tab-preferencias">
+        <div class="card-config">
+          <h2>Preferências</h2>
+          <p class="descricao">Ajustes salvos no seu dispositivo.</p>
+
+          <div class="switch-row">
+            <div class="switch-info">
+              <h3>Modo escuro</h3>
+              <p>Altera o tema do sistema para escuro</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="prefDark" onchange="salvarPref('dark', this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-info">
+              <h3>Notificações</h3>
+              <p>Receber avisos de eventos e escalas</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="prefNotif" checked onchange="salvarPref('notif', this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="switch-row">
+            <div class="switch-info">
+              <h3>Lembretes de aniversário</h3>
+              <p>Mostrar alerta no dia dos aniversariantes</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="prefAniv" checked onchange="salvarPref('aniv', this.checked)">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="msg-feedback info" style="display:block; margin-top: 20px;">
+            ℹ️ As preferências são salvas automaticamente no seu navegador.
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== ABA: SOBRE ===== -->
+      <div class="tab-content" id="tab-sobre">
+        <div class="card-config">
+          <h2>Sobre o Sistema</h2>
+          <p class="descricao">Informações técnicas da aplicação.</p>
+
+          <ul class="sobre-lista">
+            <li><strong>Sistema</strong> <span>Gestão Igreja</span></li>
+            <li><strong>Versão</strong> <span>1.0.0</span></li>
+            <li><strong>Backend</strong> <span>Supabase</span></li>
+            <li><strong>Usuário logado</strong> <span id="sobreEmail">—</span></li>
+            <li><strong>ID da Igreja</strong> <span id="sobreIgreja">—</span></li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL TROCAR SENHA -->
+<div class="modal-overlay" id="modalSenha">
+  <div class="modal-content" style="max-width: 420px;">
+    <div class="modal-header">
+      <h2>🔒 Trocar Senha</h2>
+      <button class="btn-close" onclick="closeModal('modalSenha')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="msg-feedback" id="msgSenha"></div>
+
+      <form id="formSenha">
+        <div class="form-row single">
+          <div class="field">
+            <label>Nova senha *</label>
+            <input type="password" id="novaSenha" required minlength="6" placeholder="Mínimo 6 caracteres">
+          </div>
+        </div>
+        <div class="form-row single">
+          <div class="field">
+            <label>Confirmar nova senha *</label>
+            <input type="password" id="confirmarSenha" required minlength="6" placeholder="Repita a senha">
+          </div>
+        </div>
+
+        <div class="acoes-form">
+          <button type="button" class="btn-secondary" onclick="closeModal('modalSenha')">Cancelar</button>
+          <button type="submit" class="btn-primary" id="btnSalvarSenha">Salvar Senha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  const PREF_KEY = 'gestao_igreja_prefs';
+
+  let igrejaDados = null;
+
+  // ====== INICIALIZAÇÃO ======
+  async function initAjustes() {
+    if (!window.currentUser) return;
+
+    preencherPerfil();
+    await carregarIgreja();
+    carregarPreferencias();
+    preencherSobre();
+  }
+
+  // ====== NAVEGAÇÃO ENTRE ABAS ======
+  function mudarAba(aba) {
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === aba);
+    });
+    document.querySelectorAll('.tab-content').forEach(div => {
+      div.classList.toggle('active', div.id === 'tab-' + aba);
+    });
+  }
+
+  // ====== ABA PERFIL ======
+  function preencherPerfil() {
+    const email = window.currentUser?.email || '—';
+    document.getElementById('perfilEmail').value = email;
+  }
+
+  function abrirModalSenha() {
+    document.getElementById('formSenha').reset();
+    document.getElementById('msgSenha').className = 'msg-feedback';
+    document.getElementById('msgSenha').textContent = '';
+    openModal('modalSenha');
+  }
+
+  document.getElementById('formSenha').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const nova = document.getElementById('novaSenha').value;
+    const conf = document.getElementById('confirmarSenha').value;
+    const msg = document.getElementById('msgSenha');
+    const btn = document.getElementById('btnSalvarSenha');
+
+    msg.className = 'msg-feedback';
+    msg.textContent = '';
+
+    if (nova.length < 6) {
+      msg.className = 'msg-feedback erro';
+      msg.textContent = 'A senha deve ter pelo menos 6 caracteres.';
+      return;
+    }
+    if (nova !== conf) {
+      msg.className = 'msg-feedback erro';
+      msg.textContent = 'As senhas não coincidem.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+
+    const { error } = await db.auth.updateUser({ password: nova });
+
+    btn.disabled = false;
+    btn.textContent = 'Salvar Senha';
+
+    if (error) {
+      msg.className = 'msg-feedback erro';
+      msg.textContent = 'Erro: ' + error.message;
+      return;
+    }
+
+    msg.className = 'msg-feedback sucesso';
+    msg.textContent = 'Senha alterada com sucesso!';
+
+    setTimeout(() => {
+      closeModal('modalSenha');
+      document.getElementById('formSenha').reset();
+    }, 1500);
+  });
+
+  // ====== ABA IGREJA ======
+  async function carregarIgreja() {
+    // ⚠️ Ajuste os nomes das colunas se sua tabela for diferente:
+    //    nome | endereco | telefone | cnpj | logo_url
+    const { data, error } = await db
+      .from('gerenciamento_igrejas')
+      .select('id, nome, endereco, telefone, cnpj, logo_url')
+      .eq('id', IGREJA_ID)
+      .maybeSingle();
+
+    if (error) {
+      console.error('Erro ao carregar igreja:', error);
+      mostrarMsg('msgIgreja', 'erro', 'Não foi possível carregar os dados da igreja.');
+      return;
+    }
+
+    igrejaDados = data;
+
+    if (data) {
+      document.getElementById('igrejaNome').value = data.nome || '';
+      document.getElementById('igrejaEndereco').value = data.endereco || '';
+      document.getElementById('igrejaTelefone').value = data.telefone || '';
+      document.getElementById('igrejaCnpj').value = data.cnpj || '';
+      document.getElementById('igrejaLogo').value = data.logo_url || '';
+    }
+  }
+
+  document.getElementById('formIgreja').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const btn = document.getElementById('btnSalvarIgreja');
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+
+    const payload = {
+      nome: document.getElementById('igrejaNome').value.trim(),
+      endereco: document.getElementById('igrejaEndereco').value.trim() || null,
+      telefone: document.getElementById('igrejaTelefone').value.trim() || null,
+      cnpj: document.getElementById('igrejaCnpj').value.trim() || null,
+      logo_url: document.getElementById('igrejaLogo').value.trim() || null
+    };
+
+    const { error } = await db
+      .from('gerenciamento_igrejas')
+      .update(payload)
+      .eq('id', IGREJA_ID);
+
+    btn.disabled = false;
+    btn.textContent = '💾 Salvar Alterações';
+
+    if (error) {
+      mostrarMsg('msgIgreja', 'erro', 'Erro ao salvar: ' + error.message);
+      return;
+    }
+
+    mostrarMsg('msgIgreja', 'sucesso', 'Dados da igreja atualizados com sucesso!');
+    setTimeout(() => {
+      document.getElementById('msgIgreja').className = 'msg-feedback';
+    }, 4000);
+  });
+
+  // ====== ABA PREFERÊNCIAS ======
+  function carregarPreferencias() {
+    let prefs = {};
+    try {
+      prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+    } catch (_) { prefs = {}; }
+
+    document.getElementById('prefDark').checked = !!prefs.dark;
+    document.getElementById('prefNotif').checked = prefs.notif !== false;
+    document.getElementById('prefAniv').checked = prefs.aniv !== false;
+
+    aplicarTema(!!prefs.dark);
+  }
+
+  function salvarPref(chave, valor) {
+    let prefs = {};
+    try {
+      prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+    } catch (_) { prefs = {}; }
+
+    prefs[chave] = valor;
+    localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+
+    if (chave === 'dark') aplicarTema(valor);
+  }
+
+  function aplicarTema(escuro) {
+    if (escuro) {
+      document.documentElement.style.setProperty('--bg', '#0f172a');
+      document.body.style.background = '#0f172a';
+      document.body.style.color = '#e2e8f0';
+    } else {
+      document.body.style.background = '';
+      document.body.style.color = '';
+    }
+  }
+
+  // ====== ABA SOBRE ======
+  function preencherSobre() {
+    document.getElementById('sobreEmail').textContent = window.currentUser?.email || '—';
+    document.getElementById('sobreIgreja').textContent = IGREJA_ID || '—';
+  }
+
+  // ====== UTILITÁRIOS ======
+  function mostrarMsg(id, tipo, texto) {
+    const el = document.getElementById(id);
+    el.className = 'msg-feedback ' + tipo;
+    el.textContent = texto;
+    if (tipo === 'sucesso') {
+      setTimeout(() => { el.className = 'msg-feedback'; }, 4000);
+    }
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  // ====== BOOT ======
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (window.currentUser) {
+        clearInterval(verificar);
+        initAjustes();
+      }
+      if (tentativas > 25) clearInterval(verificar);
+    }, 200);
+  });
+</script>
+</body>
+</html>

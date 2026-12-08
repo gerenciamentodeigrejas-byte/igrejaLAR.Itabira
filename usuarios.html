@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Usuários - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .usuarios-page { padding: 20px; max-width: 800px; margin: 0 auto; font-family: -apple-system, sans-serif; }
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+  .btn-primary { background: #4f46e5; color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  .card { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 20px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+  .card-info h3 { margin: 0 0 5px 0; font-size: 1.1rem; color: #1e293b; }
+  .card-info p { margin: 0; font-size: 0.85rem; color: #64748b; }
+  .card-actions { display: flex; gap: 10px; }
+  .btn-icon { padding: 8px 12px; border: 1px solid #e2e8f0; background: #fff; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  .btn-icon.danger { color: #ef4444; border-color: #fee2e2; }
+  .field { margin-bottom: 15px; }
+  .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+  .field input, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+</style>
+</head>
+<body data-page="usuarios">
+
+<div class="app">
+  <div id="menu"></div>
+  <main class="main">
+    <div class="usuarios-page">
+      <div class="page-header">
+        <h1>Gerenciar Usuários</h1>
+        <button class="btn-primary" onclick="abrirModalUsuario()">+ Novo Usuário</button>
+      </div>
+      <div id="listaUsuarios"></div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="modalUsuario">
+  <div class="modal-content">
+    <div class="modal-header">
+      <h2 id="modalUsuarioTitle">Cadastrar Usuário</h2>
+      <button class="btn-close" onclick="closeModal('modalUsuario')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="formUsuario">
+        <input type="hidden" id="usuarioId">
+        
+        <div class="field">
+          <label>E-mail *</label>
+          <input type="email" id="userEmail" required placeholder="email@exemplo.com">
+        </div>
+        
+        <div class="field" id="campoSenha">
+          <label>Senha *</label>
+          <input type="password" id="userSenha" required placeholder="Mínimo 6 caracteres">
+        </div>
+
+        <div class="field">
+          <label>Cargo *</label>
+          <select id="userCargo" required>
+            <option value="">Carregando cargos...</option>
+          </select>
+        </div>
+        
+        <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn-icon" onclick="closeModal('modalUsuario')">Cancelar</button>
+          <button type="submit" class="btn-primary" id="btnSalvarUser">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let usuarios = [];
+  let cargos = [];
+
+  async function initUsuarios() {
+    await carregarCargos();
+    await carregarUsuarios();
+  }
+
+  async function carregarCargos() {
+    const { data } = await db.from('gerenciamento_igrejas_cargos').select('*').eq('igreja_id', IGREJA_ID).order('nome');
+    cargos = data || [];
+    const select = document.getElementById('userCargo');
+    select.innerHTML = '<option value="">Selecione um cargo</option>' + 
+      cargos.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+  }
+
+  async function carregarUsuarios() {
+    // Puxa os usuários vinculados à igreja
+    const { data } = await db.from('gerenciamento_igrejas_usuarios').select('*').eq('igreja_id', IGREJA_ID);
+    usuarios = data || [];
+    renderizarUsuarios();
+  }
+
+  function renderizarUsuarios() {
+    const container = document.getElementById('listaUsuarios');
+    if (usuarios.length === 0) {
+      container.innerHTML = '<p style="color:#64748b;">Nenhum usuário cadastrado.</p>';
+      return;
+    }
+    container.innerHTML = usuarios.map(u => {
+      const cargo = cargos.find(c => c.id === u.cargo_id);
+      return `
+        <div class="card">
+          <div class="card-info">
+            <h3>${u.email}</h3>
+            <p>Cargo: <strong>${cargo ? cargo.nome : 'Sem cargo'}</strong></p>
+          </div>
+          <div class="card-actions">
+            <button class="btn-icon" onclick="abrirModalUsuario(${u.id})">✏️ Editar</button>
+            <button class="btn-icon danger" onclick="excluirUsuario('${u.user_id}', ${u.id})">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function abrirModalUsuario(id = null) {
+    document.getElementById('formUsuario').reset();
+    document.getElementById('usuarioId').value = id || '';
+    document.getElementById('modalUsuarioTitle').textContent = id ? 'Editar Usuário' : 'Cadastrar Usuário';
+    
+    // Se for edição, esconde o campo de senha e desabilita a edição de email
+    if (id) {
+      const u = usuarios.find(x => x.id === id);
+      if (u) {
+        document.getElementById('userEmail').value = u.email;
+        document.getElementById('userEmail').disabled = true; // Email não pode ser editado por aqui
+        document.getElementById('campoSenha').style.display = 'none';
+        document.getElementById('userSenha').required = false;
+        document.getElementById('userCargo').value = u.cargo_id || '';
+      }
+    } else {
+      document.getElementById('userEmail').disabled = false;
+      document.getElementById('campoSenha').style.display = 'block';
+      document.getElementById('userSenha').required = true;
+    }
+
+    openModal('modalUsuario');
+  }
+
+  document.getElementById('formUsuario').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btnSalvarUser');
+    btn.textContent = 'Salvando...';
+    btn.disabled = true;
+
+    const id = document.getElementById('usuarioId').value;
+    const email = document.getElementById('userEmail').value;
+    const cargoId = document.getElementById('userCargo').value;
+
+    if (!id) {
+      // CRIAÇÃO: Usa a API de Admin do Supabase para criar o usuário no Auth
+      // ATENÇÃO: Por segurança, o Supabase exige a SERVICE_ROLE_KEY para criar usuários sem confirmação de e-mail.
+      // Se você não tem isso no Front-end, a alternativa é usar a função signUp e o usuário confirmar o e-mail.
+      
+      // Vamos usar o signUp padrão:
+      const { data: authData, error: authError } = await db.auth.signUp({
+        email: email,
+        password: document.getElementById('userSenha').value,
+      });
+
+      if (authError) {
+        alert('Erro ao criar login: ' + authError.message);
+        btn.textContent = 'Salvar';
+        btn.disabled = false;
+        return;
+      }
+
+      if (authData.user) {
+        // Insere na nossa tabela de vínculo
+        const { error: dbError } = await db.from('gerenciamento_igrejas_usuarios').insert([{
+          igreja_id: IGREJA_ID,
+          user_id: authData.user.id,
+          email: email,
+          cargo_id: cargoId
+        }]);
+
+        if (dbError) alert('Usuário criado no Auth, mas erro ao vincular cargo: ' + dbError.message);
+      }
+    } else {
+      // EDIÇÃO: Apenas atualiza o cargo
+      await db.from('gerenciamento_igrejas_usuarios').update({ cargo_id: cargoId }).eq('id', id);
+    }
+
+    btn.textContent = 'Salvar';
+    btn.disabled = false;
+    closeModal('modalUsuario');
+    await carregarUsuarios();
+  });
+
+  async function excluirUsuario(userId, idTabela) {
+    if (!confirm('Remover este usuário do sistema?')) return;
+    // Remove o vínculo
+    await db.from('gerenciamento_igrejas_usuarios').delete().eq('id', idTabela);
+    // O usuário do auth continua existindo, mas sem acesso à igreja.
+    await carregarUsuarios();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let t = 0;
+    const v = setInterval(() => {
+      t++;
+      if (window.currentUser) { clearInterval(v); initUsuarios(); }
+      if (t > 25) clearInterval(v);
+    }, 200);
+  });
+</script>
+</body>
+</html>

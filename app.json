@@ -1,0 +1,40 @@
+{
+  "_editMe": "Edite os campos abaixo e rode: html2apk doctor && html2apk build",
+  "appName": "Gestao Igreja",
+  "url": "",
+  "packageId": "com.seuapp.gestaoigreja",
+  "version": "1.0.0",
+  "mode": "standalone",
+  "orientation": "default",
+  "minSdkVersion": 24,
+  "themeColor": "#1e293b",
+  "themeMode": "fixed",
+  "oneSignalAppId": "",
+  "deepLinks": {
+    "schemes": [],
+    "appLinks": []
+  },
+  "icon": "logo.png",
+  "splash": "logo.png",
+  "permissions": [
+    "INTERNET",
+    "POST_NOTIFICATIONS",
+    "VIBRATE"
+  ],
+  "plugins": [],
+  "release": false,
+  "buildFormat": "apk",
+  "showRuntimeLogs": false,
+  "androidPlatform": "android@15.0.0",
+  "keystore": {
+    "path": "",
+    "alias": "",
+    "storePassword": "",
+    "keyPassword": ""
+  },
+  "debug": false,
+  "entryFile": "index.html",
+  "webRoot": ".",
+  "files": []
+}
+

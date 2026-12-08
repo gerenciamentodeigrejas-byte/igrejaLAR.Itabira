@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aniversariantes - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+  }
+
+  .aniversariantes-page {
+    padding: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+
+  .filter-bar {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    background: #fff;
+    padding: 15px 20px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 25px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+    flex-wrap: wrap;
+  }
+  .filter-bar label { font-weight: 600; color: #475569; font-size: 0.9rem; }
+  .filter-bar input[type="month"] {
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    outline: none;
+  }
+  .filter-bar .resumo {
+    margin-left: auto;
+    background: #e0e7ff;
+    color: #3730a3;
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 0.85rem;
+  }
+
+  /* Grid de cards */
+  .aniversariantes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 18px;
+  }
+
+  .aniversariante-card {
+    background: #fff;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    padding: 18px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+    transition: 0.2s;
+    border-left: 4px solid var(--primary);
+    position: relative;
+  }
+  .aniversariante-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 15px rgba(0,0,0,0.05);
+  }
+
+  /* Destaque para quem faz aniversário hoje */
+  .aniversariante-card.hoje {
+    border-left-color: #f59e0b;
+    background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.15);
+  }
+  .aniversariante-card.hoje::after {
+    content: "🎉 HOJE";
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: #f59e0b;
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.5px;
+  }
+
+  .avatar {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #e0e7ff;
+    color: #3730a3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    text-transform: uppercase;
+  }
+  .aniversariante-card.hoje .avatar {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  .info { flex: 1; min-width: 0; }
+  .info h3 {
+    margin: 0 0 4px 0;
+    font-size: 1rem;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .info .dia {
+    font-size: 0.85rem;
+    color: var(--primary);
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .info .idade {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .info .telefone {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--text-muted);
+    background: #fff;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+  }
+  .empty-state .icone { font-size: 3rem; margin-bottom: 10px; }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    .aniversariantes-page { padding: 15px; padding-top: 75px; }
+    .page-header { display: none; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar .resumo { margin-left: 0; text-align: center; }
+    .aniversariantes-grid { grid-template-columns: 1fr; gap: 12px; }
+    .aniversariante-card { padding: 14px; }
+    .avatar { width: 46px; height: 46px; font-size: 1rem; }
+    .escalas-page { padding: 15px; }
+  }
+</style>
+</head>
+<body data-page="aniversariantes">
+
+<div class="app">
+  <div id="menu"></div>
+
+  <main class="main">
+    <div class="aniversariantes-page">
+
+      <div class="page-header">
+        <div>
+          <h1>🎂 Aniversariantes</h1>
+          <div class="user-info" id="userName" style="display: none;">Carregando...</div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <label for="filtroMes">Mês:</label>
+        <input type="month" id="filtroMes" onchange="carregarAniversariantes()">
+        <span class="resumo" id="resumoMes">Carregando...</span>
+      </div>
+
+      <div class="aniversariantes-grid" id="listaAniversariantes">
+        <div class="empty-state">
+          <div class="icone">⏳</div>
+          <p>Carregando aniversariantes...</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+
+  let todosMembros = [];
+  let aniversariantesFiltrados = [];
+
+  const MESES = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  ];
+
+  async function initAniversariantes() {
+    if (!window.currentUser) return;
+
+    const hoje = new Date();
+    const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+    document.getElementById('filtroMes').value = `${hoje.getFullYear()}-${mesAtual}`;
+
+    await carregarMembros();
+    aplicarFiltro();
+  }
+
+  async function carregarMembros() {
+    // ⚠️ Ajuste o nome da coluna de nascimento se no seu banco for diferente:
+    //    data_nascimento | nascimento | dt_nascimento | dataNascimento
+    const { data, error } = await db
+      .from('gerenciamento_igrejas_membros')
+      .select('id, nome, sobrenome, data_nascimento, telefone')
+      .eq('igreja_id', IGREJA_ID)
+      .order('nome');
+
+    if (error) {
+      console.error('Erro ao carregar membros:', error);
+      document.getElementById('listaAniversariantes').innerHTML = `
+        <div class="empty-state">
+          <div class="icone">⚠️</div>
+          <p>Erro ao carregar membros. Verifique a coluna de data de nascimento.</p>
+          <p style="font-size:0.8rem; margin-top:10px;">${error.message}</p>
+        </div>`;
+      return;
+    }
+
+    todosMembros = data || [];
+  }
+
+  function extrairMesDia(dataStr) {
+    // aceita 'YYYY-MM-DD' ou 'DD/MM/YYYY'
+    if (!dataStr) return null;
+    let ano, mes, dia;
+    if (dataStr.includes('-')) {
+      [ano, mes, dia] = dataStr.split('-');
+    } else if (dataStr.includes('/')) {
+      const p = dataStr.split('/');
+      dia = p[0]; mes = p[1]; ano = p[2];
+    } else {
+      return null;
+    }
+    return {
+      ano: parseInt(ano, 10),
+      mes: parseInt(mes, 10),
+      dia: parseInt(dia, 10)
+    };
+  }
+
+  function aplicarFiltro() {
+    const valor = document.getElementById('filtroMes').value; // ex: 2025-03
+    const container = document.getElementById('listaAniversariantes');
+    const resumo = document.getElementById('resumoMes');
+
+    if (!valor) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icone">📅</div>
+          <p>Selecione um mês para ver os aniversariantes.</p>
+        </div>`;
+      resumo.textContent = 'Selecione um mês';
+      return;
+    }
+
+    const [anoFiltroStr, mesFiltroStr] = valor.split('-');
+    const mesFiltro = parseInt(mesFiltroStr, 10);
+    const anoFiltro = parseInt(anoFiltroStr, 10);
+
+    const hoje = new Date();
+    const ehMesAtual = hoje.getFullYear() === anoFiltro && (hoje.getMonth() + 1) === mesFiltro;
+
+    aniversariantesFiltrados = todosMembros
+      .map(m => {
+        const d = extrairMesDia(m.data_nascimento);
+        if (!d) return null;
+        return { ...m, ...d };
+      })
+      .filter(m => m && m.mes === mesFiltro)
+      .sort((a, b) => a.dia - b.dia);
+
+    resumo.textContent = `${MESES[mesFiltro - 1]} ${anoFiltro} · ${aniversariantesFiltrados.length} aniversariante(s)`;
+
+    if (aniversariantesFiltrados.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icone">🎈</div>
+          <p>Nenhum aniversariante em ${MESES[mesFiltro - 1]} de ${anoFiltro}.</p>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = aniversariantesFiltrados.map(m => {
+      const nomeCompleto = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
+      const iniciais = (m.nome[0] || '') + (m.sobrenome ? m.sobrenome[0] : '');
+      const ehHoje = ehMesAtual && hoje.getDate() === m.dia;
+
+      // Idade que fará no ano do filtro
+      let idadeTxt = '';
+      if (m.ano && anoFiltro) {
+        const idade = anoFiltro - m.ano;
+        if (idade > 0) idadeTxt = `Fará ${idade} anos`;
+      }
+
+      return `
+        <div class="aniversariante-card ${ehHoje ? 'hoje' : ''}">
+          <div class="avatar">${iniciais.toUpperCase()}</div>
+          <div class="info">
+            <h3 title="${nomeCompleto}">${nomeCompleto}</h3>
+            <div class="dia">🎂 Dia ${String(m.dia).padStart(2, '0')}</div>
+            ${idadeTxt ? `<div class="idade">${idadeTxt}</div>` : ''}
+            ${m.telefone ? `<div class="telefone">📞 ${m.telefone}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Mantém compatibilidade com o onchange inline
+  window.carregarAniversariantes = aplicarFiltro;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (window.currentUser) {
+        clearInterval(verificar);
+        initAniversariantes();
+      }
+      if (tentativas > 25) clearInterval(verificar);
+    }, 200);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eventos - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --bg-color: #f8fafc;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --green: #10b981;
+    --red: #ef4444;
+  }
+
+  .eventos-page { padding: 20px; max-width: 1100px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+  .btn-primary { background: var(--primary); color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
+  .btn-primary:hover { background: var(--primary-hover); }
+
+  /* Lista de Eventos */
+  .eventos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+  .evento-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid var(--primary); padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 15px; transition: 0.2s; position: relative; }
+  .evento-card:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
+  
+  .evento-header h3 { margin: 0 0 5px 0; font-size: 1.2rem; color: var(--text-main); }
+  .evento-data { font-size: 0.85rem; color: var(--text-muted); background: #f1f5f9; padding: 4px 10px; border-radius: 12px; display: inline-block; margin-bottom: 10px; }
+  
+  .evento-details { font-size: 0.9rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 15px; }
+  .evento-details span { display: flex; align-items: flex-start; gap: 8px; }
+  
+  .evento-actions { display: flex; gap: 8px; margin-top: auto; flex-wrap: wrap; }
+  .btn-action { flex: 1; min-width: 80px; padding: 10px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 5px; text-decoration: none; font-size: 0.85rem; }
+  .btn-action:hover { background: #f8fafc; }
+  .btn-action.primary { background: var(--primary); color: #fff; border: none; }
+  .btn-action.primary:hover { background: var(--primary-hover); }
+  .btn-action.danger { color: var(--red); border-color: #fee2e2; }
+  .btn-action.danger:hover { background: #fee2e2; }
+
+  /* Card concluído */
+  .evento-card.concluido {
+    border-left-color: var(--green);
+    opacity: 0.85;
+    background: #f8fdfb;
+  }
+  .evento-card.concluido::after {
+    content: "✅ Concluído";
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: var(--green);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.5px;
+  }
+  .evento-card.concluido h3 { text-decoration: line-through; color: #64748b; }
+
+  .btn-action.success { color: var(--green); border-color: #d1fae5; }
+  .btn-action.success:hover { background: #d1fae5; }
+  .btn-action.warning { color: #f59e0b; border-color: #fef3c7; }
+  .btn-action.warning:hover { background: #fef3c7; }
+
+  /* Modal */
+  .modal-content.large { max-width: 600px; }
+  .form-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+  .field label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+  .field input, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; box-sizing: border-box; }
+  .field input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .btn-cancel { padding: 10px 20px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; }
+  .btn-save { padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+  @media (max-width: 768px) {
+    .eventos-page { padding: 15px; }
+    .page-header { display: none; }
+    .form-row { grid-template-columns: 1fr; }
+    .evento-card.concluido::after { font-size: 0.6rem; }
+  }
+</style>
+</head>
+<body data-page="eventos">
+
+<div class="app">
+  <div id="menu"></div>
+  
+  <div class="header-mobile-caixa" style="display: none; position: fixed; top: 0; width: 100%; background: #1e293b; padding: 15px; z-index: 100;">
+    <button style="background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer;" onclick="window.location.href='home.html'">←</button>
+    <span style="color: white; font-weight: 600; margin-left: 10px;">Eventos</span>
+  </div>
+
+  <main class="main">
+    <div class="eventos-page">
+      
+      <div class="page-header">
+        <div>
+          <h1>Eventos</h1>
+          <div class="user-info" id="userName" style="display: none;">Carregando...</div>
+        </div>
+        <button class="btn-primary" onclick="abrirModalEvento()">
+          + Novo Evento
+        </button>
+      </div>
+
+      <div class="eventos-grid" id="listaEventos">
+        <p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Carregando eventos...</p>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL DE CADASTRO/EDIÇÃO DE EVENTO -->
+<div class="modal-overlay" id="modalEvento">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2 id="modalEventoTitle">Cadastrar Evento</h2>
+      <button class="btn-close" onclick="closeModal('modalEvento')">&times;</button>
+    </div>
+    
+    <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+      <form id="formEvento">
+        <input type="hidden" id="eventoId">
+        
+        <div class="form-section">
+          <h3>Informações do Evento</h3>
+          <div class="field" style="margin-bottom: 15px;">
+            <label>Nome do Evento *</label>
+            <input type="text" id="eventoNome" required placeholder="Ex: Curso de Maquiagem">
+          </div>
+          
+          <div class="form-row">
+            <div class="field">
+              <label>Data *</label>
+              <input type="date" id="eventoData" required>
+            </div>
+            <div class="field">
+              <label>Horário *</label>
+              <input type="time" id="eventoHora" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label>Duração (horas)</label>
+              <input type="number" step="0.5" id="eventoDuracao" value="5" placeholder="Ex: 5">
+            </div>
+            <div class="field">
+              <label>Status</label>
+              <select id="eventoAtivo">
+                <option value="true">Ativo (Aberto para Inscrições)</option>
+                <option value="false">Inativo (Fechado)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom: 15px;">
+            <label>Local *</label>
+            <input type="text" id="eventoLocal" required placeholder="Ex: Igreja LAR Itabira">
+          </div>
+
+          <div class="field">
+            <label>Link de Pagamento (Opcional)</label>
+            <input type="url" id="eventoLinkPagamento" placeholder="https://...">
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeModal('modalEvento')">Cancelar</button>
+          <button type="submit" class="btn-save" id="btnSalvarEvento">Salvar Evento</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let eventos = [];
+
+  async function initEventos() {
+    if (!window.currentUser) return;
+    await carregarEventos();
+  }
+
+  async function carregarEventos() {
+    const { data, error } = await db.from('gerenciamento_igrejas_evento')
+      .select('*')
+      .eq('id_igreja', IGREJA_ID)
+      .order('data_evento', { ascending: false });
+
+    if (!error) {
+      eventos = data || [];
+      renderizarLista();
+    }
+  }
+
+  function renderizarLista() {
+    const container = document.getElementById('listaEventos');
+    
+    if (eventos.length === 0) {
+      container.innerHTML = '<p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Nenhum evento cadastrado.</p>';
+      return;
+    }
+
+    container.innerHTML = eventos.map(e => {
+      const dataFormatada = new Date(e.data_evento + 'T00:00:00').toLocaleDateString('pt-BR');
+      const horaFormatada = e.hora_evento.substring(0, 5);
+      const isAtivo = e.ativo === true;
+      const concluido = !!e.concluido;
+      
+      return `
+        <div class="evento-card ${concluido ? 'concluido' : ''}">
+          <div class="evento-header">
+            <span class="evento-data">📅 ${dataFormatada} às ${horaFormatada}</span>
+            <h3>${e.nome_evento}</h3>
+          </div>
+          
+          <div class="evento-details">
+            <span>📍 ${e.local_evento}</span>
+            <span>Status: <strong style="color: ${isAtivo ? '#10b981' : '#ef4444'};">${isAtivo ? 'Aberto' : 'Fechado'}</strong></span>
+          </div>
+          
+          <div class="evento-actions">
+            <a href="inscritos.html?evento_id=${e.id}" class="btn-action primary">👥 Inscritos</a>
+            <button class="btn-action" onclick="copiarLinkInscricao(${e.id})">🔗 Copiar Link</button>
+            ${concluido
+              ? `<button class="btn-action warning" onclick="toggleConcluido(${e.id}, false)">↩️ Reabrir</button>`
+              : `<button class="btn-action success" onclick="toggleConcluido(${e.id}, true)">✅ Concluir</button>`}
+            <button class="btn-action" onclick="abrirModalEvento(${e.id})">✏️ Editar</button>
+            <button class="btn-action danger" onclick="excluirEvento(${e.id})">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function toggleConcluido(id, novoEstado) {
+    const { error } = await db
+      .from('gerenciamento_igrejas_evento')
+      .update({ concluido: novoEstado })
+      .eq('id', id);
+
+    if (error) {
+      alert('Erro ao atualizar: ' + error.message);
+      return;
+    }
+    await carregarEventos();
+  }
+
+  function abrirModalEvento(id = null) {
+    document.getElementById('formEvento').reset();
+    document.getElementById('eventoId').value = id || '';
+    document.getElementById('modalEventoTitle').textContent = id ? 'Editar Evento' : 'Cadastrar Evento';
+
+    if (id) {
+      const e = eventos.find(x => String(x.id) === String(id));
+      if (e) {
+        document.getElementById('eventoNome').value = e.nome_evento || '';
+        document.getElementById('eventoData').value = e.data_evento || '';
+        document.getElementById('eventoHora').value = e.hora_evento || '';
+        document.getElementById('eventoDuracao').value = e.duracao_horas || 5;
+        document.getElementById('eventoLocal').value = e.local_evento || '';
+        document.getElementById('eventoLinkPagamento').value = e.link_pagamento || '';
+        document.getElementById('eventoAtivo').value = e.ativo ? 'true' : 'false';
+      }
+    } else {
+      document.getElementById('eventoAtivo').value = 'true';
+    }
+    
+    openModal('modalEvento');
+  }
+
+  document.getElementById('formEvento').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const btn = document.getElementById('btnSalvarEvento');
+    btn.textContent = 'Salvando...';
+    btn.disabled = true;
+
+    const id = document.getElementById('eventoId').value;
+
+    const payload = {
+      id_igreja: IGREJA_ID,
+      nome_evento: document.getElementById('eventoNome').value,
+      data_evento: document.getElementById('eventoData').value,
+      hora_evento: document.getElementById('eventoHora').value,
+      duracao_horas: parseFloat(document.getElementById('eventoDuracao').value) || 5,
+      local_evento: document.getElementById('eventoLocal').value,
+      link_pagamento: document.getElementById('eventoLinkPagamento').value,
+      ativo: document.getElementById('eventoAtivo').value === 'true'
+    };
+
+    let error;
+    if (id) {
+      const res = await db.from('gerenciamento_igrejas_evento').update(payload).eq('id', id);
+      error = res.error;
+    } else {
+      const res = await db.from('gerenciamento_igrejas_evento').insert([payload]);
+      error = res.error;
+    }
+
+    btn.textContent = 'Salvar Evento';
+    btn.disabled = false;
+
+    if (error) {
+      alert('Erro ao salvar: ' + error.message);
+      return;
+    }
+
+    closeModal('modalEvento');
+    await carregarEventos();
+  });
+
+  async function excluirEvento(id) {
+    if (!confirm('Atenção: Excluir este evento apagará TODAS as inscrições vinculadas a ele. Deseja continuar?')) return;
+    
+    const { error } = await db.from('gerenciamento_igrejas_evento').delete().eq('id', id);
+    if (error) {
+      alert('Erro ao excluir: ' + error.message);
+      return;
+    }
+    await carregarEventos();
+  }
+
+  function copiarLinkInscricao(id) {
+    const url = window.location.origin + window.location.pathname.replace('eventos.html', '') + 'inscricao_evento.html?evento_id=' + id;
+    navigator.clipboard.writeText(url).then(() => {
+      alert('Link de inscrição copiado!\n\n' + url);
+    }).catch(() => {
+      alert('Não foi possível copiar o link. Use este endereço:\n\n' + url);
+    });
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (window.currentUser) {
+        clearInterval(verificar);
+        initEventos();
+      }
+      if (tentativas > 25) clearInterval(verificar);
+    }, 200);
+  });
+</script>
+</body>
+</html>

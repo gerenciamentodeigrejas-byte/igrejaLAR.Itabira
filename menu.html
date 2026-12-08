@@ -1,0 +1,62 @@
+<div class="sidebar">
+  <div class="logo-area">
+    <h2>⛪ Gestão Igreja</h2>
+  </div>
+
+  <nav class="nav">
+    <button onclick="go('home')" data-page="home" data-permissao="home">🏠 Início</button>
+    
+    <!-- Membros -->
+    <div class="menu-group" data-permissao="membros">
+      <button onclick="toggleSubmenu('submenu-membros', 'arrow-membros')" data-page="membros">
+        <span>👥 Membros</span>
+        <span class="arrow" id="arrow-membros">▼</span>
+      </button>
+      <div class="submenu" id="submenu-membros">
+        <button onclick="go('membros')" data-page="membros">Lista de Membros</button>
+        <button onclick="go('celulas')" data-page="celulas">Células</button>
+        <button onclick="go('aniversariantes')" data-page="aniversariantes">Aniversariantes</button>
+      </div>
+    </div>
+
+    <!-- Financeiro -->
+    <div class="menu-group" data-permissao="caixa">
+      <button onclick="toggleSubmenu('submenu-financeiro', 'arrow-financeiro')" data-page="caixa">
+        <span>💰 Financeiro</span>
+        <span class="arrow" id="arrow-financeiro">▼</span>
+      </button>
+      <div class="submenu" id="submenu-financeiro">
+        <button onclick="go('caixa')" data-page="caixa" data-permissao="caixa">Caixa</button>
+        <button onclick="go('relatorios')" data-page="relatorios" data-permissao="relatorios">Relatórios Gerais</button>
+        <button onclick="go('relatorio_financeiro')" data-page="relatorio_financeiro" data-permissao="relatorio_financeiro">Relatório Financeiro</button>
+      </div>
+    </div>
+
+    <!-- EVENTOS -->
+    <div class="menu-group" data-permissao="eventos">
+      <button onclick="toggleSubmenu('submenu-eventos', 'arrow-eventos')" data-page="eventos">
+        <span>📅 Eventos</span>
+        <span class="arrow" id="arrow-eventos">▼</span>
+      </button>
+      <div class="submenu" id="submenu-eventos">
+        <button onclick="go('eventos')" data-page="eventos">Gerenciar Eventos</button>
+        <button onclick="go('escalas')" data-page="escalas" data-permissao="escalas">Escalas</button>
+      </div>
+    </div>
+
+    <!-- ADMINISTRAÇÃO -->
+    <div class="menu-group" data-permissao="usuarios">
+      <button onclick="toggleSubmenu('submenu-admin', 'arrow-admin')" data-page="usuarios">
+        <span>⚙️ Administração</span>
+        <span class="arrow" id="arrow-admin">▼</span>
+      </button>
+      <div class="submenu" id="submenu-admin">
+        <button onclick="go('usuarios')" data-page="usuarios" data-permissao="usuarios">Usuários</button>
+        <button onclick="go('cargos')" data-page="cargos" data-permissao="cargos">Cargos e Permissões</button>
+      </div>
+    </div>
+    
+    <div style="flex: 1;"></div>
+    <button onclick="logout()" style="color: #dc2626; margin-top: 20px;">🚪 Sair</button>
+  </nav>
+</div>

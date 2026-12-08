@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Células - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #10b981;
+    --danger: #ef4444;
+  }
+
+  .celulas-page {
+    padding: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+
+  .btn-primary {
+    background: var(--primary); color: #fff; padding: 10px 20px;
+    border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
+    transition: 0.2s; display: flex; align-items: center; gap: 8px;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+
+  .filter-bar {
+    display: flex; gap: 15px; align-items: center;
+    background: #fff; padding: 15px 20px; border-radius: 12px;
+    border: 1px solid var(--border); margin-bottom: 25px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02); flex-wrap: wrap;
+  }
+  .filter-bar input[type="text"] {
+    flex: 1; min-width: 200px; padding: 10px;
+    border: 1px solid #cbd5e1; border-radius: 8px;
+    font-size: 0.95rem; outline: none;
+  }
+  .filter-bar input[type="text"]:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+  }
+  .filter-bar .resumo {
+    background: #e0e7ff; color: #3730a3;
+    padding: 8px 14px; border-radius: 20px;
+    font-weight: 700; font-size: 0.85rem; white-space: nowrap;
+  }
+
+  /* Grid de cards */
+  .celulas-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+  }
+
+  .celula-card {
+    background: #fff; border-radius: 12px;
+    border: 1px solid var(--border); padding: 20px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+    display: flex; flex-direction: column; gap: 12px;
+    transition: 0.2s; border-left: 4px solid var(--primary);
+  }
+  .celula-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 15px rgba(0,0,0,0.05);
+  }
+
+  .celula-header {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; gap: 10px;
+  }
+  .celula-header h3 {
+    margin: 0; font-size: 1.15rem; color: var(--text-main);
+    line-height: 1.3;
+  }
+  .badge-dia {
+    background: #e0e7ff; color: #3730a3;
+    padding: 4px 10px; border-radius: 12px;
+    font-size: 0.7rem; font-weight: 700;
+    text-transform: uppercase; white-space: nowrap;
+  }
+
+  .celula-info {
+    display: flex; flex-direction: column; gap: 8px;
+    font-size: 0.88rem; color: var(--text-muted);
+    border-top: 1px solid var(--border); padding-top: 12px;
+  }
+  .celula-info .linha {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .celula-info .linha strong {
+    color: var(--text-main); font-weight: 600;
+  }
+  .celula-info .linha .icone {
+    font-size: 1rem; width: 20px; text-align: center;
+  }
+
+  .celula-actions {
+    display: flex; gap: 10px; margin-top: auto;
+    padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .btn-icon {
+    flex: 1; padding: 8px; border: 1px solid var(--border);
+    background: #fff; border-radius: 8px; font-weight: 600;
+    color: var(--text-main); cursor: pointer; transition: 0.2s;
+    display: flex; justify-content: center; align-items: center;
+    gap: 5px; font-size: 0.85rem;
+  }
+  .btn-icon:hover { background: #f1f5f9; }
+  .btn-icon.danger { color: var(--danger); border-color: #fee2e2; }
+  .btn-icon.danger:hover { background: #fee2e2; }
+
+  .empty-state {
+    grid-column: 1 / -1; text-align: center;
+    padding: 50px 20px; color: var(--text-muted);
+    background: #fff; border-radius: 12px;
+    border: 1px dashed var(--border);
+  }
+  .empty-state .icone { font-size: 3rem; margin-bottom: 10px; }
+
+  /* Modal */
+  .modal-content.large { max-width: 600px; }
+  .form-row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 15px; margin-bottom: 15px;
+  }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field label {
+    display: block; font-size: 0.8rem; font-weight: 600;
+    color: #475569; margin-bottom: 5px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 10px; border: 1px solid #cbd5e1;
+    border-radius: 8px; font-size: 0.9rem; background: #fff;
+    color: #1e293b; box-sizing: border-box;
+    font-family: inherit; resize: vertical;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+  }
+
+  .modal-footer {
+    display: flex; justify-content: flex-end; gap: 10px;
+    margin-top: 20px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-cancel {
+    padding: 10px 20px; border: 1px solid var(--border);
+    background: #fff; border-radius: 8px; font-weight: 600;
+    color: var(--text-main); cursor: pointer;
+  }
+  .btn-cancel:hover { background: #f1f5f9; }
+  .btn-save {
+    padding: 10px 24px; background: var(--primary);
+    color: #fff; border: none; border-radius: 8px;
+    font-weight: 600; cursor: pointer;
+  }
+  .btn-save:hover { background: var(--primary-hover); }
+  .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    .celulas-page { padding: 15px; }
+    .page-header { display: none; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar .resumo { text-align: center; }
+    .celulas-grid { grid-template-columns: 1fr; gap: 14px; }
+    .form-row, .form-row.triple { grid-template-columns: 1fr; }
+    .celula-card { padding: 16px; }
+  }
+</style>
+</head>
+<body data-page="celulas">
+
+<div class="app">
+  <div id="menu"></div>
+
+  <main class="main">
+    <div class="celulas-page">
+
+      <div class="page-header">
+        <div>
+          <h1>🏠 Células</h1>
+          <div class="user-info" id="userName" style="display: none;">Carregando...</div>
+        </div>
+        <button class="btn-primary" onclick="abrirModalCelula()">+ Nova Célula</button>
+      </div>
+
+      <div class="filter-bar">
+        <input type="text" id="buscaCelula" placeholder="🔍 Buscar por nome da célula ou líder..." oninput="renderizarCelulas()">
+        <span class="resumo" id="resumoCelulas">Carregando...</span>
+      </div>
+
+      <div class="celulas-grid" id="listaCelulas">
+        <div class="empty-state">
+          <div class="icone">⏳</div>
+          <p>Carregando células...</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL CADASTRO / EDIÇÃO -->
+<div class="modal-overlay" id="modalCelula">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2 id="modalCelulaTitle">Cadastrar Célula</h2>
+      <button class="btn-close" onclick="closeModal('modalCelula')">&times;</button>
+    </div>
+
+    <div class="modal-body">
+      <form id="formCelula">
+        <input type="hidden" id="celulaId">
+
+        <div class="form-row single">
+          <div class="field">
+            <label>Nome da Célula *</label>
+            <input type="text" id="celulaNome" required placeholder="Ex: Célula Betel">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field">
+            <label>Líder</label>
+            <input type="text" id="celulaLider" placeholder="Nome do líder">
+          </div>
+          <div class="field">
+            <label>Telefone do Líder</label>
+            <input type="text" id="celulaTelefone" placeholder="(00) 00000-0000">
+          </div>
+        </div>
+
+        <div class="form-row triple">
+          <div class="field">
+            <label>Dia da Semana</label>
+            <select id="celulaDia">
+              <option value="">Selecione...</option>
+              <option value="Segunda-feira">Segunda-feira</option>
+              <option value="Terça-feira">Terça-feira</option>
+              <option value="Quarta-feira">Quarta-feira</option>
+              <option value="Quinta-feira">Quinta-feira</option>
+              <option value="Sexta-feira">Sexta-feira</option>
+              <option value="Sábado">Sábado</option>
+              <option value="Domingo">Domingo</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Horário</label>
+            <input type="time" id="celulaHorario" value="19:30">
+          </div>
+          <div class="field">
+            <label>Qtd. de Membros</label>
+            <input type="number" id="celulaQtdMembros" min="0" placeholder="0">
+          </div>
+        </div>
+
+        <div class="form-row single">
+          <div class="field">
+            <label>Endereço</label>
+            <input type="text" id="celulaEndereco" placeholder="Rua, número, bairro">
+          </div>
+        </div>
+
+        <div class="form-row single">
+          <div class="field">
+            <label>Observações</label>
+            <textarea id="celulaObservacoes" rows="3" placeholder="Informações adicionais..."></textarea>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeModal('modalCelula')">Cancelar</button>
+          <button type="submit" class="btn-save" id="btnSalvarCelula">Salvar Célula</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+
+  let celulas = [];
+  let celulasFiltradas = [];
+
+  async function initCelulas() {
+    if (!window.currentUser) return;
+    await carregarCelulas();
+  }
+
+  async function carregarCelulas() {
+    const container = document.getElementById('listaCelulas');
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icone">⏳</div>
+        <p>Buscando células...</p>
+      </div>`;
+
+    const { data, error } = await db
+      .from('gerenciamento_igrejas_celulas')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .order('nome');
+
+    if (error) {
+      console.error('Erro ao carregar células:', error);
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icone">⚠️</div>
+          <p>Erro ao carregar células.</p>
+          <p style="font-size:0.8rem; margin-top:10px;">${error.message}</p>
+        </div>`;
+      return;
+    }
+
+    celulas = data || [];
+    renderizarCelulas();
+  }
+
+  function renderizarCelulas() {
+    const container = document.getElementById('listaCelulas');
+    const busca = (document.getElementById('buscaCelula').value || '').toLowerCase().trim();
+    const resumo = document.getElementById('resumoCelulas');
+
+    celulasFiltradas = celulas.filter(c => {
+      if (!busca) return true;
+      const nome = (c.nome || '').toLowerCase();
+      const lider = (c.lider || '').toLowerCase();
+      return nome.includes(busca) || lider.includes(busca);
+    });
+
+    resumo.textContent = `${celulasFiltradas.length} célula(s)`;
+
+    if (celulasFiltradas.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icone">🏠</div>
+          <p>${busca ? 'Nenhuma célula encontrada para esta busca.' : 'Nenhuma célula cadastrada ainda.'}</p>
+          ${!busca ? '<p style="margin-top:12px;"><button class="btn-primary" style="margin:0 auto;" onclick="abrirModalCelula()">+ Cadastrar primeira célula</button></p>' : ''}
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = celulasFiltradas.map(c => `
+      <div class="celula-card">
+        <div class="celula-header">
+          <h3>${escapeHtml(c.nome || 'Sem nome')}</h3>
+          ${c.dia_semana ? `<span class="badge-dia">${escapeHtml(c.dia_semana)}</span>` : ''}
+        </div>
+
+        <div class="celula-info">
+          ${c.lider ? `
+            <div class="linha">
+              <span class="icone">👤</span>
+              <span><strong>Líder:</strong> ${escapeHtml(c.lider)}</span>
+            </div>` : ''}
+          ${c.horario ? `
+            <div class="linha">
+              <span class="icone">🕒</span>
+              <span><strong>Horário:</strong> ${escapeHtml(c.horario)}</span>
+            </div>` : ''}
+          ${c.endereco ? `
+            <div class="linha">
+              <span class="icone">📍</span>
+              <span>${escapeHtml(c.endereco)}</span>
+            </div>` : ''}
+          ${c.qtd_membros != null ? `
+            <div class="linha">
+              <span class="icone">👥</span>
+              <span><strong>${c.qtd_membros}</strong> membro(s)</span>
+            </div>` : ''}
+          ${c.observacoes ? `
+            <div class="linha">
+              <span class="icone">📝</span>
+              <span style="font-style:italic;">${escapeHtml(c.observacoes)}</span>
+            </div>` : ''}
+        </div>
+
+        <div class="celula-actions">
+          <button class="btn-icon" onclick="abrirModalCelula('${c.id}')">✏️ Editar</button>
+          <button class="btn-icon danger" onclick="excluirCelula('${c.id}')">🗑️ Excluir</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function abrirModalCelula(id = null) {
+    const form = document.getElementById('formCelula');
+    form.reset();
+    document.getElementById('celulaId').value = id || '';
+    document.getElementById('modalCelulaTitle').textContent = id ? 'Editar Célula' : 'Cadastrar Célula';
+
+    if (id) {
+      const c = celulas.find(x => String(x.id) === String(id));
+      if (c) {
+        document.getElementById('celulaNome').value = c.nome || '';
+        document.getElementById('celulaLider').value = c.lider || '';
+        document.getElementById('celulaTelefone').value = c.telefone || '';
+        document.getElementById('celulaDia').value = c.dia_semana || '';
+        document.getElementById('celulaHorario').value = c.horario || '19:30';
+        document.getElementById('celulaQtdMembros').value = c.qtd_membros != null ? c.qtd_membros : '';
+        document.getElementById('celulaEndereco').value = c.endereco || '';
+        document.getElementById('celulaObservacoes').value = c.observacoes || '';
+      }
+    } else {
+      document.getElementById('celulaHorario').value = '19:30';
+    }
+
+    openModal('modalCelula');
+  }
+
+  document.getElementById('formCelula').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const btn = document.getElementById('btnSalvarCelula');
+    btn.textContent = 'Salvando...';
+    btn.disabled = true;
+
+    const id = document.getElementById('celulaId').value;
+    const qtd = document.getElementById('celulaQtdMembros').value;
+
+    const payload = {
+      igreja_id: IGREJA_ID,
+      nome: document.getElementById('celulaNome').value.trim(),
+      lider: document.getElementById('celulaLider').value.trim() || null,
+      telefone: document.getElementById('celulaTelefone').value.trim() || null,
+      dia_semana: document.getElementById('celulaDia').value || null,
+      horario: document.getElementById('celulaHorario').value || null,
+      qtd_membros: qtd === '' ? null : parseInt(qtd, 10),
+      endereco: document.getElementById('celulaEndereco').value.trim() || null,
+      observacoes: document.getElementById('celulaObservacoes').value.trim() || null
+    };
+
+    let error;
+    if (id) {
+      const res = await db.from('gerenciamento_igrejas_celulas').update(payload).eq('id', id);
+      error = res.error;
+    } else {
+      const res = await db.from('gerenciamento_igrejas_celulas').insert([payload]);
+      error = res.error;
+    }
+
+    btn.textContent = 'Salvar Célula';
+    btn.disabled = false;
+
+    if (error) {
+      alert('Erro ao salvar: ' + error.message);
+      return;
+    }
+
+    closeModal('modalCelula');
+    await carregarCelulas();
+  });
+
+  async function excluirCelula(id) {
+    if (!confirm('Tem certeza que deseja excluir esta célula?')) return;
+    const { error } = await db
+      .from('gerenciamento_igrejas_celulas')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      alert('Erro ao excluir: ' + error.message);
+      return;
+    }
+    await carregarCelulas();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (window.currentUser) {
+        clearInterval(verificar);
+        initCelulas();
+      }
+      if (tentativas > 25) clearInterval(verificar);
+    }, 200);
+  });
+</script>
+</body>
+</html>

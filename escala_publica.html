@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escala de Culto - Igreja</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Importa o app.js para pegar a conexão com o Supabase já configurada -->
+<script src="app.js"></script>
+<style>
+  :root {
+    --primary: #4f46e5;
+    --bg-color: #f1f5f9;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --card-bg: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+  }
+
+  .container { width: 100%; max-width: 700px; }
+
+  .header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 30px 20px;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: white;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  }
+  .header h1 { font-size: 1.8rem; font-weight: 800; margin-bottom: 5px; }
+  .header p { font-size: 1rem; opacity: 0.8; }
+
+  .filter-bar {
+    background: #fff;
+    padding: 15px 20px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+  }
+  .filter-bar label { font-size: 0.9rem; font-weight: 600; color: var(--text-muted); }
+  .filter-bar input { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; outline: none; }
+
+  .escala-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    padding: 25px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+    transition: 0.2s;
+  }
+  .escala-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,0.06); }
+
+  .card-header {
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  
+  .card-data { font-size: 1.2rem; font-weight: 800; color: var(--primary); }
+  .card-tipo {
+    background: #e0e7ff;
+    color: #3730a3;
+    padding: 5px 12px;
+    border-radius: 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .info-item { display: flex; flex-direction: column; gap: 4px; }
+  .info-item.full { grid-column: 1 / -1; }
+  .info-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; }
+  .info-value { font-size: 1rem; font-weight: 600; color: var(--text-main); }
+  .info-value span { font-weight: 400; color: var(--text-muted); font-size: 0.9rem; display: block; margin-top: 2px; }
+
+  .empty-state { text-align: center; padding: 50px 20px; color: var(--text-muted); }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 15px; opacity: 0.5; }
+
+  @media (max-width: 600px) {
+    .header h1 { font-size: 1.5rem; }
+    .info-grid { grid-template-columns: 1fr; }
+    .card-header { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <h1>Escala de Cultos</h1>
+      <p>Acompanhe a programação da nossa igreja</p>
+    </div>
+
+    <div class="filter-bar">
+      <label for="filtroMes">Filtrar por mês:</label>
+      <input type="month" id="filtroMes" onchange="carregarEscalas()">
+    </div>
+
+    <div id="listaEscalas">
+      <div class="empty-state">
+        <div class="icon">⏳</div>
+        <p>Carregando escalas...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Pega o ID da igreja pela URL (Ex: escala_publica.html?igreja_id=2)
+    const urlParams = new URLSearchParams(window.location.search);
+    const IGREJA_ID = urlParams.get('igreja_id') || 2; // Usa 2 como padrão se não vier na URL
+
+    // Espera o Supabase carregar a instância do app.js antes de rodar
+    document.addEventListener('DOMContentLoaded', () => {
+      // Define o mês atual no filtro
+      const hoje = new Date();
+      const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+      document.getElementById('filtroMes').value = `${hoje.getFullYear()}-${mesAtual}`;
+      
+      carregarEscalas();
+    });
+
+    async function carregarEscalas() {
+      const mesFiltro = document.getElementById('filtroMes').value;
+      const container = document.getElementById('listaEscalas');
+      
+      container.innerHTML = '<div class="empty-state"><div class="icon">⏳</div><p>Buscando escalas...</p></div>';
+
+      try {
+        // Usa o 'db' global que foi criado pelo app.js
+        let query = db.from('gerenciamento_igrejas_escala')
+          .select('*')
+          .eq('igreja_id', IGREJA_ID)
+          .order('data', { ascending: true });
+
+        if (mesFiltro) {
+           query = query.like('data', `${mesFiltro}%`);
+        }
+
+        const { data, error } = await query;
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+          container.innerHTML = '<div class="empty-state"><div class="icon">🗓️</div><p>Nenhuma escala programada para este mês.</p></div>';
+          return;
+        }
+
+        renderizarEscalas(data);
+
+      } catch (err) {
+        console.error("Erro ao carregar:", err);
+        container.innerHTML = '<div class="empty-state"><div class="icon">❌</div><p>Erro ao carregar a escala.</p></div>';
+      }
+    }
+
+    function renderizarEscalas(escalas) {
+      const container = document.getElementById('listaEscalas');
+
+      escalas.sort((a, b) => new Date(a.data) - new Date(b.data));
+
+      container.innerHTML = escalas.map(e => {
+        const dataObj = new Date(e.data + 'T00:00:00');
+        const dataFormatada = dataObj.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+        const horario = e.horario || '19:30';
+
+        return `
+          <div class="escala-card">
+            <div class="card-header">
+              <div class="card-data">${dataFormatada.charAt(0).toUpperCase() + dataFormatada.slice(1)}</div>
+              <div class="card-tipo">${e.tipoculto || 'Culto'} • ${horario}</div>
+            </div>
+
+            <div class="info-grid">
+              ${e.nomeabertura || e.abertura ? `
+                <div class="info-item">
+                  <div class="info-label">Abertura</div>
+                  <div class="info-value">
+                    ${e.nomeabertura || e.abertura}
+                    ${e.telefoneabertura ? `<span>📞 ${e.telefoneabertura}</span>` : ''}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${e.nomeofertorio || e.ofertorio ? `
+                <div class="info-item">
+                  <div class="info-label">Ofertório</div>
+                  <div class="info-value">
+                    ${e.nomeofertorio || e.ofertorio}
+                    ${e.telefoneofertorio ? `<span>📞 ${e.telefoneofertorio}</span>` : ''}
+                  </div>
+                </div>
+              ` : ''}
+
+              ${e.nomeministrante || e.palavra ? `
+                <div class="info-item full">
+                  <div class="info-label">Ministração da Palavra</div>
+                  <div class="info-value">
+                    ${e.nomeministrante || e.palavra}
+                    <span>${e.tipoministrante ? e.tipoministrante : 'Ministro'} ${e.telefoneministrante ? ' • 📞 ' + e.telefoneministrante : ''}</span>
+                  </div>
+                </div>
+              ` : ''}
+
+              ${e.louvor ? `
+                <div class="info-item">
+                  <div class="info-label">Louvor</div>
+                  <div class="info-value">${e.louvor}</div>
+                </div>
+              ` : ''}
+
+              ${e.danca ? `
+                <div class="info-item">
+                  <div class="info-label">Dança</div>
+                  <div class="info-value">${e.danca}</div>
+                </div>
+              ` : ''}
+
+              ${e.obreiros ? `
+                <div class="info-item full">
+                  <div class="info-label">Obreiros de Apoio</div>
+                  <div class="info-value" style="font-size: 0.9rem; font-weight: 500;">${e.obreiros}</div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  </script>
+</body>
+</html>

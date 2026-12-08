@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relatório de Culto - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --green: #10b981;
+    --red: #ef4444;
+    --amber: #f59e0b;
+  }
+
+  .relatorio-page {
+    padding: 20px;
+    max-width: 1100px;
+    margin: 0 auto;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+
+  .btn-primary {
+    background: var(--primary); color: #fff; padding: 10px 20px;
+    border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
+    transition: 0.2s; display: flex; align-items: center; gap: 8px;
+  }
+  .btn-primary:hover { background: var(--primary-hover); }
+
+  .filter-bar {
+    display: flex; gap: 15px; align-items: center;
+    background: #fff; padding: 15px 20px; border-radius: 12px;
+    border: 1px solid var(--border); margin-bottom: 25px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02); flex-wrap: wrap;
+  }
+  .filter-bar input[type="month"],
+  .filter-bar input[type="text"] {
+    padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px;
+    font-size: 0.95rem; outline: none;
+  }
+  .filter-bar input[type="text"] { flex: 1; min-width: 200px; }
+  .filter-bar .resumo {
+    background: #e0e7ff; color: #3730a3; padding: 8px 14px;
+    border-radius: 20px; font-weight: 700; font-size: 0.85rem; white-space: nowrap;
+  }
+
+  .relatorios-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 20px;
+  }
+
+  .relatorio-card {
+    background: #fff; border-radius: 12px;
+    border: 1px solid var(--border); border-left: 4px solid var(--primary);
+    padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+    display: flex; flex-direction: column; gap: 14px;
+    transition: 0.2s; position: relative;
+  }
+  .relatorio-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 15px rgba(0,0,0,0.05);
+  }
+
+  .relatorio-data {
+    display: inline-block;
+    font-size: 0.8rem; font-weight: 700;
+    background: #e0e7ff; color: #3730a3;
+    padding: 4px 10px; border-radius: 12px;
+    text-transform: uppercase;
+  }
+  .relatorio-titulo {
+    margin: 8px 0 4px 0; font-size: 1.15rem; color: var(--text-main);
+  }
+
+  .relatorio-info {
+    display: flex; flex-direction: column; gap: 7px;
+    font-size: 0.88rem; color: var(--text-muted);
+    border-top: 1px solid var(--border); padding-top: 12px;
+  }
+  .relatorio-info .linha {
+    display: flex; justify-content: space-between; gap: 10px;
+  }
+  .relatorio-info .linha strong {
+    color: var(--text-main); font-weight: 600;
+  }
+  .relatorio-info .linha span:last-child {
+    text-align: right; color: var(--text-main);
+  }
+
+  .badges-pessoas {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    margin-top: 4px;
+  }
+  .badge-pessoa {
+    background: #f1f5f9; color: var(--text-main);
+    padding: 3px 9px; border-radius: 10px;
+    font-size: 0.75rem; font-weight: 600;
+  }
+  .badge-oferta {
+    background: #d1fae5; color: #065f46;
+    padding: 4px 10px; border-radius: 10px;
+    font-size: 0.8rem; font-weight: 800;
+    display: inline-block;
+  }
+
+  .relatorio-actions {
+    display: flex; gap: 8px; margin-top: auto;
+    padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .btn-icon {
+    flex: 1; min-width: 80px; padding: 8px;
+    border: 1px solid var(--border); background: #fff;
+    border-radius: 8px; font-weight: 600; color: var(--text-main);
+    cursor: pointer; transition: 0.2s;
+    display: flex; justify-content: center; align-items: center;
+    gap: 5px; font-size: 0.85rem;
+  }
+  .btn-icon:hover { background: #f1f5f9; }
+  .btn-icon.danger { color: var(--red); border-color: #fee2e2; }
+  .btn-icon.danger:hover { background: #fee2e2; }
+
+  .empty-state {
+    grid-column: 1 / -1; text-align: center;
+    padding: 50px 20px; color: var(--text-muted);
+    background: #fff; border-radius: 12px;
+    border: 1px dashed var(--border);
+  }
+  .empty-state .icone { font-size: 3rem; margin-bottom: 10px; }
+
+  /* Modal */
+  .modal-content.large { max-width: 780px; }
+  .form-section {
+    background: #f8fafc; border: 1px solid #e2e8f0;
+    border-radius: 10px; padding: 20px; margin-bottom: 20px;
+  }
+  .form-section h3 {
+    font-size: 0.95rem; color: var(--primary);
+    margin: 0 0 15px 0; text-transform: uppercase;
+    letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 10px;
+  }
+
+  .form-row {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 15px; margin-bottom: 15px;
+  }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+
+  .field label {
+    display: block; font-size: 0.8rem; font-weight: 600;
+    color: #475569; margin-bottom: 5px;
+  }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 10px; border: 1px solid #cbd5e1;
+    border-radius: 8px; font-size: 0.9rem; background: #fff;
+    color: #1e293b; box-sizing: border-box; font-family: inherit;
+    resize: vertical;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
+  }
+
+  /* Bloco "Puxar de Escala" */
+  .box-puxar-escala {
+    background: #eef2ff;
+    border: 1px dashed var(--primary);
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 20px;
+  }
+  .box-puxar-escala .titulo {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .box-puxar-escala .linha-puxar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+  .box-puxar-escala .linha-puxar .field {
+    flex: 1;
+    min-width: 220px;
+    margin-bottom: 0;
+  }
+  .box-puxar-escala .btn-limpar {
+    padding: 10px 14px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .box-puxar-escala .btn-limpar:hover { background: #f1f5f9; }
+
+  .aviso-puxado {
+    display: none;
+    margin-top: 10px;
+    padding: 8px 12px;
+    background: #d1fae5;
+    color: #065f46;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .aviso-puxado.visivel { display: block; }
+
+  .modal-footer {
+    display: flex; justify-content: flex-end; gap: 10px;
+    margin-top: 20px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-cancel {
+    padding: 10px 20px; border: 1px solid var(--border);
+    background: #fff; border-radius: 8px; font-weight: 600;
+    color: var(--text-main); cursor: pointer;
+  }
+  .btn-cancel:hover { background: #f1f5f9; }
+  .btn-save {
+    padding: 10px 24px; background: var(--primary);
+    color: #fff; border: none; border-radius: 8px;
+    font-weight: 600; cursor: pointer;
+  }
+  .btn-save:hover { background: var(--primary-hover); }
+  .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  /* Mobile */
+  @media (max-width: 768px) {
+    .relatorio-page { padding: 15px; }
+    .page-header { display: none; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar .resumo { text-align: center; }
+    .relatorios-grid { grid-template-columns: 1fr; gap: 14px; }
+    .form-row, .form-row.triple { grid-template-columns: 1fr; }
+    .relatorio-card { padding: 16px; }
+    .relatorio-info .linha { flex-direction: column; gap: 2px; }
+    .relatorio-info .linha span:last-child { text-align: left; }
+    .box-puxar-escala .linha-puxar .field { min-width: 100%; }
+    .box-puxar-escala .btn-limpar { width: 100%; }
+  }
+</style>
+</head>
+<body data-page="relatorio_culto">
+
+<div class="app">
+  <div id="menu"></div>
+
+  <main class="main">
+    <div class="relatorio-page">
+
+      <div class="page-header">
+        <div>
+          <h1>📊 Relatório de Culto</h1>
+          <div class="user-info" id="userName" style="display: none;">Carregando...</div>
+        </div>
+        <button class="btn-primary" onclick="abrirModalRelatorio()">+ Novo Relatório</button>
+      </div>
+
+      <div class="filter-bar">
+        <input type="month" id="filtroMes" onchange="renderizarRelatorios()">
+        <input type="text" id="buscaRelatorio" placeholder="🔍 Buscar por ministrante, responsável..." oninput="renderizarRelatorios()">
+        <span class="resumo" id="resumoRelatorios">Carregando...</span>
+      </div>
+
+      <div class="relatorios-grid" id="listaRelatorios">
+        <div class="empty-state">
+          <div class="icone">⏳</div>
+          <p>Carregando relatórios...</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL CADASTRO / EDIÇÃO -->
+<div class="modal-overlay" id="modalRelatorio">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2 id="modalRelatorioTitle">Cadastrar Relatório de Culto</h2>
+      <button class="btn-close" onclick="closeModal('modalRelatorio')">&times;</button>
+    </div>
+
+    <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+      <form id="formRelatorio">
+        <input type="hidden" id="relatorioId">
+
+        <!-- ===== PUXAR DE ESCALA ===== -->
+        <div class="box-puxar-escala">
+          <div class="titulo">⚡ Puxar dados de uma escala existente</div>
+          <div class="linha-puxar">
+            <div class="field">
+              <label>Escolha a escala (opcional)</label>
+              <select id="selectEscala" onchange="puxarDadosDaEscala()">
+                <option value="">— Selecione uma escala —</option>
+              </select>
+            </div>
+            <button type="button" class="btn-limpar" onclick="limparCamposEquipe()">🧹 Limpar campos</button>
+          </div>
+          <div class="aviso-puxado" id="avisoPuxado">
+            ✅ Dados puxados da escala. Você pode editar os campos abaixo.
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Informações do Culto</h3>
+          <div class="form-row triple">
+            <div class="field">
+              <label>Data do Culto *</label>
+              <input type="date" id="relData" required>
+            </div>
+            <div class="field">
+              <label>Responsável</label>
+              <input type="text" id="relResponsavel" placeholder="Quem preencheu">
+            </div>
+            <div class="field">
+              <label>Mês / Ano</label>
+              <input type="text" id="relMesAno" disabled placeholder="Auto">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Equipe do Culto</h3>
+          <div class="form-row">
+            <div class="field">
+              <label>Abertura</label>
+              <input type="text" id="relAbertura" placeholder="Nome">
+            </div>
+            <div class="field">
+              <label>Ofertório</label>
+              <input type="text" id="relOfertorio" placeholder="Nome">
+            </div>
+          </div>
+
+          <div class="form-row single">
+            <div class="field">
+              <label>Ministrante da Palavra</label>
+              <input type="text" id="relMinistrante" placeholder="Nome do ministrante">
+            </div>
+          </div>
+
+          <div class="form-row single">
+            <div class="field">
+              <label>Obreiros</label>
+              <textarea id="relObreiros" rows="2" placeholder="Nomes separados por vírgula"></textarea>
+            </div>
+          </div>
+
+          <div class="form-row single">
+            <div class="field">
+              <label>Ministério de Louvor</label>
+              <textarea id="relLouvor" rows="2" placeholder="Nomes e funções"></textarea>
+            </div>
+          </div>
+
+          <div class="form-row single">
+            <div class="field">
+              <label>Ministério de Dança</label>
+              <textarea id="relDanca" rows="2" placeholder="Nomes"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Público e Ofertório</h3>
+          <div class="form-row triple">
+            <div class="field">
+              <label>Adultos</label>
+              <input type="number" id="relAdultos" min="0" placeholder="0">
+            </div>
+            <div class="field">
+              <label>Crianças</label>
+              <input type="number" id="relCriancas" min="0" placeholder="0">
+            </div>
+            <div class="field">
+              <label>Visitantes</label>
+              <input type="number" id="relVisitantes" min="0" placeholder="0">
+            </div>
+          </div>
+
+          <div class="form-row single">
+            <div class="field">
+              <label>Valor do Ofertório (R$)</label>
+              <input type="number" id="relOfertorioValor" step="0.01" min="0" placeholder="0,00">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeModal('modalRelatorio')">Cancelar</button>
+          <button type="submit" class="btn-save" id="btnSalvarRelatorio">Salvar Relatório</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let relatorios = [];
+  let relatoriosFiltrados = [];
+  let escalasDisponiveis = [];
+
+  const MESES = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  ];
+
+  async function initRelatorios() {
+    if (!window.currentUser) return;
+
+    const hoje = new Date();
+    const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+    document.getElementById('filtroMes').value = `${hoje.getFullYear()}-${mesAtual}`;
+
+    await Promise.all([carregarRelatorios(), carregarEscalasDisponiveis()]);
+  }
+
+  async function carregarRelatorios() {
+    const container = document.getElementById('listaRelatorios');
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icone">⏳</div>
+        <p>Buscando relatórios...</p>
+      </div>`;
+
+    const { data, error } = await db
+      .from('gerenciamento_igrejas_relatorio_culto')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .order('data_culto', { ascending: false });
+
+    if (error) {
+      console.error('Erro ao carregar relatórios:', error);
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icone">⚠️</div>
+          <p>Erro ao carregar relatórios.</p>
+          <p style="font-size:0.8rem; margin-top:10px;">${error.message}</p>
+        </div>`;
+      return;
+    }
+
+    relatorios = data || [];
+    renderizarRelatorios();
+  }
+
+  async function carregarEscalasDisponiveis() {
+  // Pega a data de hoje no formato YYYY-MM-DD (fuso local)
+  const hoje = new Date();
+  const ano = hoje.getFullYear();
+  const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+  const dia = String(hoje.getDate()).padStart(2, '0');
+  const dataHoje = `${ano}-${mes}-${dia}`;
+
+  const { data, error } = await db
+    .from('gerenciamento_igrejas_escala')
+    .select('*')
+    .eq('igreja_id', IGREJA_ID)
+    .gte('data', dataHoje)                    // ⬅️ filtra data >= hoje
+    .order('data', { ascending: true });      // ⬅️ mais próximas primeiro
+
+  if (!error) {
+    escalasDisponiveis = data || [];
+    popularSelectEscalas();
+  }
+}
+
+  function popularSelectEscalas() {
+    const select = document.getElementById('selectEscala');
+    if (!select) return;
+
+    const opcoes = escalasDisponiveis.map(e => {
+      const data = formatarData(e.data);
+      const tipo = e.tipoculto || 'Culto';
+      const ministro = e.nomeministrante ? ` — ${e.nomeministrante}` : '';
+      return `<option value="${e.id}">${data} · ${tipo}${ministro}</option>`;
+    }).join('');
+
+    select.innerHTML = '<option value="">— Selecione uma escala —</option>' + opcoes;
+  }
+
+  function puxarDadosDaEscala() {
+    const id = document.getElementById('selectEscala').value;
+    const aviso = document.getElementById('avisoPuxado');
+
+    if (!id) {
+      aviso.classList.remove('visivel');
+      return;
+    }
+
+    const escala = escalasDisponiveis.find(e => String(e.id) === String(id));
+    if (!escala) return;
+
+    // Preenche a data se ainda não tiver
+    if (escala.data && !document.getElementById('relData').value) {
+      document.getElementById('relData').value = escala.data;
+      atualizarMesAno();
+    }
+
+    // Preenche os campos de equipe
+    document.getElementById('relAbertura').value = escala.nomeabertura || '';
+    document.getElementById('relOfertorio').value = escala.nomeofertorio || '';
+    document.getElementById('relMinistrante').value = escala.nomeministrante || '';
+    document.getElementById('relObreiros').value = escala.obreiros || '';
+    document.getElementById('relLouvor').value = escala.louvor || '';
+    document.getElementById('relDanca').value = escala.danca || '';
+
+    aviso.classList.add('visivel');
+  }
+
+  function limparCamposEquipe() {
+    document.getElementById('relAbertura').value = '';
+    document.getElementById('relOfertorio').value = '';
+    document.getElementById('relMinistrante').value = '';
+    document.getElementById('relObreiros').value = '';
+    document.getElementById('relLouvor').value = '';
+    document.getElementById('relDanca').value = '';
+    document.getElementById('selectEscala').value = '';
+    document.getElementById('avisoPuxado').classList.remove('visivel');
+  }
+
+  function formatarMoeda(v) {
+    if (v == null) return 'R$ 0,00';
+    return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function formatarData(dataStr) {
+    if (!dataStr) return '';
+    const [ano, mes, dia] = dataStr.split('-');
+    return `${dia}/${mes}/${ano}`;
+  }
+
+  function renderizarRelatorios() {
+    const container = document.getElementById('listaRelatorios');
+    const filtroMes = document.getElementById('filtroMes').value;
+    const busca = (document.getElementById('buscaRelatorio').value || '').toLowerCase().trim();
+    const resumo = document.getElementById('resumoRelatorios');
+
+    relatoriosFiltrados = relatorios.filter(r => {
+      if (filtroMes) {
+        const [ano, mes] = filtroMes.split('-');
+        if (r.ano !== ano || r.mes !== mes) return false;
+      }
+      if (busca) {
+        const ministrante = (r.ministrante_palavra || '').toLowerCase();
+        const responsavel = (r.responsavel || '').toLowerCase();
+        if (!ministrante.includes(busca) && !responsavel.includes(busca)) return false;
+      }
+      return true;
+    });
+
+    const total = relatoriosFiltrados.length;
+    const totalPessoas = relatoriosFiltrados.reduce((soma, r) => {
+      return soma + (Number(r.quantidade_adultos) || 0)
+                  + (Number(r.quantidade_criancas) || 0)
+                  + (Number(r.quantidade_visitantes) || 0);
+    }, 0);
+    const totalOferta = relatoriosFiltrados.reduce((soma, r) => soma + (Number(r.valor_ofertorio) || 0), 0);
+    resumo.textContent = `${total} culto(s) · ${totalPessoas} pessoa(s) · ${formatarMoeda(totalOferta)}`;
+
+    if (relatoriosFiltrados.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icone">📊</div>
+          <p>Nenhum relatório encontrado para este filtro.</p>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = relatoriosFiltrados.map(r => {
+      const adultos = Number(r.quantidade_adultos) || 0;
+      const criancas = Number(r.quantidade_criancas) || 0;
+      const visitantes = Number(r.quantidade_visitantes) || 0;
+      const totalP = adultos + criancas + visitantes;
+
+      return `
+        <div class="relatorio-card">
+          <div>
+            <span class="relatorio-data">📅 ${formatarData(r.data_culto)}</span>
+            <h3 class="relatorio-titulo">${escapeHtml(r.ministrante_palavra || 'Culto sem ministrante')}</h3>
+            ${r.responsavel ? `<div style="font-size:0.8rem;color:#64748b;">Responsável: ${escapeHtml(r.responsavel)}</div>` : ''}
+          </div>
+
+          <div class="relatorio-info">
+            ${r.abertura ? `<div class="linha"><strong>Abertura</strong><span>${escapeHtml(r.abertura)}</span></div>` : ''}
+            ${r.ofertorio ? `<div class="linha"><strong>Ofertório</strong><span>${escapeHtml(r.ofertorio)}</span></div>` : ''}
+            ${r.obreiros ? `<div class="linha"><strong>Obreiros</strong><span>${escapeHtml(r.obreiros)}</span></div>` : ''}
+            ${r.ministerio_louvor ? `<div class="linha"><strong>Louvor</strong><span>${escapeHtml(r.ministerio_louvor)}</span></div>` : ''}
+            ${r.ministerio_danca ? `<div class="linha"><strong>Dança</strong><span>${escapeHtml(r.ministerio_danca)}</span></div>` : ''}
+          </div>
+
+          <div class="badges-pessoas">
+            <span class="badge-pessoa">👨 Adultos: ${adultos}</span>
+            <span class="badge-pessoa">🧒 Crianças: ${criancas}</span>
+            <span class="badge-pessoa">🙋 Visitantes: ${visitantes}</span>
+            <span class="badge-pessoa" style="background:#e0e7ff;color:#3730a3;">👥 Total: ${totalP}</span>
+          </div>
+
+          <div><span class="badge-oferta">💰 Ofertório: ${formatarMoeda(r.valor_ofertorio)}</span></div>
+
+          <div class="relatorio-actions">
+            <button class="btn-icon" onclick="abrirModalRelatorio(${r.id})">✏️ Editar</button>
+            <button class="btn-icon danger" onclick="excluirRelatorio(${r.id})">🗑️ Excluir</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function abrirModalRelatorio(id = null) {
+    document.getElementById('formRelatorio').reset();
+    document.getElementById('relatorioId').value = id || '';
+    document.getElementById('modalRelatorioTitle').textContent = id ? 'Editar Relatório de Culto' : 'Cadastrar Relatório de Culto';
+    document.getElementById('avisoPuxado').classList.remove('visivel');
+
+    if (id) {
+      const r = relatorios.find(x => String(x.id) === String(id));
+      if (r) {
+        document.getElementById('relData').value = r.data_culto || '';
+        document.getElementById('relResponsavel').value = r.responsavel || '';
+        document.getElementById('relAbertura').value = r.abertura || '';
+        document.getElementById('relOfertorio').value = r.ofertorio || '';
+        document.getElementById('relMinistrante').value = r.ministrante_palavra || '';
+        document.getElementById('relObreiros').value = r.obreiros || '';
+        document.getElementById('relLouvor').value = r.ministerio_louvor || '';
+        document.getElementById('relDanca').value = r.ministerio_danca || '';
+        document.getElementById('relAdultos').value = r.quantidade_adultos ?? '';
+        document.getElementById('relCriancas').value = r.quantidade_criancas ?? '';
+        document.getElementById('relVisitantes').value = r.quantidade_visitantes ?? '';
+        document.getElementById('relOfertorioValor').value = r.valor_ofertorio ?? '';
+        atualizarMesAno();
+      }
+    } else {
+      document.getElementById('relData').value = new Date().toISOString().split('T')[0];
+      atualizarMesAno();
+    }
+
+    openModal('modalRelatorio');
+  }
+
+  function atualizarMesAno() {
+    const dataStr = document.getElementById('relData').value;
+    const campo = document.getElementById('relMesAno');
+    if (!dataStr) { campo.value = ''; return; }
+    const [ano, mes] = dataStr.split('-');
+    campo.value = `${MESES[parseInt(mes, 10) - 1]} / ${ano}`;
+  }
+
+  document.getElementById('relData').addEventListener('change', atualizarMesAno);
+
+  document.getElementById('formRelatorio').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const btn = document.getElementById('btnSalvarRelatorio');
+    btn.textContent = 'Salvando...';
+    btn.disabled = true;
+
+    const id = document.getElementById('relatorioId').value;
+    const dataStr = document.getElementById('relData').value;
+    const [ano, mes] = dataStr.split('-');
+
+    const numeroOuNull = (id) => {
+      const v = document.getElementById(id).value;
+      if (v === '' || v == null) return null;
+      const n = Number(v);
+      return isNaN(n) ? null : n;
+    };
+
+    const payload = {
+      igreja_id: IGREJA_ID,
+      data_culto: dataStr,
+      abertura: document.getElementById('relAbertura').value.trim() || null,
+      ofertorio: document.getElementById('relOfertorio').value.trim() || null,
+      ministrante_palavra: document.getElementById('relMinistrante').value.trim() || null,
+      obreiros: document.getElementById('relObreiros').value.trim() || null,
+      ministerio_louvor: document.getElementById('relLouvor').value.trim() || null,
+      ministerio_danca: document.getElementById('relDanca').value.trim() || null,
+      quantidade_adultos: numeroOuNull('relAdultos'),
+      quantidade_criancas: numeroOuNull('relCriancas'),
+      quantidade_visitantes: numeroOuNull('relVisitantes'),
+      valor_ofertorio: numeroOuNull('relOfertorioValor'),
+      responsavel: document.getElementById('relResponsavel').value.trim() || null,
+      mes: mes,
+      ano: ano,
+      updated_at: new Date().toISOString()
+    };
+
+    let error;
+    if (id) {
+      const res = await db.from('gerenciamento_igrejas_relatorio_culto').update(payload).eq('id', id);
+      error = res.error;
+    } else {
+      const res = await db.from('gerenciamento_igrejas_relatorio_culto').insert([payload]);
+      error = res.error;
+    }
+
+    btn.textContent = 'Salvar Relatório';
+    btn.disabled = false;
+
+    if (error) {
+      alert('Erro ao salvar: ' + error.message);
+      return;
+    }
+
+    closeModal('modalRelatorio');
+    await carregarRelatorios();
+  });
+
+  async function excluirRelatorio(id) {
+    if (!confirm('Tem certeza que deseja excluir este relatório?')) return;
+    const { error } = await db
+      .from('gerenciamento_igrejas_relatorio_culto')
+      .delete()
+      .eq('id', id);
+
+    if (error) {
+      alert('Erro ao excluir: ' + error.message);
+      return;
+    }
+    await carregarRelatorios();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (window.currentUser) {
+        clearInterval(verificar);
+        initRelatorios();
+      }
+      if (tentativas > 25) clearInterval(verificar);
+    }, 200);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escalas - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --bg-color: #f8fafc;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --success: #10b981;
+  }
+
+  .escalas-page { padding: 20px; max-width: 1100px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+  
+  .filter-bar { display: flex; gap: 15px; align-items: center; background: #fff; padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); flex-wrap: wrap; }
+  .filter-bar input[type="month"] { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; outline: none; }
+  .filter-bar .resumo { margin-left: auto; background: #e0e7ff; color: #3730a3; padding: 8px 14px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; }
+  
+  .btn-primary { background: var(--primary); color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-outline { background: #fff; color: var(--text-main); padding: 10px 20px; border: 1px solid var(--border); border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
+  .btn-outline:hover { background: #f1f5f9; }
+
+  .escalas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
+  .escala-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 15px; transition: 0.2s; position: relative; border-left: 4px solid var(--primary); }
+  .escala-card:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
+
+  /* Card concluído */
+  .escala-card.concluida { border-left-color: var(--success); opacity: 0.85; background: #f8fdfb; }
+  .escala-card.concluida::after {
+    content: "✅ Concluída";
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: var(--success);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.5px;
+  }
+  .escala-card.concluida h3 { text-decoration: line-through; color: var(--text-muted); }
+  
+  .escala-header h3 { margin: 0 0 5px 0; font-size: 1.2rem; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; }
+  .escala-tipo { font-size: 0.75rem; background: #e0e7ff; color: #3730a3; padding: 4px 10px; border-radius: 12px; font-weight: 700; text-transform: uppercase; }
+  
+  .escala-data { font-size: 0.9rem; font-weight: 600; color: var(--primary); display: flex; align-items: center; gap: 5px; margin-bottom: 10px; }
+  
+  .escala-equipe { display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 15px; }
+  .membro-escala { display: flex; flex-direction: column; }
+  .membro-escala strong { color: var(--text-main); font-size: 0.8rem; margin-bottom: 2px; text-transform: uppercase; }
+  .membro-escala span { font-size: 0.85rem; color: var(--text-main); }
+  
+  .escala-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 15px; border-top: 1px solid var(--border); flex-wrap: wrap; }
+  .btn-icon { flex: 1; min-width: 80px; padding: 8px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 0.85rem; }
+  .btn-icon:hover { background: #f1f5f9; }
+  .btn-icon.danger { color: #ef4444; border-color: #fee2e2; }
+  .btn-icon.danger:hover { background: #fee2e2; }
+  .btn-icon.success { color: var(--success); border-color: #d1fae5; }
+  .btn-icon.success:hover { background: #d1fae5; }
+  .btn-icon.warning { color: #f59e0b; border-color: #fef3c7; }
+  .btn-icon.warning:hover { background: #fef3c7; }
+
+  .modal-content.large { max-width: 800px; }
+  .form-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+  .form-section h3 { font-size: 0.95rem; color: var(--primary); margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+  
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+  
+  .field label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+  .field input, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; box-sizing: border-box; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+
+  .equipe-box { background: #fff; border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
+  .equipe-box-label { display: block; font-size: 0.9rem; font-weight: 700; color: var(--primary); margin-bottom: 10px; }
+  
+  .toggle-group { display: flex; gap: 10px; margin-bottom: 10px; }
+  .toggle-btn { flex: 1; padding: 8px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; font-weight: 600; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
+  .toggle-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .btn-cancel { padding: 10px 20px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; }
+  .btn-save { padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+  .btn-add-equipe { width: 100%; padding: 10px; border: 1px dashed var(--primary); background: #f0fdf4; color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 0.9rem; }
+  .btn-add-equipe:hover { background: #e0e7ff; }
+  
+  .lista-membros-add { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .item-add-membro { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 0.9rem; }
+  .item-add-membro span { font-weight: 600; color: var(--text-main); }
+  .item-add-membro small { color: var(--text-muted); }
+  .btn-remove-item { background: none; border: none; color: #ef4444; font-weight: bold; cursor: pointer; font-size: 1.1rem; padding: 0 5px; }
+
+  .tabs-config { display: flex; gap: 10px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .tab-config { padding: 10px 15px; background: none; border: none; border-bottom: 3px solid transparent; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+  .tab-config.active { color: var(--primary); border-bottom-color: var(--primary); }
+  
+  .tipo-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid var(--border); }
+  .tipo-item:last-child { border-bottom: none; }
+
+  @media (max-width: 768px) {
+    .escalas-page { padding: 15px; }
+    .page-header { display: none; }
+    .form-row, .form-row.triple { grid-template-columns: 1fr; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar .resumo { margin-left: 0; text-align: center; }
+    .toggle-group { flex-direction: column; }
+    .escala-card.concluida::after { font-size: 0.6rem; }
+  }
+</style>
+</head>
+<body data-page="escalas">
+
+<div class="app">
+  <div id="menu"></div>
+  
+  <div class="header-mobile-caixa" style="display: none; position: fixed; top: 0; width: 100%; background: #1e293b; padding: 15px; z-index: 100;">
+    <button style="background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer;" onclick="window.location.href='home.html'">←</button>
+    <span style="color: white; font-weight: 600; margin-left: 10px;">Escalas</span>
+  </div>
+
+  <main class="main">
+    <div class="escalas-page">
+      
+      <div class="page-header">
+        <div>
+          <h1>Escalas de Culto</h1>
+          <div class="user-info" id="userName" style="display: none;">Carregando...</div>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn-outline" onclick="abrirModalConfig()">⚙️ Gerenciar Opções</button>
+          <button class="btn-primary" onclick="abrirModalEscala()">+ Nova Escala</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <span style="font-weight: 600; color: #475569;">Filtrar por mês:</span>
+        <input type="month" id="filtroMes" onchange="carregarEscalas()">
+        <span class="resumo" id="resumoEscalas">Carregando...</span>
+      </div>
+
+      <div class="escalas-grid" id="listaEscalas">
+        <p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Carregando escalas...</p>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL PRINCIPAL -->
+<div class="modal-overlay" id="modalEscala">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2 id="modalEscalaTitle">Cadastrar Escala</h2>
+      <button class="btn-close" onclick="closeModal('modalEscala')">&times;</button>
+    </div>
+    
+    <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+      <form id="formEscala">
+        <input type="hidden" id="escalaId">
+        
+        <div class="form-section">
+          <h3>Informações do Culto</h3>
+          <div class="form-row triple">
+            <div class="field">
+              <label>Data *</label>
+              <input type="date" id="escalaData" required>
+            </div>
+            <div class="field">
+              <label>Horário</label>
+              <input type="time" id="escalaHorario" value="19:30">
+            </div>
+            <div class="field">
+              <label>Tipo de Culto</label>
+              <select id="escalaTipoCulto"></select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Equipe de Trabalho</h3>
+          
+          <div class="equipe-box">
+            <span class="equipe-box-label">Abertura</span>
+            <div class="toggle-group">
+              <button type="button" class="toggle-btn active" id="btnAberturaMembro" onclick="mudarTipo('abertura', 'membro')">Membro</button>
+              <button type="button" class="toggle-btn" id="btnAberturaVisitante" onclick="mudarTipo('abertura', 'visitante')">Visitante</button>
+            </div>
+            <div class="field" id="campoAberturaSelect">
+              <select id="escalaAberturaSelect"><option value="">Carregando...</option></select>
+            </div>
+            <div class="field" id="campoAberturaInput" style="display: none;">
+              <input type="text" id="escalaAberturaVisitante" placeholder="Nome do visitante">
+            </div>
+          </div>
+
+          <div class="equipe-box">
+            <span class="equipe-box-label">Ofertório</span>
+            <div class="toggle-group">
+              <button type="button" class="toggle-btn active" id="btnOfertorioMembro" onclick="mudarTipo('ofertorio', 'membro')">Membro</button>
+              <button type="button" class="toggle-btn" id="btnOfertorioVisitante" onclick="mudarTipo('ofertorio', 'visitante')">Visitante</button>
+            </div>
+            <div class="field" id="campoOfertorioSelect">
+              <select id="escalaOfertorioSelect"><option value="">Carregando...</option></select>
+            </div>
+            <div class="field" id="campoOfertorioInput" style="display: none;">
+              <input type="text" id="escalaOfertorioVisitante" placeholder="Nome do visitante">
+            </div>
+          </div>
+
+          <div class="equipe-box">
+            <span class="equipe-box-label">Ministração da Palavra</span>
+            <div class="toggle-group">
+              <button type="button" class="toggle-btn active" id="btnPalavraMembro" onclick="mudarTipo('palavra', 'membro')">Membro</button>
+              <button type="button" class="toggle-btn" id="btnPalavraVisitante" onclick="mudarTipo('palavra', 'visitante')">Visitante</button>
+            </div>
+            <div class="field" id="campoPalavraSelect">
+              <select id="escalaPalavraSelect"><option value="">Carregando...</option></select>
+            </div>
+            <div class="field" id="campoPalavraInput" style="display: none;">
+              <input type="text" id="escalaPalavraVisitante" placeholder="Nome do visitante">
+            </div>
+            <div class="form-row" style="margin-top: 10px; margin-bottom: 0;">
+              <div class="field">
+                <label>Tipo de Ministrante</label>
+                <select id="escalaTipoMinistrante">
+                  <option value="Pastor">Pastor</option>
+                  <option value="Evangelista">Evangelista</option>
+                  <option value="Presbítero">Presbítero</option>
+                  <option value="Diácono">Diácono</option>
+                  <option value="Missionário">Missionário</option>
+                  <option value="Convidado">Convidado</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="equipe-box">
+            <span class="equipe-box-label">Ministério de Louvor</span>
+            <button type="button" class="btn-add-equipe" onclick="abrirModalEquipe('louvor')">+ Adicionar Membro ao Louvor</button>
+            <div class="lista-membros-add" id="lista-louvor"></div>
+          </div>
+
+          <div class="equipe-box">
+            <span class="equipe-box-label">Ministério de Dança</span>
+            <button type="button" class="btn-add-equipe" onclick="abrirModalEquipe('danca')">+ Adicionar Membro à Dança</button>
+            <div class="lista-membros-add" id="lista-danca"></div>
+          </div>
+
+          <div class="equipe-box">
+            <span class="equipe-box-label">Obreiros de Apoio</span>
+            <button type="button" class="btn-add-equipe" onclick="abrirModalEquipe('obreiros')">+ Adicionar Obreiro</button>
+            <div class="lista-membros-add" id="lista-obreiros"></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeModal('modalEscala')">Cancelar</button>
+          <button type="submit" class="btn-save" id="btnSalvarEscala">Salvar Escala</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SECUNDÁRIO - ADICIONAR À EQUIPE -->
+<div class="modal-overlay" id="modalAddEquipe" style="z-index: 1050;">
+  <div class="modal-content" style="max-width: 400px;">
+    <div class="modal-header">
+      <h2 id="modalAddEquipeTitle">Adicionar Membro</h2>
+      <button class="btn-close" onclick="closeModal('modalAddEquipe')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Selecione o Membro</label>
+        <select id="addMembroId" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+          <option value="">Carregando membros...</option>
+        </select>
+      </div>
+
+      <div class="field" id="campoFuncaoAdd" style="margin-top: 15px;">
+        <label>Função / Instrumento</label>
+        <select id="addMembroFuncaoSelect" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1;">
+          <option value="">Carregando funções...</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn-save" style="width: 100%; margin-top: 20px;" onclick="confirmarAddMembro()">
+        Confirmar Adição
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE CONFIGURAÇÃO (TIPOS E FUNÇÕES) -->
+<div class="modal-overlay" id="modalConfig" style="z-index: 1050;">
+  <div class="modal-content" style="max-width: 500px;">
+    <div class="modal-header">
+      <h2>⚙️ Gerenciar Opções</h2>
+      <button class="btn-close" onclick="closeModal('modalConfig')">&times;</button>
+    </div>
+    <div class="modal-body">
+      
+      <div class="tabs-config">
+        <button class="tab-config active" id="tabTiposCulto" onclick="mudarAbaConfig('tipos')">Tipos de Culto</button>
+        <button class="tab-config" id="tabFuncoes" onclick="mudarAbaConfig('funcoes')">Funções da Equipe</button>
+      </div>
+
+      <div id="conteudoTipos">
+        <form id="formTipoCulto" style="display: flex; gap: 10px; margin-bottom: 20px;">
+          <input type="text" id="novoTipoCulto" required placeholder="Ex: Culto de Ensino" style="flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
+          <button type="submit" class="btn-save">Adicionar</button>
+        </form>
+        <div id="listaTiposCulto" style="max-height: 300px; overflow-y: auto;"></div>
+      </div>
+
+      <div id="conteudoFuncoes" style="display: none;">
+        <form id="formFuncao" style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;">
+          <input type="text" id="novaFuncao" required placeholder="Ex: Violão, Coreógrafa..." style="flex: 1; min-width: 140px; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
+          <select id="novaFuncaoCategoria" required style="padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
+            <option value="louvor">Louvor</option>
+            <option value="danca">Dança</option>
+            <option value="obreiros">Obreiros</option>
+          </select>
+          <button type="submit" class="btn-save">Adicionar</button>
+        </form>
+        <div id="listaFuncoes" style="max-height: 300px; overflow-y: auto;"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let escalas = [];
+  let listaMembros = [];
+  let listaTiposCulto = [];
+  let listaFuncoes = [];
+  
+  const tiposSelecionados = { abertura: 'membro', ofertorio: 'membro', palavra: 'membro' };
+  
+  let equipeLouvor = [];
+  let equipeDanca = [];
+  let equipeObreiros = [];
+  let secaoAtualAdd = '';
+
+  async function initEscalas() {
+    if (!window.currentUser) return;
+    
+    const hoje = new Date();
+    const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+    document.getElementById('filtroMes').value = `${hoje.getFullYear()}-${mesAtual}`;
+    
+    await carregarMembros();
+    await carregarConfiguracoes();
+    await carregarEscalas();
+  }
+
+  async function carregarMembros() {
+    const { data } = await db.from('gerenciamento_igrejas_membros')
+      .select('id, nome, sobrenome')
+      .eq('igreja_id', IGREJA_ID)
+      .order('nome');
+
+    if (data) {
+      listaMembros = data;
+      const htmlOpcoes = '<option value="">Selecione um membro...</option>' + 
+        listaMembros.map(m => {
+          const nomeCompleto = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
+          return `<option value="${m.id}">${nomeCompleto}</option>`;
+        }).join('');
+
+      document.getElementById('escalaAberturaSelect').innerHTML = htmlOpcoes;
+      document.getElementById('escalaOfertorioSelect').innerHTML = htmlOpcoes;
+      document.getElementById('escalaPalavraSelect').innerHTML = htmlOpcoes;
+      document.getElementById('addMembroId').innerHTML = htmlOpcoes;
+    }
+  }
+
+  async function carregarConfiguracoes() {
+    const { data: tipos } = await db.from('gerenciamento_igrejas_tipos_culto').select('*').eq('igreja_id', IGREJA_ID).order('nome');
+    if (tipos) {
+      listaTiposCulto = tipos;
+      const selectCulto = document.getElementById('escalaTipoCulto');
+      selectCulto.innerHTML = listaTiposCulto.length > 0 
+        ? listaTiposCulto.map(t => `<option value="${t.nome}">${t.nome}</option>`).join('')
+        : '<option value="">Nenhum tipo cadastrado</option>';
+      renderizarListaConfig('tipos');
+    }
+
+    const { data: funcoes } = await db.from('gerenciamento_igrejas_funcoes').select('*').eq('igreja_id', IGREJA_ID).order('nome');
+    if (funcoes) {
+      listaFuncoes = funcoes;
+      renderizarListaConfig('funcoes');
+    }
+  }
+
+  function abrirModalConfig() {
+    mudarAbaConfig('tipos');
+    openModal('modalConfig');
+  }
+
+  function mudarAbaConfig(aba) {
+    const btnTipos = document.getElementById('tabTiposCulto');
+    const btnFuncoes = document.getElementById('tabFuncoes');
+    const divTipos = document.getElementById('conteudoTipos');
+    const divFuncoes = document.getElementById('conteudoFuncoes');
+
+    if (aba === 'tipos') {
+      btnTipos.classList.add('active');
+      btnFuncoes.classList.remove('active');
+      divTipos.style.display = 'block';
+      divFuncoes.style.display = 'none';
+      renderizarListaConfig('tipos');
+    } else {
+      btnTipos.classList.remove('active');
+      btnFuncoes.classList.add('active');
+      divTipos.style.display = 'none';
+      divFuncoes.style.display = 'block';
+      renderizarListaConfig('funcoes');
+    }
+  }
+
+  function renderizarListaConfig(tipo) {
+    if (tipo === 'tipos') {
+      const container = document.getElementById('listaTiposCulto');
+      container.innerHTML = listaTiposCulto.map(t => `
+        <div class="tipo-item">
+          <span>${t.nome}</span>
+          <button type="button" class="btn-icon danger" style="flex: none; padding: 5px 10px;" onclick="excluirConfig('tipos', ${t.id})">🗑️</button>
+        </div>
+      `).join('') || '<p style="text-align:center; color:#64748b;">Nenhum tipo cadastrado.</p>';
+    } else {
+      const container = document.getElementById('listaFuncoes');
+      const grupos = {
+        louvor:   { titulo: '🎵 Louvor',   itens: [] },
+        danca:    { titulo: '💃 Dança',    itens: [] },
+        obreiros: { titulo: '🙏 Obreiros', itens: [] }
+      };
+      listaFuncoes.forEach(f => {
+        const cat = f.categoria || 'louvor';
+        (grupos[cat] || grupos.louvor).itens.push(f);
+      });
+
+      container.innerHTML = Object.values(grupos).map(g => `
+        <div style="margin-bottom: 15px;">
+          <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--primary); border-bottom:1px solid var(--border); padding-bottom:5px;">
+            ${g.titulo}
+          </h4>
+          ${g.itens.length
+            ? g.itens.map(f => `
+                <div class="tipo-item">
+                  <span>${f.nome}</span>
+                  <button type="button" class="btn-icon danger" style="flex:none; padding:5px 10px;" onclick="excluirConfig('funcoes', ${f.id})">🗑️</button>
+                </div>`).join('')
+            : '<p style="font-size:0.8rem; color:#94a3b8;">Nenhuma função.</p>'}
+        </div>
+      `).join('') || '<p style="text-align:center; color:#64748b;">Nenhuma função cadastrada.</p>';
+    }
+  }
+
+  document.getElementById('formTipoCulto').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nome = document.getElementById('novoTipoCulto').value.trim();
+    if (!nome) return;
+    await db.from('gerenciamento_igrejas_tipos_culto').insert([{ igreja_id: IGREJA_ID, nome }]);
+    document.getElementById('novoTipoCulto').value = '';
+    await carregarConfiguracoes();
+  });
+
+  document.getElementById('formFuncao').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nome = document.getElementById('novaFuncao').value.trim();
+    const categoria = document.getElementById('novaFuncaoCategoria').value;
+    if (!nome) return;
+    await db.from('gerenciamento_igrejas_funcoes').insert([{ igreja_id: IGREJA_ID, nome, categoria }]);
+    document.getElementById('novaFuncao').value = '';
+    await carregarConfiguracoes();
+  });
+
+  async function excluirConfig(tipo, id) {
+    if (!confirm('Excluir este item?')) return;
+    const tabela = tipo === 'tipos' ? 'gerenciamento_igrejas_tipos_culto' : 'gerenciamento_igrejas_funcoes';
+    await db.from(tabela).delete().eq('id', id);
+    await carregarConfiguracoes();
+  }
+
+  function mudarTipo(secao, tipo) {
+    tiposSelecionados[secao] = tipo;
+    const btnMembro = document.getElementById(`btn${secao.charAt(0).toUpperCase() + secao.slice(1)}Membro`);
+    const btnVisitante = document.getElementById(`btn${secao.charAt(0).toUpperCase() + secao.slice(1)}Visitante`);
+    const campoSelect = document.getElementById(`campo${secao.charAt(0).toUpperCase() + secao.slice(1)}Select`);
+    const campoInput = document.getElementById(`campo${secao.charAt(0).toUpperCase() + secao.slice(1)}Input`);
+
+    if (tipo === 'membro') {
+      btnMembro.classList.add('active');
+      btnVisitante.classList.remove('active');
+      campoSelect.style.display = 'block';
+      campoInput.style.display = 'none';
+    } else {
+      btnMembro.classList.remove('active');
+      btnVisitante.classList.add('active');
+      campoSelect.style.display = 'none';
+      campoInput.style.display = 'block';
+      document.getElementById(`escala${secao.charAt(0).toUpperCase() + secao.slice(1)}Select`).value = '';
+    }
+  }
+
+  function abrirModalEquipe(secao) {
+    secaoAtualAdd = secao;
+    document.getElementById('addMembroId').value = '';
+
+    const selectFuncao = document.getElementById('addMembroFuncaoSelect');
+    const funcoesDaSecao = listaFuncoes.filter(f => (f.categoria || 'louvor') === secao);
+
+    selectFuncao.innerHTML = funcoesDaSecao.length
+      ? '<option value="">Selecione a função...</option>' +
+        funcoesDaSecao.map(f => `<option value="${f.nome}">${f.nome}</option>`).join('')
+      : '<option value="">Nenhuma função cadastrada para esta seção</option>';
+
+    let titulo = 'Adicionar Membro';
+    if (secao === 'danca') titulo = 'Adicionar à Dança';
+    if (secao === 'obreiros') titulo = 'Adicionar Obreiro';
+
+    document.getElementById('modalAddEquipeTitle').textContent = titulo;
+    openModal('modalAddEquipe');
+  }
+
+  function confirmarAddMembro() {
+    const idMembro = document.getElementById('addMembroId').value;
+    const funcao = document.getElementById('addMembroFuncaoSelect').value;
+
+    if (!idMembro || !funcao) {
+      alert("Selecione o membro e a função.");
+      return;
+    }
+
+    const membro = listaMembros.find(m => String(m.id) === String(idMembro));
+    const nome = membro.sobrenome ? `${membro.nome} ${membro.sobrenome}` : membro.nome;
+
+    const novoMembro = { id: membro.id, nome: nome, funcao: funcao };
+
+    if (secaoAtualAdd === 'louvor') equipeLouvor.push(novoMembro);
+    if (secaoAtualAdd === 'danca') equipeDanca.push(novoMembro);
+    if (secaoAtualAdd === 'obreiros') equipeObreiros.push(novoMembro);
+
+    renderizarListasEquipe();
+    closeModal('modalAddEquipe');
+  }
+
+  function removerMembroEquipe(secao, index) {
+    if (secao === 'louvor') equipeLouvor.splice(index, 1);
+    if (secao === 'danca') equipeDanca.splice(index, 1);
+    if (secao === 'obreiros') equipeObreiros.splice(index, 1);
+    renderizarListasEquipe();
+  }
+
+  function renderizarListasEquipe() {
+    const renderList = (lista, elementoId, secao) => {
+      const el = document.getElementById(elementoId);
+      if (lista.length === 0) { el.innerHTML = ''; return; }
+      el.innerHTML = lista.map((m, index) => `
+        <div class="item-add-membro">
+          <div><span>${m.nome}</span> <small>(${m.funcao})</small></div>
+          <button type="button" class="btn-remove-item" onclick="removerMembroEquipe('${secao}', ${index})">&times;</button>
+        </div>
+      `).join('');
+    };
+
+    renderList(equipeLouvor, 'lista-louvor', 'louvor');
+    renderList(equipeDanca, 'lista-danca', 'danca');
+    renderList(equipeObreiros, 'lista-obreiros', 'obreiros');
+  }
+
+  async function carregarEscalas() {
+    const mesFiltro = document.getElementById('filtroMes').value;
+    const container = document.getElementById('listaEscalas');
+    container.innerHTML = '<p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Buscando escalas...</p>';
+
+    let query = db.from('gerenciamento_igrejas_escala')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .order('data', { ascending: true });
+
+    if (mesFiltro) query = query.like('data', `${mesFiltro}%`);
+
+    const { data, error } = await query;
+
+    if (!error) {
+      escalas = data || [];
+      renderizarListaPrincipal();
+    }
+  }
+
+  function renderizarListaPrincipal() {
+    const container = document.getElementById('listaEscalas');
+    const resumo = document.getElementById('resumoEscalas');
+    
+    if (escalas.length === 0) {
+      container.innerHTML = '<p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Nenhuma escala encontrada para este mês.</p>';
+      if (resumo) resumo.textContent = '0 escalas';
+      return;
+    }
+
+    escalas.sort((a, b) => new Date(a.data) - new Date(b.data));
+
+    if (resumo) {
+      const total = escalas.length;
+      const concluidas = escalas.filter(e => e.concluido).length;
+      resumo.textContent = `${total} escala(s) · ${concluidas} concluída(s)`;
+    }
+
+    container.innerHTML = escalas.map(e => {
+      let dataFormatada = e.data || '';
+      if (dataFormatada.includes('-')) {
+        dataFormatada = dataFormatada.split('-').reverse().slice(0, 2).join('/');
+      }
+      
+      const horario = e.horario || '19:30';
+      const concluida = !!e.concluido;
+      
+      let equipeHtml = '';
+      
+      if (e.nomeabertura) equipeHtml += `<div class="membro-escala"><strong>Abertura:</strong> <span>${e.nomeabertura}</span></div>`;
+      if (e.nomeofertorio) equipeHtml += `<div class="membro-escala"><strong>Ofertório:</strong> <span>${e.nomeofertorio}</span></div>`;
+      if (e.nomeministrante) equipeHtml += `<div class="membro-escala"><strong>Palavra:</strong> <span>${e.nomeministrante} (${e.tipoministrante || 'Ministro'})</span></div>`;
+      
+      if (e.louvor) equipeHtml += `<div class="membro-escala"><strong>Louvor:</strong> <span>${e.louvor}</span></div>`;
+      if (e.danca) equipeHtml += `<div class="membro-escala"><strong>Dança:</strong> <span>${e.danca}</span></div>`;
+      if (e.obreiros) equipeHtml += `<div class="membro-escala"><strong>Obreiros:</strong> <span>${e.obreiros}</span></div>`;
+
+      return `
+        <div class="escala-card ${concluida ? 'concluida' : ''}">
+          <div class="escala-header">
+            <span class="escala-tipo">${e.tipoculto || 'Culto'}</span>
+            <h3>${dataFormatada} às ${horario}</h3>
+          </div>
+          
+          <div class="escala-equipe">
+            ${equipeHtml || '<span style="grid-column: 1 / -1;">Nenhum obreiro escalado.</span>'}
+          </div>
+          
+          <div class="escala-actions">
+            <button class="btn-icon" onclick="abrirModalEscala(${e.id})">✏️ Editar</button>
+            ${concluida
+              ? `<button class="btn-icon warning" onclick="toggleConcluido(${e.id}, false)">↩️ Reabrir</button>`
+              : `<button class="btn-icon success" onclick="toggleConcluido(${e.id}, true)">✅ Concluir</button>`}
+            <button class="btn-icon danger" onclick="excluirEscala(${e.id})">🗑️ Excluir</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function toggleConcluido(id, novoEstado) {
+    const { error } = await db
+      .from('gerenciamento_igrejas_escala')
+      .update({ concluido: novoEstado })
+      .eq('id', id);
+
+    if (error) {
+      alert('Erro ao atualizar: ' + error.message);
+      return;
+    }
+    await carregarEscalas();
+  }
+
+  function abrirModalEscala(id = null) {
+    document.getElementById('formEscala').reset();
+    document.getElementById('escalaId').value = id || '';
+    document.getElementById('modalEscalaTitle').textContent = id ? 'Editar Escala' : 'Cadastrar Escala';
+
+    mudarTipo('abertura', 'membro');
+    mudarTipo('ofertorio', 'membro');
+    mudarTipo('palavra', 'membro');
+    
+    equipeLouvor = [];
+    equipeDanca = [];
+    equipeObreiros = [];
+    renderizarListasEquipe();
+
+    if (id) {
+      const e = escalas.find(x => x.id === id);
+      if (e) {
+        let dataInput = e.data || '';
+        if (dataInput.includes('/')) dataInput = dataInput.split('/').reverse().join('-');
+        document.getElementById('escalaData').value = dataInput;
+        
+        document.getElementById('escalaHorario').value = e.horario || '19:30';
+        
+        const selectTipo = document.getElementById('escalaTipoCulto');
+        if (e.tipoculto) {
+          let existe = Array.from(selectTipo.options).some(opt => opt.value === e.tipoculto);
+          if (!existe) selectTipo.innerHTML += `<option value="${e.tipoculto}">${e.tipoculto}</option>`;
+          selectTipo.value = e.tipoculto;
+        }
+        
+        const configurarSecao = (secao, nomeSalvo) => {
+          if (!nomeSalvo) return;
+          const membroEncontrado = listaMembros.find(m => {
+            const nomeCompleto = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
+            return nomeCompleto === nomeSalvo;
+          });
+
+          if (membroEncontrado) {
+            mudarTipo(secao, 'membro');
+            document.getElementById(`escala${secao.charAt(0).toUpperCase() + secao.slice(1)}Select`).value = membroEncontrado.id;
+          } else {
+            mudarTipo(secao, 'visitante');
+            document.getElementById(`escala${secao.charAt(0).toUpperCase() + secao.slice(1)}Visitante`).value = nomeSalvo;
+          }
+        };
+
+        configurarSecao('abertura', e.nomeabertura);
+        configurarSecao('ofertorio', e.nomeofertorio);
+        configurarSecao('palavra', e.nomeministrante);
+
+        document.getElementById('escalaTipoMinistrante').value = e.tipoministrante || 'Pastor';
+        
+        const parseEquipe = (stringSalva) => {
+          if (!stringSalva) return [];
+          return stringSalva.split(',').map(item => {
+            const match = item.trim().match(/^(.*?)\s*\((.*?)\)$/);
+            if (match) return { nome: match[1].trim(), funcao: match[2].trim() };
+            return { nome: item.trim(), funcao: 'Membro' };
+          });
+        };
+
+        equipeLouvor = parseEquipe(e.louvor);
+        equipeDanca = parseEquipe(e.danca);
+        equipeObreiros = parseEquipe(e.obreiros);
+        renderizarListasEquipe();
+      }
+    } else {
+      document.getElementById('escalaData').value = new Date().toISOString().split('T')[0];
+    }
+    
+    openModal('modalEscala');
+  }
+
+  document.getElementById('formEscala').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const btn = document.getElementById('btnSalvarEscala');
+    btn.textContent = 'Salvando...';
+    btn.disabled = true;
+
+    const id = document.getElementById('escalaId').value;
+    const dataStr = document.getElementById('escalaData').value;
+    
+    const dataObj = new Date(dataStr + 'T12:00:00'); 
+    const dataTimestampCorreto = dataObj.toISOString(); 
+
+    const obterNomeFinal = (secao) => {
+      if (tiposSelecionados[secao] === 'membro') {
+        const idMembro = document.getElementById(`escala${secao.charAt(0).toUpperCase() + secao.slice(1)}Select`).value;
+        const membro = listaMembros.find(m => String(m.id) === String(idMembro));
+        return membro ? (membro.sobrenome ? `${membro.nome} ${membro.sobrenome}` : membro.nome) : '';
+      } else {
+        return document.getElementById(`escala${secao.charAt(0).toUpperCase() + secao.slice(1)}Visitante`).value;
+      }
+    };
+
+    const formatarEquipeParaSalvar = (lista) => {
+      return lista.map(m => `${m.nome} (${m.funcao})`).join(', ');
+    };
+
+    const payload = {
+      igreja_id: IGREJA_ID,
+      data: dataStr,
+      datatimestamp: dataTimestampCorreto,
+      horario: document.getElementById('escalaHorario').value,
+      tipoculto: document.getElementById('escalaTipoCulto').value,
+      
+      nomeabertura: obterNomeFinal('abertura'),
+      nomeofertorio: obterNomeFinal('ofertorio'),
+      nomeministrante: obterNomeFinal('palavra'),
+      tipoministrante: document.getElementById('escalaTipoMinistrante').value,
+      
+      louvor: formatarEquipeParaSalvar(equipeLouvor),
+      danca: formatarEquipeParaSalvar(equipeDanca),
+      obreiros: formatarEquipeParaSalvar(equipeObreiros)
+    };
+
+    let error;
+    if (id) {
+      const res = await db.from('gerenciamento_igrejas_escala').update(payload).eq('id', id);
+      error = res.error;
+    } else {
+      const res = await db.from('gerenciamento_igrejas_escala').insert([payload]);
+      error = res.error;
+    }
+
+    btn.textContent = 'Salvar Escala';
+    btn.disabled = false;
+
+    if (error) {
+      alert('Erro ao salvar: ' + error.message);
+      return;
+    }
+
+    closeModal('modalEscala');
+    await carregarEscalas();
+  });
+
+  async function excluirEscala(id) {
+    if (!confirm('Tem certeza que deseja excluir esta escala?')) return;
+    const { error } = await db.from('gerenciamento_igrejas_escala').delete().eq('id', id);
+    if (error) { alert('Erro ao excluir: ' + error.message); return; }
+    await carregarEscalas();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (window.currentUser) {
+        clearInterval(verificar);
+        initEscalas();
+      }
+      if (tentativas > 25) clearInterval(verificar);
+    }, 200);
+  });
+</script>
+</body>
+</html>

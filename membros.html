@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Membros - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --bg-color: #f8fafc;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+  }
+
+  .membros-page { padding: 20px; max-width: 1100px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+  .btn-primary { background: var(--primary); color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
+  .btn-primary:hover { background: var(--primary-hover); }
+
+  /* Barra de Busca */
+  .search-bar { background: #fff; padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; display: flex; gap: 15px; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.02); flex-wrap: wrap; }
+  .search-bar input { flex: 1; min-width: 200px; padding: 10px 15px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; outline: none; }
+  .search-bar input:focus { border-color: var(--primary); }
+  .btn-toggle-inativos { padding: 10px 15px; background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
+  .btn-toggle-inativos.active { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
+
+  /* Lista de Membros */
+  .membros-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+  .membro-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 15px; transition: 0.2s; position: relative; overflow: hidden; }
+  .membro-card:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
+  
+  .membro-card.inativo { opacity: 0.7; background: #f8fafc; border-style: dashed; }
+  .membro-card.inativo::before { content: 'INATIVO'; position: absolute; top: 10px; right: -25px; background: #ef4444; color: white; font-size: 0.65rem; font-weight: bold; padding: 3px 25px; transform: rotate(45deg); }
+
+  .membro-header { display: flex; align-items: center; gap: 15px; }
+  .avatar { width: 50px; height: 50px; border-radius: 50%; background: #e0e7ff; color: var(--primary); display: flex; justify-content: center; align-items: center; font-size: 1.2rem; font-weight: bold; overflow: hidden; flex-shrink: 0; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  
+  .membro-info h3 { margin: 0 0 5px 0; font-size: 1.1rem; color: var(--text-main); }
+  .membro-info p { margin: 0; font-size: 0.85rem; color: var(--text-muted); }
+  
+  .membro-details { font-size: 0.85rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 5px; border-top: 1px solid var(--border); padding-top: 15px; }
+  .membro-details span { display: flex; align-items: center; gap: 8px; }
+  
+  .membro-actions { display: flex; gap: 10px; margin-top: auto; }
+  .btn-icon { flex: 1; padding: 8px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 5px; }
+  .btn-icon:hover { background: #f1f5f9; }
+  .btn-icon.danger { color: #ef4444; border-color: #fee2e2; }
+  .btn-icon.danger:hover { background: #fee2e2; }
+  .btn-icon.success { color: #10b981; border-color: #d1fae5; }
+  .btn-icon.success:hover { background: #d1fae5; }
+
+  /* Modal */
+  .modal-content.large { max-width: 700px; }
+  .form-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+  .form-section h3 { font-size: 0.95rem; color: var(--primary); margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+  
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+  
+  .field label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+  .field input, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; box-sizing: border-box; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .btn-cancel { padding: 10px 20px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; }
+  .btn-save { padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+  @media (max-width: 768px) {
+    .membros-page { padding: 15px; }
+    .page-header { display: flex !important; justify-content: flex-end; margin-bottom: 15px; }
+    .page-header > div:first-child { display: none; }
+    .page-header .btn-primary { width: 100%; justify-content: center; }
+    .form-row, .form-row.triple { grid-template-columns: 1fr; }
+    .search-bar { flex-direction: column; align-items: stretch; }
+  }
+</style>
+</head>
+<body data-page="membros">
+
+<div class="app">
+  <div id="menu"></div>
+  
+  <main class="main">
+    <div class="membros-page">
+      
+      <div class="page-header">
+        <div>
+          <h1>Membros</h1>
+          <div class="user-info" id="userName" style="display: none;">Carregando...</div>
+        </div>
+        <button class="btn-primary" onclick="abrirModalMembro()">
+          + Novo Membro
+        </button>
+      </div>
+
+      <div class="search-bar">
+        <span style="font-size: 1.2rem; color: #94a3b8;">🔍</span>
+        <input type="text" id="inputBusca" placeholder="Buscar por nome, cargo ou telefone..." oninput="filtrarMembros()">
+        <button class="btn-toggle-inativos" id="btnToggleInativos" onclick="toggleInativos()">
+          👁️ Mostrar Inativos
+        </button>
+      </div>
+
+      <div class="membros-grid" id="listaMembros">
+        <p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Carregando membros...</p>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL DE CADASTRO/EDIÇÃO DE MEMBRO -->
+<div class="modal-overlay" id="modalMembro">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2 id="modalMembroTitle">Cadastrar Membro</h2>
+      <button class="btn-close" onclick="closeModal('modalMembro')">&times;</button>
+    </div>
+    
+    <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+      <form id="formMembro">
+        <input type="hidden" id="membroId">
+        
+        <div class="form-section">
+          <h3>Dados Pessoais</h3>
+          
+          <div class="form-row single" style="margin-bottom: 20px;">
+            <div class="field" style="display: flex; align-items: center; gap: 10px; background: #e0e7ff; padding: 10px; border-radius: 8px; border: 1px solid #c7d2fe;">
+              <input type="checkbox" id="membroAtivo" style="width: 20px; height: 20px; cursor: pointer;" checked>
+              <label for="membroAtivo" style="margin-bottom: 0; cursor: pointer; font-size: 0.95rem; color: var(--primary);">Membro Ativo</label>
+            </div>
+          </div>
+
+          <div class="form-row triple">
+            <div class="field">
+              <label>Nome *</label>
+              <input type="text" id="membroNome" required placeholder="Nome">
+            </div>
+            <div class="field">
+              <label>Sobrenome</label>
+              <input type="text" id="membroSobrenome" placeholder="Sobrenome">
+            </div>
+            <div class="field">
+              <label>Cargo / Função</label>
+              <select id="membroCargo">
+                <option value="Membro">Membro</option>
+                <option value="Diácono">Diácono</option>
+                <option value="Presbítero">Presbítero</option>
+                <option value="Evangelista">Evangelista</option>
+                <option value="Pastor">Pastor</option>
+                <option value="Missionário">Missionário</option>
+                <option value="Outros">Outros</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row triple">
+            <div class="field">
+              <label>CPF</label>
+              <input type="text" id="membroCpf" placeholder="000.000.000-00">
+            </div>
+            <div class="field">
+              <label>RG</label>
+              <input type="text" id="membroRg" placeholder="00.000.000-0">
+            </div>
+            <div class="field">
+              <label>Data de Nascimento</label>
+              <input type="date" id="membroNascimento">
+            </div>
+          </div>
+
+          <div class="form-row triple">
+            <div class="field">
+              <label>Sexo</label>
+              <select id="membroSexo">
+                <option value="">Selecione...</option>
+                <option value="Masculino">Masculino</option>
+                <option value="Feminino">Feminino</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Estado Civil</label>
+              <select id="membroEstadoCivil">
+                <option value="">Selecione...</option>
+                <option value="Solteiro(a)">Solteiro(a)</option>
+                <option value="Casado(a)">Casado(a)</option>
+                <option value="Divorciado(a)">Divorciado(a)</option>
+                <option value="Viúvo(a)">Viúvo(a)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Profissão</label>
+              <input type="text" id="membroProfissao" placeholder="Ex: Professor">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Contato e Endereço</h3>
+          <div class="form-row triple">
+            <div class="field">
+              <label>Telefone / WhatsApp</label>
+              <input type="text" id="membroTelefone" placeholder="(00) 00000-0000">
+            </div>
+            <div class="field">
+              <label>E-mail</label>
+              <input type="email" id="membroEmail" placeholder="email@exemplo.com">
+            </div>
+            <div class="field">
+              <label>Rede Social</label>
+              <input type="text" id="membroRedeSocial" placeholder="@usuario">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label>Rua</label>
+              <input type="text" id="membroRua" placeholder="Nome da rua">
+            </div>
+            <div class="field">
+              <label>Número</label>
+              <input type="text" id="membroNumero" placeholder="Nº">
+            </div>
+          </div>
+          <div class="form-row triple">
+            <div class="field">
+              <label>Bairro</label>
+              <input type="text" id="membroBairro" placeholder="Bairro">
+            </div>
+            <div class="field">
+              <label>Cidade</label>
+              <input type="text" id="membroCidade" placeholder="Cidade">
+            </div>
+            <div class="field">
+              <label>Complemento</label>
+              <input type="text" id="membroComplemento" placeholder="Apto, Bloco...">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Filiação e Dados Eclesiásticos</h3>
+          <div class="form-row">
+            <div class="field">
+              <label>Nome do Pai</label>
+              <input type="text" id="membroPai" placeholder="Nome do pai">
+            </div>
+            <div class="field">
+              <label>Nome da Mãe</label>
+              <input type="text" id="membroMae" placeholder="Nome da mãe">
+            </div>
+          </div>
+          
+          <div class="form-row triple">
+            <div class="field">
+              <label>Data de Batismo</label>
+              <input type="date" id="membroDataBatismo">
+            </div>
+            <div class="field">
+              <label>Igreja de Batismo</label>
+              <input type="text" id="membroIgrejaBatismo" placeholder="Nome da igreja">
+            </div>
+            <div class="field">
+              <label>Pastor de Batismo</label>
+              <input type="text" id="membroPastorBatismo" placeholder="Nome do pastor">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label>Igreja Anterior</label>
+              <input type="text" id="membroIgrejaAnterior" placeholder="De onde veio?">
+            </div>
+            <div class="field">
+              <label>Data de União ao Ministério</label>
+              <input type="date" id="membroDataUniao">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Família</h3>
+          <div class="form-row single">
+            <div class="field">
+              <label>Nome do Cônjuge</label>
+              <input type="text" id="membroConjuge" placeholder="Nome do cônjuge">
+            </div>
+          </div>
+          
+          <div style="margin-top: 15px; border-top: 1px dashed #cbd5e1; padding-top: 15px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <label style="font-weight: 600; color: #475569;">Filhos</label>
+              <button type="button" class="btn-primary" style="padding: 5px 10px; font-size: 0.8rem;" onclick="adicionarFilhoForm()">+ Adicionar Filho</button>
+            </div>
+            <div id="listaFilhosForm" style="display: flex; flex-direction: column; gap: 10px;">
+              <!-- Filhos injetados via JS -->
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Outros</h3>
+          <div class="form-row single">
+            <div class="field">
+              <label>URL da Foto (Opcional)</label>
+              <input type="url" id="membroFotoUrl" placeholder="https://...">
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeModal('modalMembro')">Cancelar</button>
+          <button type="submit" class="btn-save" id="btnSalvarMembro">Salvar Membro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let membros = [];
+  let mostrarInativos = false; 
+  let filhosForm = [];
+
+  function formatarDataBR(dataStr) {
+    if (!dataStr) return '';
+    const data = new Date(dataStr + (dataStr.includes('T') ? '' : 'T00:00:00'));
+    return isNaN(data.getTime()) ? dataStr : data.toLocaleDateString('pt-BR');
+  }
+
+  async function initMembros() {
+    if (!window.currentUser) return;
+    await carregarMembros();
+  }
+
+  async function carregarMembros() {
+    const { data, error } = await db.from('gerenciamento_igrejas_membros')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .order('nome', { ascending: true });
+
+    if (!error) {
+      membros = data || [];
+      renderizarLista();
+    } else {
+      console.error("Erro ao buscar membros:", error);
+      alert("Erro ao carregar membros: " + error.message);
+    }
+  }
+
+  function toggleInativos() {
+    mostrarInativos = !mostrarInativos;
+    const btn = document.getElementById('btnToggleInativos');
+    
+    if (mostrarInativos) {
+      btn.classList.add('active');
+      btn.innerHTML = '👁️ Ocultar Inativos';
+    } else {
+      btn.classList.remove('active');
+      btn.innerHTML = '👁️ Mostrar Inativos';
+    }
+    renderizarLista();
+  }
+
+  function renderizarLista() {
+    const container = document.getElementById('listaMembros');
+    const termo = document.getElementById('inputBusca').value.toLowerCase();
+    
+    let filtrados = membros.filter(m => {
+      const isInativo = m.ativo === false;
+      if (!mostrarInativos && isInativo) return false; 
+      return true;
+    });
+
+    if (termo) {
+      filtrados = filtrados.filter(m => {
+        const nomeCompleto = `${m.nome} ${m.sobrenome || ''}`.toLowerCase();
+        const cargo = (m.cargo_exercido || '').toLowerCase();
+        const telefone = (m.telefone || '').toLowerCase();
+        return nomeCompleto.includes(termo) || cargo.includes(termo) || telefone.includes(termo);
+      });
+    }
+
+    if (filtrados.length === 0) {
+      container.innerHTML = '<p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Nenhum membro encontrado.</p>';
+      return;
+    }
+
+    container.innerHTML = filtrados.map(m => {
+      const nomeCompleto = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
+      const iniciais = m.nome.charAt(0) + (m.sobrenome ? m.sobrenome.charAt(0) : '');
+      const fotoHtml = m.foto_url 
+        ? `<img src="${m.foto_url}" alt="${nomeCompleto}">` 
+        : iniciais.toUpperCase();
+      
+      const isInativo = m.ativo === false;
+      const classCard = isInativo ? 'membro-card inativo' : 'membro-card';
+
+      // Usando event.stopPropagation para garantir que o clique não seja perdido
+      const btnAcao = isInativo 
+        ? `<button type="button" class="btn-icon success" onclick="mudarStatusMembro(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}', true)">🔄 Reativar</button>`
+        : `<button type="button" class="btn-icon danger" onclick="mudarStatusMembro(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}', false)">🗑️ Desativar</button>`;
+
+      return `
+        <div class="${classCard}">
+          <div class="membro-header">
+            <div class="avatar">${fotoHtml}</div>
+            <div class="membro-info">
+              <h3>${nomeCompleto}</h3>
+              <p>${m.cargo_exercido || 'Membro'}</p>
+            </div>
+          </div>
+          
+          <div class="membro-details">
+            ${m.telefone ? `<span>📞 ${m.telefone}</span>` : ''}
+            ${m.data_nascimento ? `<span>🎂 ${formatarDataBR(m.data_nascimento)}</span>` : ''}
+            <span>Status: <strong style="color: ${isInativo ? '#ef4444' : '#10b981'};">${isInativo ? 'Inativo' : 'Ativo'}</strong></span>
+          </div>
+          
+          <div class="membro-actions">
+            <button type="button" class="btn-icon" onclick="abrirModalMembro('${m.id}')">✏️ Editar</button>
+            ${btnAcao}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function filtrarMembros() {
+    renderizarLista();
+  }
+
+  // ===== CONTROLE DE FILHOS (JSON) =====
+  function adicionarFilhoForm(nome = '', data = '') {
+    filhosForm.push({ nome, data });
+    renderizarFilhosForm();
+  }
+
+  function removerFilhoForm(index) {
+    filhosForm.splice(index, 1);
+    renderizarFilhosForm();
+  }
+
+  function atualizarFilhoForm(index, campo, valor) {
+    filhosForm[index][campo] = valor;
+  }
+
+  function renderizarFilhosForm() {
+    const container = document.getElementById('listaFilhosForm');
+    if (!container) return;
+
+    if (filhosForm.length === 0) {
+      container.innerHTML = '<p style="font-size: 0.8rem; color: #94a3b8;">Nenhum filho cadastrado.</p>';
+      return;
+    }
+
+    container.innerHTML = filhosForm.map((f, index) => `
+      <div style="display: flex; gap: 10px; align-items: center; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+        <input type="text" placeholder="Nome do filho" value="${f.nome || ''}" 
+               onchange="atualizarFilhoForm(${index}, 'nome', this.value)" 
+               style="flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
+        <input type="date" value="${f.data || ''}" 
+               onchange="atualizarFilhoForm(${index}, 'data', this.value)" 
+               style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
+        <button type="button" class="btn-icon danger" style="width: auto; padding: 8px 12px;" onclick="removerFilhoForm(${index})">&times;</button>
+      </div>
+    `).join('');
+  }
+
+    // Função mágica para consertar a data antes de jogar no input
+  function formatarDataParaInput(dataStr) {
+    if (!dataStr) return '';
+    
+    // Se já estiver no formato correto (AAAA-MM-DD), retorna como está
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dataStr)) {
+      return dataStr;
+    }
+    
+    // Se vier com hora (AAAA-MM-DDTHH...), corta a hora
+    if (dataStr.includes('T')) {
+      return dataStr.split('T')[0];
+    }
+
+    // Se vier no formato brasileiro (DD/MM/AAAA), inverte
+    if (dataStr.includes('/')) {
+      const partes = dataStr.split('/');
+      if (partes.length === 3) {
+        const dia = partes[0].padStart(2, '0');
+        const mes = partes[1].padStart(2, '0');
+        const ano = partes[2];
+        return `${ano}-${mes}-${dia}`;
+      }
+    }
+
+    // Se nada funcionar, retorna vazio para não quebrar a tela
+    return ''; 
+  }
+
+  function abrirModalMembro(id = null) {
+    document.getElementById('formMembro').reset();
+    document.getElementById('membroId').value = id || '';
+    document.getElementById('modalMembroTitle').textContent = id ? 'Editar Membro' : 'Cadastrar Membro';
+    
+    filhosForm = []; 
+
+    if (id) {
+      const m = membros.find(x => String(x.id) === String(id));
+      if (m) {
+        document.getElementById('membroNome').value = m.nome || '';
+        document.getElementById('membroSobrenome').value = m.sobrenome || '';
+        document.getElementById('membroCargo').value = m.cargo_exercido || 'Membro';
+        document.getElementById('membroCpf').value = m.cpf || '';
+        document.getElementById('membroRg').value = m.rg || '';
+        
+        // CONVERSÃO DAS DATAS AQUI:
+        document.getElementById('membroNascimento').value = formatarDataParaInput(m.data_nascimento);
+        document.getElementById('membroDataBatismo').value = formatarDataParaInput(m.data_batismo);
+        document.getElementById('membroDataUniao').value = formatarDataParaInput(m.data_uniao_ministerio);
+
+        document.getElementById('membroSexo').value = m.sexo || '';
+        document.getElementById('membroEstadoCivil').value = m.estado_civil || '';
+        document.getElementById('membroProfissao').value = m.ocupacao_profissional || '';
+        
+        document.getElementById('membroTelefone').value = m.telefone || '';
+        document.getElementById('membroEmail').value = m.email || '';
+        document.getElementById('membroRedeSocial').value = m.rede_social || '';
+        document.getElementById('membroRua').value = m.rua || '';
+        document.getElementById('membroNumero').value = m.numero || '';
+        document.getElementById('membroBairro').value = m.bairro || '';
+        document.getElementById('membroCidade').value = m.cidade || '';
+        document.getElementById('membroComplemento').value = m.complemento || '';
+
+        document.getElementById('membroPai').value = m.nome_pai || '';
+        document.getElementById('membroMae').value = m.nome_mae || '';
+        document.getElementById('membroIgrejaBatismo').value = m.igreja_batismo || '';
+        document.getElementById('membroPastorBatismo').value = m.pastor_batismo || '';
+        document.getElementById('membroIgrejaAnterior').value = m.igreja_anterior || '';
+
+        document.getElementById('membroConjuge').value = m.conjuge || '';
+        document.getElementById('membroFotoUrl').value = m.foto_url || '';
+        
+        document.getElementById('membroAtivo').checked = (m.ativo !== false);
+
+        // Carrega os filhos do JSON (e conserta as datas deles também)
+        if (m.filhos && Array.isArray(m.filhos)) {
+          filhosForm = m.filhos.map(f => ({
+            nome: f.nome || '',
+            data: formatarDataParaInput(f.data) // Conserta data dos filhos
+          }));
+        }
+      }
+    } else {
+      document.getElementById('membroAtivo').checked = true;
+    }
+    
+    renderizarFilhosForm();
+    openModal('modalMembro');
+  }
+
+  document.getElementById('formMembro').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const btn = document.getElementById('btnSalvarMembro');
+    btn.textContent = 'Salvando...';
+    btn.disabled = true;
+
+    const id = document.getElementById('membroId').value;
+    const tratarData = (val) => val === '' ? null : val;
+
+    const payload = {
+      igreja_id: IGREJA_ID,
+      nome: document.getElementById('membroNome').value,
+      sobrenome: document.getElementById('membroSobrenome').value,
+      cargo_exercido: document.getElementById('membroCargo').value,
+      cpf: document.getElementById('membroCpf').value,
+      rg: document.getElementById('membroRg').value,
+      data_nascimento: tratarData(document.getElementById('membroNascimento').value),
+      sexo: document.getElementById('membroSexo').value,
+      estado_civil: document.getElementById('membroEstadoCivil').value,
+      ocupacao_profissional: document.getElementById('membroProfissao').value,
+      
+      telefone: document.getElementById('membroTelefone').value,
+      email: document.getElementById('membroEmail').value,
+      rede_social: document.getElementById('membroRedeSocial').value,
+      rua: document.getElementById('membroRua').value,
+      numero: document.getElementById('membroNumero').value,
+      bairro: document.getElementById('membroBairro').value,
+      cidade: document.getElementById('membroCidade').value,
+      complemento: document.getElementById('membroComplemento').value,
+
+      nome_pai: document.getElementById('membroPai').value,
+      nome_mae: document.getElementById('membroMae').value,
+      data_batismo: tratarData(document.getElementById('membroDataBatismo').value),
+      igreja_batismo: document.getElementById('membroIgrejaBatismo').value,
+      pastor_batismo: document.getElementById('membroPastorBatismo').value,
+      igreja_anterior: document.getElementById('membroIgrejaAnterior').value,
+      data_uniao_ministerio: tratarData(document.getElementById('membroDataUniao').value),
+
+      conjuge: document.getElementById('membroConjuge').value,
+      foto_url: document.getElementById('membroFotoUrl').value,
+      
+      filhos: filhosForm,
+      quantidade_filhos: filhosForm.length,
+      ativo: document.getElementById('membroAtivo').checked
+    };
+
+    let error;
+    if (id) {
+      const res = await db.from('gerenciamento_igrejas_membros').update(payload).eq('id', id);
+      error = res.error;
+    } else {
+      const res = await db.from('gerenciamento_igrejas_membros').insert([payload]);
+      error = res.error;
+    }
+
+    btn.textContent = 'Salvar Membro';
+    btn.disabled = false;
+
+    if (error) {
+      alert('Erro ao salvar membro: ' + error.message);
+      console.error(error);
+      return;
+    }
+
+    closeModal('modalMembro');
+    await carregarMembros();
+  });
+
+  // NOVA FUNÇÃO DE ATIVAR/DESATIVAR COM TRATAMENTO DE ERRO E FEEDBACK
+    async function mudarStatusMembro(event, id, nome, novoStatusBoolean) {
+    if (event) event.stopPropagation();
+
+    const acao = novoStatusBoolean ? 'reativar' : 'desativar';
+    if (!confirm(`Tem certeza que deseja ${acao} o membro "${nome}"?`)) return;
+    
+    const btn = event.target.closest('button');
+    const textoOriginal = btn.innerHTML;
+    btn.innerHTML = '⏳ Aguarde...';
+    btn.disabled = true;
+
+    try {
+      // .select() força o Supabase a devolver a linha atualizada. 
+      // Se o RLS bloquear, 'data' vem vazio (array vazio).
+      const { data, error } = await db.from('gerenciamento_igrejas_membros')
+        .update({ ativo: novoStatusBoolean })
+        .eq('id', id)
+        .select(); 
+      
+      if (error) throw error;
+
+      // Se o RLS bloqueou, o array retorna vazio
+      if (!data || data.length === 0) {
+        throw new Error("O banco de dados bloqueou a atualização (Verifique as Políticas de RLS).");
+      }
+
+      // Se deu certo, atualiza a lista na hora
+      await carregarMembros();
+      
+    } catch (err) {
+      alert('Erro: ' + err.message);
+      btn.innerHTML = textoOriginal;
+      btn.disabled = false;
+    }
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (window.currentUser) {
+        clearInterval(verificar);
+        initMembros();
+      }
+      if (tentativas > 25) clearInterval(verificar);
+    }, 200);
+  });
+</script>
+</body>
+</html>

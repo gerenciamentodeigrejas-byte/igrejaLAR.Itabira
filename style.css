@@ -1,0 +1,136 @@
+/* =========================================
+   RESET E CONFIGURAÇÕES GERAIS
+   ========================================= */
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+body { background-color: #f1f5f9; color: #1e293b; display: flex; min-height: 100vh; }
+
+/* =========================================
+   MENU LATERAL (SIDEBAR)
+   ========================================= */
+.app { display: flex; width: 100%; }
+#menu { width: 250px; background: #fff; border-right: 1px solid #e2e8f0; min-height: 100vh; flex-shrink: 0; display: flex; flex-direction: column; }
+.sidebar { padding: 20px 0; display: flex; flex-direction: column; height: 100%; }
+.logo-area { padding: 0 20px 20px 20px; border-bottom: 1px solid #e2e8f0; margin-bottom: 15px; }
+.logo-area h2 { font-size: 1.2rem; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+
+.nav { display: flex; flex-direction: column; gap: 5px; padding: 0 10px; flex: 1; }
+.nav button { background: none; border: none; text-align: left; padding: 12px 15px; border-radius: 8px; font-size: 0.95rem; font-weight: 600; color: #475569; cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.nav button:hover { background: #f1f5f9; color: #1e293b; }
+.nav button.active { background: #e0e7ff; color: #4f46e5; }
+
+.menu-group { display: flex; flex-direction: column; }
+.submenu { display: none; flex-direction: column; padding-left: 15px; margin-top: 5px; border-left: 2px solid #e2e8f0; margin-left: 15px; }
+.submenu button { padding: 10px 15px; font-size: 0.85rem; font-weight: 500; color: #64748b; }
+.submenu button:hover { background: #f8fafc; color: #1e293b; }
+
+.arrow { font-size: 0.7rem; transition: 0.2s; }
+
+/* =========================================
+   CONTEÚDO PRINCIPAL
+   ========================================= */
+.main { flex: 1; padding: 30px; max-width: 1200px; margin: 0 auto; width: 100%; }
+.topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+.topbar h1 { font-size: 1.8rem; color: #0f172a; }
+.user-info { font-size: 0.9rem; color: #64748b; background: #fff; padding: 8px 16px; border-radius: 20px; border: 1px solid #e2e8f0; font-weight: 600; }
+
+/* =========================================
+   MODAIS (COMPARTILHADO)
+   ========================================= */
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.5); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(2px); }
+.modal-overlay.active { display: flex; }
+.modal-content { background: #fff; border-radius: 16px; width: 90%; max-width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+.modal-header { padding: 20px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+.modal-header h2 { font-size: 1.2rem; color: #0f172a; }
+.btn-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: #64748b; }
+.modal-body { padding: 20px; }
+.field { margin-bottom: 15px; }
+.field label { display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+.field input, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
+/* ============================================================
+   MOBILE — sem menu lateral em nenhuma página
+   ============================================================ */
+.btn-mobile-home { display: none; }
+
+@media (max-width: 768px) {
+  /* Layout deixa de ser duas colunas */
+  .app { flex-direction: column; }
+
+  /* Menu some completamente e sai do fluxo */
+  #menu {
+    display: none !important;
+  }
+
+  /* Conteúdo sem padding extra no topo (o menu não existe mais) */
+  .main {
+    padding: 15px;
+    padding-top: 15px;
+  }
+
+  .topbar { flex-direction: column; align-items: flex-start; gap: 10px; }
+
+  /* Botão 🏠 no canto INFERIOR direito (não atrapalha o topo) */
+  .btn-mobile-home {
+    display: flex;
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 56px;
+    height: 56px;
+    background: #1e293b;
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    font-size: 1.6rem;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    z-index: 1100;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .btn-mobile-home:active { transform: scale(0.9); }
+
+  /* ============================================================
+     PAGE-HEADER NO MOBILE — botões de ação visíveis
+     ============================================================ */
+  .page-header {
+    display: flex !important;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Esconde apenas o título e o userName (já aparecem no header da home) */
+  .page-header > div:first-child {
+    display: none;
+  }
+
+  /* Container dos botões ocupa a linha toda */
+  .page-header > div:last-child {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  /* Botão de ação ocupa largura total no mobile */
+  .page-header .btn-primary,
+  .page-header .btn-outline {
+    width: 100%;
+    justify-content: center;
+    padding: 12px 18px;
+    font-size: 0.95rem;
+  }
+
+  /* Se o botão estiver sozinho (sem div wrapper), também ocupa a linha toda */
+  .page-header > .btn-primary,
+  .page-header > .btn-outline {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Esconde o header-mobile-caixa antigo, se ainda existir em alguma página */
+  .header-mobile-caixa { display: none !important; }
+}
