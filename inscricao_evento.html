@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscrição - Evento</title>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="app.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --success-color: #10b981;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+
+        body { background-color: var(--bg-color); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; padding-bottom: 50px; }
+
+        .container { background-color: var(--card-bg); border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.08); width: 100%; max-width: 550px; overflow: hidden; position: relative; }
+
+        .header { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white; padding: 40px 20px; text-align: center; position: relative; }
+        .header::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 20px; background: var(--card-bg); border-top-left-radius: 20px; border-top-right-radius: 20px; }
+        .header h1 { font-size: 28px; margin-bottom: 5px; font-weight: 800; letter-spacing: -0.5px; }
+        .header p { font-size: 16px; opacity: 0.9; font-weight: 500; }
+
+        .info-box { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 0 25px 25px 25px; font-size: 14px; color: var(--text-main); border-bottom: 1px solid var(--border-color); }
+        .info-item { display: flex; align-items: flex-start; gap: 8px; background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid #e2e8f0; }
+        .info-item.full { grid-column: 1 / -1; }
+        .info-item strong { display: block; font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 2px; }
+        .info-item span { font-weight: 600; color: #1e293b; line-height: 1.3; }
+
+        .form-container { padding: 25px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
+        .form-group input, .form-group select { width: 100%; padding: 14px 15px; border: 2px solid var(--border-color); border-radius: 10px; font-size: 15px; transition: all 0.2s; outline: none; background-color: #f9fafb; }
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary-color); background-color: white; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1); }
+
+        .btn-submit { width: 100%; padding: 16px; background-color: var(--primary-color); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; transition: background-color 0.2s, transform 0.1s; margin-top: 10px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+        .btn-submit:hover { background-color: var(--primary-hover); transform: translateY(-2px); }
+        .btn-submit:disabled { background-color: #9ca3af; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        #successScreen { display: none; padding: 40px 25px; text-align: center; }
+        .success-icon { font-size: 70px; color: var(--success-color); margin-bottom: 20px; animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+        #successScreen h2 { font-size: 26px; color: var(--text-main); margin-bottom: 10px; font-weight: 800; }
+        #successScreen p { color: var(--text-muted); margin-bottom: 25px; font-size: 15px; line-height: 1.5; }
+
+        .btn-payment { display: inline-block; width: 100%; padding: 16px; background-color: var(--success-color); color: white; text-decoration: none; border-radius: 10px; font-size: 16px; font-weight: 700; transition: background-color 0.2s, transform 0.1s; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
+        .btn-payment:hover { background-color: #059669; transform: translateY(-2px); }
+
+        #closedScreen, #loadingScreen { display: none; padding: 50px 25px; text-align: center; }
+        #closedScreen h2 { color: #ef4444; font-size: 24px; margin-bottom: 10px; }
+        #closedScreen p { color: var(--text-muted); font-size: 15px; }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="mainCard">
+        
+        <!-- Tela de Loading -->
+        <div id="loadingScreen" style="display: block;">
+            <div style="font-size: 40px; margin-bottom: 15px;">⏳</div>
+            <h2>Carregando evento...</h2>
+        </div>
+
+        <!-- Conteúdo do Evento -->
+        <div id="eventoContent" style="display: none;">
+            <div class="header">
+                <h1 id="evNomeTitulo">Inscrição</h1>
+                <p id="evNomeSub">Carregando...</p>
+            </div>
+
+            <div class="info-box">
+                <div class="info-item full">
+                    <div style="font-size: 24px;">📍</div>
+                    <div>
+                        <strong>Local</strong>
+                        <span id="evLocal">Carregando...</span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div style="font-size: 20px;">📅</div>
+                    <div>
+                        <strong>Data</strong>
+                        <span id="evData">--/--/----</span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div style="font-size: 20px;">🕒</div>
+                    <div>
+                        <strong>Horário</strong>
+                        <span id="evHora">--:--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-container" id="formScreen">
+                <form id="inscricaoForm">
+                    
+                    <div class="form-group">
+                        <label for="nome">Nome Completo</label>
+                        <input type="text" id="nome" placeholder="Digite seu nome completo" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="idade">Idade</label>
+                        <input type="number" id="idade" placeholder="Digite sua idade" min="1" max="120" required>
+                    </div>
+
+                    <!-- AQUI VÃO APARECER AS PERGUNTAS PERSONALIZADAS -->
+                    <div id="perguntasDinamicas"></div>
+
+                    <button type="submit" class="btn-submit" id="btnSalvar">Confirmar Inscrição</button>
+                </form>
+            </div>
+
+            <!-- Tela de Sucesso -->
+            <div id="successScreen">
+                <div class="success-icon">✓</div>
+                <h2>Inscrição Realizada!</h2>
+                <p id="msgSucesso">Sua vaga está reservada.</p>
+                
+                <!-- O botão de pagamento só aparece se o evento for pago -->
+                <a href="#" id="btnPagamento" target="_blank" class="btn-payment">Pagar Inscrição Agora</a>
+                
+                <br><br>
+                <button onclick="window.location.reload()" style="background:none; border:none; color:#6b7280; text-decoration:underline; cursor:pointer; font-size:13px;">Fazer outra inscrição</button>
+            </div>
+
+            <!-- Tela de Inscrições Encerradas -->
+            <div id="closedScreen">
+                <div style="font-size: 60px; margin-bottom: 20px;">🔒</div>
+                <h2>Inscrições Encerradas</h2>
+                <p>Este evento já foi concluído ou não está mais aceitando novas inscrições.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let supabaseClient;
+        if (typeof db !== 'undefined') {
+            supabaseClient = db;
+        } else {
+            const SUPABASE_URL = "COLOQUE_SUA_URL_AQUI"; 
+            const SUPABASE_ANON_KEY = "COLOQUE_SUA_CHAVE_ANON_AQUI";
+            supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        }
+
+        let eventoAtual = null;
+        let perguntasEvento = [];
+        const urlParams = new URLSearchParams(window.location.search);
+        const eventoIdUrl = urlParams.get('evento_id');
+
+        async function carregarEvento() {
+            if (!eventoIdUrl) {
+                document.getElementById('loadingScreen').style.display = 'none';
+                alert("Link inválido. Evento não encontrado.");
+                return;
+            }
+
+            try {
+                // 1. Carrega os dados do evento
+                const { data, error } = await supabaseClient
+                    .from('gerenciamento_igrejas_evento')
+                    .select('*')
+                    .eq('id', eventoIdUrl)
+                    .single();
+
+                if (error || !data) throw new Error("Evento não encontrado.");
+
+                eventoAtual = data;
+                
+                // Preenche os dados na tela
+                document.getElementById('evNomeTitulo').textContent = data.nome_evento;
+                document.getElementById('evNomeSub').textContent = 'Preencha os dados abaixo';
+                document.getElementById('evLocal').textContent = data.local_evento;
+                
+                const dataFormatada = new Date(data.data_evento + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+                document.getElementById('evData').textContent = dataFormatada;
+                document.getElementById('evHora').textContent = data.hora_evento.substring(0, 5);
+
+                // 2. Verifica se o evento está ativo e não concluído
+                if (data.ativo === false || data.concluido === true) {
+                    document.getElementById('formScreen').style.display = 'none';
+                    document.getElementById('closedScreen').style.display = 'block';
+                } else {
+                    // 3. Configura o botão de pagamento ou gratuidade
+                    const btnPag = document.getElementById('btnPagamento');
+                    const msgSucesso = document.getElementById('msgSucesso');
+                    const isGratuito = data.gratuito !== false; // Se for null, assume gratuito
+
+                    if (isGratuito) {
+                        // Se for gratuito, esconde o botão e muda a mensagem
+                        btnPag.style.display = 'none';
+                        msgSucesso.textContent = 'Sua vaga está confirmada. Esperamos você lá!';
+                    } else {
+                        // Se for pago, mostra o botão com o link
+                        btnPag.style.display = 'inline-block';
+                        msgSucesso.textContent = 'Sua vaga está reservada. Para confirmar a presença, efetue o pagamento abaixo:';
+                        if (data.link_pagamento) {
+                            btnPag.href = data.link_pagamento;
+                        } else {
+                            btnPag.href = "#";
+                            btnPag.textContent = "Pagamento no Local";
+                            btnPag.style.backgroundColor = "#9ca3af";
+                            btnPag.style.pointerEvents = "none";
+                        }
+                    }
+
+                    // 4. Carrega as perguntas personalizadas
+                    const { data: perguntas } = await supabaseClient
+                        .from('gerenciamento_igrejas_evento_perguntas')
+                        .select('*')
+                        .eq('evento_id', eventoAtual.id)
+                        .order('id');
+
+                    if (perguntas) {
+                        perguntasEvento = perguntas;
+                        renderizarPerguntasDinamicas();
+                    }
+                }
+
+                document.getElementById('loadingScreen').style.display = 'none';
+                document.getElementById('eventoContent').style.display = 'block';
+
+            } catch (err) {
+                console.error("Erro:", err);
+                document.getElementById('loadingScreen').innerHTML = '<div style="font-size: 40px; margin-bottom: 15px;">❌</div><h2 style="color:#ef4444;">Erro</h2><p>Não foi possível carregar este evento.</p>';
+            }
+        }
+
+        // Renderiza as perguntas personalizadas na tela
+        function renderizarPerguntasDinamicas() {
+            const container = document.getElementById('perguntasDinamicas');
+            
+            if (perguntasEvento.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            container.innerHTML = perguntasEvento.map(p => `
+                <div class="form-group">
+                    <label>${p.pergunta}</label>
+                    <input type="text" class="resposta-input" data-pergunta-id="${p.id}" required placeholder="Sua resposta...">
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('inscricaoForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!eventoAtual) return;
+
+            // Trava de segurança: Se o evento já foi concluído ou está inativo
+            if (eventoAtual.concluido === true || eventoAtual.ativo === false) {
+                alert("Este evento já foi encerrado. Não é possível fazer novas inscrições.");
+                return;
+            }
+
+            const nome = document.getElementById('nome').value.trim();
+            const idade = parseInt(document.getElementById('idade').value);
+            const btn = document.getElementById('btnSalvar');
+
+            if (!nome || !idade) {
+                alert("Preencha todos os campos obrigatórios.");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Salvando...";
+
+            try {
+                // 1. Insere o inscrito principal
+                const { data: inscritoData, error: inscritoError } = await supabaseClient
+                    .from('gerencimanto_igreja_inscritos')
+                    .insert([
+                        { 
+                            evento_id: eventoAtual.id, 
+                            nome_completo: nome, 
+                            idade: idade,
+                            status_pagamento: eventoAtual.gratuito !== false ? 'Pago' : 'Pendente' // Se for grátis, já entra como pago
+                        }
+                    ])
+                    .select()
+                    .single();
+
+                if (inscritoError) throw inscritoError;
+
+                // 2. Salva as respostas das perguntas personalizadas
+                const inputs = document.querySelectorAll('.resposta-input');
+                const respostasPayload = [];
+                
+                inputs.forEach(input => {
+                    const perguntaId = input.getAttribute('data-pergunta-id');
+                    const resposta = input.value.trim();
+                    if (resposta) {
+                        respostasPayload.push({
+                            inscrito_id: inscritoData.id,
+                            pergunta_id: parseInt(perguntaId),
+                            resposta: resposta
+                        });
+                    }
+                });
+
+                if (respostasPayload.length > 0) {
+                    const { error: respostasError } = await supabaseClient
+                        .from('gerencimanto_igreja_inscritos_respostas')
+                        .insert(respostasPayload);
+                        
+                    if (respostasError) console.error("Erro ao salvar respostas:", respostasError);
+                }
+
+                // Sucesso
+                document.getElementById('formScreen').style.display = 'none';
+                document.getElementById('successScreen').style.display = 'block';
+
+            } catch (error) {
+                console.error("Erro ao salvar:", error);
+                alert("Ocorreu um erro ao fazer a inscrição: " + error.message);
+                btn.disabled = false;
+                btn.textContent = "Confirmar Inscrição";
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            carregarEvento();
+        });
+    </script>
+</body>
+</html>

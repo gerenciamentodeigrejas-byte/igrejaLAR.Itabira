@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cargos - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  .cargos-page { padding: 20px; max-width: 800px; margin: 0 auto; font-family: -apple-system, sans-serif; }
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+  .btn-primary { background: #4f46e5; color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  .card { background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; padding: 20px; margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
+  .card-info h3 { margin: 0 0 5px 0; font-size: 1.1rem; color: #1e293b; }
+  .card-info p { margin: 0; font-size: 0.85rem; color: #64748b; }
+  .card-actions { display: flex; gap: 10px; }
+  .btn-icon { padding: 8px 12px; border: 1px solid #e2e8f0; background: #fff; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  .btn-icon.danger { color: #ef4444; border-color: #fee2e2; }
+  .modal-content.large { max-width: 600px; }
+  .permissoes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; max-height: 300px; overflow-y: auto; padding-right: 5px; }
+  .check-item { display: flex; align-items: center; gap: 8px; background: #f8fafc; padding: 10px; border-radius: 8px; cursor: pointer; border: 1px solid #e2e8f0; }
+  .check-item input { width: 18px; height: 18px; }
+  .check-item span { font-weight: 600; font-size: 0.85rem; color: #1e293b; }
+  @media (max-width: 768px) { .permissoes-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-page="cargos">
+
+<div class="app">
+  <div id="menu"></div>
+  <main class="main">
+    <div class="cargos-page">
+      <div class="page-header">
+        <h1>Gestão de Cargos</h1>
+        <button class="btn-primary" onclick="abrirModalCargo()">+ Novo Cargo</button>
+      </div>
+      <div id="listaCargos"></div>
+    </div>
+  </main>
+</div>
+
+<div class="modal-overlay" id="modalCargo">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2 id="modalCargoTitle">Cadastrar Cargo</h2>
+      <button class="btn-close" onclick="closeModal('modalCargo')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <form id="formCargo">
+        <input type="hidden" id="cargoId">
+        <div class="field" style="margin-bottom: 15px;">
+          <label>Nome do Cargo</label>
+          <input type="text" id="cargoNome" required placeholder="Ex: Tesoureiro" style="width:100%; padding:10px; border:1px solid #ccc; border-radius:8px;">
+        </div>
+        
+        <label style="display:block; font-weight:600; margin-bottom:10px; color:#475569;">Páginas Permitidas (Permissões)</label>
+        <div class="permissoes-grid" id="permissoesGrid">
+          <!-- Preenchido via JS -->
+        </div>
+        
+        <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button" class="btn-icon" onclick="closeModal('modalCargo')">Cancelar</button>
+          <button type="submit" class="btn-primary">Salvar Cargo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let cargos = [];
+  let paginasDoSistema = [];
+
+  async function initCargos() {
+    await carregarPaginasMenu(); // <-- Busca as páginas dinamicamente
+    await carregarCargos();
+  }
+
+  // Busca as páginas do banco de dados (tabela de menu)
+  async function carregarPaginasMenu() {
+    const { data } = await db.from('gerenciamento_igrejas_menu')
+      .select('nome, link')
+      .eq('igreja_id', IGREJA_ID)
+      .order('ordem');
+      
+    if (data) {
+      // Formata para ficar igual à estrutura antiga { id: 'link', nome: 'Nome' }
+      paginasDoSistema = data.map(p => ({ id: p.link, nome: p.nome }));
+      
+      // Adiciona páginas que são fixas mas não estão no menu (como gerenciar_menu)
+      if (!paginasDoSistema.find(p => p.id === 'gerenciar_menu')) {
+        paginasDoSistema.push({ id: 'gerenciar_menu', nome: 'Gerenciar Menu' });
+      }
+    }
+  }
+
+  async function carregarCargos() {
+    const { data } = await db.from('gerenciamento_igrejas_cargos').select('*').eq('igreja_id', IGREJA_ID).order('nome');
+    cargos = data || [];
+    renderizarCargos();
+  }
+
+  function renderizarCargos() {
+    const container = document.getElementById('listaCargos');
+    if (cargos.length === 0) {
+      container.innerHTML = '<p style="color:#64748b;">Nenhum cargo cadastrado.</p>';
+      return;
+    }
+    container.innerHTML = cargos.map(c => `
+      <div class="card">
+        <div class="card-info">
+          <h3>${c.nome}</h3>
+          <p>Acesso a ${c.permissoes ? c.permissoes.length : 0} páginas</p>
+        </div>
+        <div class="card-actions">
+          <button class="btn-icon" onclick="abrirModalCargo(${c.id})">✏️ Editar</button>
+          <button class="btn-icon danger" onclick="excluirCargo(${c.id})">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function abrirModalCargo(id = null) {
+    document.getElementById('formCargo').reset();
+    document.getElementById('cargoId').value = id || '';
+    document.getElementById('modalCargoTitle').textContent = id ? 'Editar Cargo' : 'Cadastrar Cargo';
+    
+    const grid = document.getElementById('permissoesGrid');
+    const cargoAtual = id ? cargos.find(c => c.id === id) : null;
+    const permissoesAtuais = cargoAtual && cargoAtual.permissoes ? cargoAtual.permissoes : [];
+
+    // Renderiza os checkboxes com base nas páginas dinâmicas
+    if (paginasDoSistema.length === 0) {
+      grid.innerHTML = '<p style="color: #64748b; font-size: 0.85rem;">Nenhuma página cadastrada no menu.</p>';
+    } else {
+      grid.innerHTML = paginasDoSistema.map(p => `
+        <label class="check-item">
+          <input type="checkbox" value="${p.id}" ${permissoesAtuais.includes(p.id) ? 'checked' : ''} class="permissao-check">
+          <span>${p.nome}</span>
+        </label>
+      `).join('');
+    }
+
+    if (cargoAtual) document.getElementById('cargoNome').value = cargoAtual.nome;
+    openModal('modalCargo');
+  }
+
+  document.getElementById('formCargo').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    btn.textContent = 'Salvando...';
+    btn.disabled = true;
+
+    const id = document.getElementById('cargoId').value;
+    const nome = document.getElementById('cargoNome').value;
+    
+    const checkboxes = document.querySelectorAll('.permissao-check:checked');
+    const permissoes = Array.from(checkboxes).map(cb => cb.value);
+
+    const payload = { igreja_id: IGREJA_ID, nome, permissoes };
+
+    if (id) {
+      await db.from('gerenciamento_igrejas_cargos').update(payload).eq('id', id);
+    } else {
+      await db.from('gerenciamento_igrejas_cargos').insert([payload]);
+    }
+
+    btn.textContent = 'Salvar Cargo';
+    btn.disabled = false;
+    closeModal('modalCargo');
+    await carregarCargos();
+  });
+
+  async function excluirCargo(id) {
+    if (!confirm('Excluir este cargo? Usuários vinculados a ele ficarão sem acesso.')) return;
+    await db.from('gerenciamento_igrejas_cargos').delete().eq('id', id);
+    await carregarCargos();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let t = 0;
+    const v = setInterval(() => {
+      t++;
+      if (window.currentUser) { clearInterval(v); initCargos(); }
+      if (t > 25) clearInterval(v);
+    }, 200);
+  });
+</script>
+</body>
+</html>

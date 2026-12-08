@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visitantes - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --green: #10b981;
+    --red: #ef4444;
+  }
+
+  .visitantes-page { padding: 20px; max-width: 1100px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+  .btn-primary { background: var(--primary); color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
+  .btn-primary:hover { background: var(--primary-hover); }
+
+  .filter-bar { display: flex; gap: 15px; align-items: center; background: #fff; padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); flex-wrap: wrap; }
+  .filter-bar input[type="date"], .filter-bar input[type="month"], .filter-bar input[type="text"] { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; outline: none; }
+  .filter-bar input[type="text"] { flex: 1; min-width: 200px; }
+  .filter-bar .resumo { background: #e0e7ff; color: #3730a3; padding: 8px 14px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; white-space: nowrap; }
+
+  .visitantes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; }
+  .visitante-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid var(--primary); padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 14px; transition: 0.2s; }
+  .visitante-card:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
+
+  .visitante-nome { margin: 4px 0 2px 0; font-size: 1.15rem; color: var(--text-main); }
+  .visitante-meta { font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 10px; flex-wrap: wrap; }
+  .visitante-meta span { display: inline-flex; align-items: center; gap: 4px; }
+
+  .visitante-info { display: flex; flex-direction: column; gap: 7px; font-size: 0.88rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 12px; }
+  .visitante-info .linha { display: flex; justify-content: space-between; gap: 10px; }
+  .visitante-info .linha strong { color: var(--text-main); font-weight: 600; }
+  .visitante-info .linha span:last-child { text-align: right; color: var(--text-main); }
+  
+  .badge-sim { background: #d1fae5; color: #065f46; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; }
+
+  .visitante-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
+  .btn-icon { flex: 1; min-width: 80px; padding: 8px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 0.85rem; }
+  .btn-icon:hover { background: #f1f5f9; }
+  .btn-icon.danger { color: var(--red); border-color: #fee2e2; }
+  .btn-icon.danger:hover { background: #fee2e2; }
+
+  .empty-state { grid-column: 1 / -1; text-align: center; padding: 50px 20px; color: var(--text-muted); background: #fff; border-radius: 12px; border: 1px dashed var(--border); }
+  .empty-state .icone { font-size: 3rem; margin-bottom: 10px; }
+
+  .modal-content.large { max-width: 780px; }
+  .form-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+  .form-section h3 { font-size: 0.95rem; color: var(--primary); margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
+  
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+  .form-row.checkboxes { display: flex; gap: 15px; flex-wrap: wrap; }
+
+  .field label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+  .field input, .field select, .field textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; box-sizing: border-box; font-family: inherit; resize: vertical; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+
+  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .btn-cancel { padding: 10px 20px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; }
+  .btn-save { padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+  @media (max-width: 768px) {
+    .visitantes-page { padding: 15px; }
+    .page-header { display: none; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar .resumo { text-align: center; }
+    .visitantes-grid { grid-template-columns: 1fr; gap: 14px; }
+    .form-row, .form-row.triple { grid-template-columns: 1fr; }
+    .visitante-card { padding: 16px; }
+    .visitante-info .linha { flex-direction: column; gap: 2px; }
+    .visitante-info .linha span:last-child { text-align: left; }
+  }
+</style>
+</head>
+<body data-page="visitantes">
+
+<div class="app">
+  <div id="menu"></div>
+
+  <main class="main">
+    <div class="visitantes-page">
+      
+      <div class="page-header">
+        <div>
+          <h1>🙋 Visitantes</h1>
+          <div class="user-info" id="userName" style="display: none;">Carregando...</div>
+        </div>
+        <button class="btn-primary" onclick="abrirModalVisitante()">+ Novo Visitante</button>
+      </div>
+
+      <div class="filter-bar">
+        <input type="date" id="filtroDia" onchange="renderizarVisitantes()" title="Filtrar por dia">
+        <input type="text" id="buscaVisitante" placeholder="🔍 Buscar por nome, telefone..." oninput="renderizarVisitantes()">
+        <span class="resumo" id="resumoVisitantes">Carregando...</span>
+      </div>
+
+      <div class="visitantes-grid" id="listaVisitantes">
+        <div class="empty-state">
+          <div class="icone">⏳</div>
+          <p>Carregando visitantes...</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL CADASTRO / EDIÇÃO -->
+<div class="modal-overlay" id="modalVisitante">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2 id="modalVisitanteTitle">Cadastrar Visitante</h2>
+      <button class="btn-close" onclick="closeModal('modalVisitante')">&times;</button>
+    </div>
+
+    <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+      <form id="formVisitante">
+        <input type="hidden" id="visitanteId">
+
+        <div class="form-section">
+          <h3>Dados Pessoais</h3>
+          <div class="form-row">
+            <div class="field">
+              <label>Nome *</label>
+              <input type="text" id="visNome" required placeholder="Nome completo">
+            </div>
+            <div class="field">
+              <label>Sexo</label>
+              <select id="visSexo">
+                <option value="">Selecione...</option>
+                <option value="Masculino">Masculino</option>
+                <option value="Feminino">Feminino</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label>Telefone</label>
+              <input type="text" id="visTelefone" placeholder="(00) 00000-0000">
+            </div>
+            <div class="field">
+              <label>Rede Social</label>
+              <input type="text" id="visRedeSocial" placeholder="@usuario / link">
+            </div>
+          </div>
+
+          <div class="form-row single">
+            <div class="field">
+              <label>Endereço</label>
+              <input type="text" id="visEndereco" placeholder="Rua, número, bairro">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Visita</h3>
+          <div class="form-row">
+            <div class="field">
+              <label>Data da Visita *</label>
+              <input type="date" id="visDataVisita" required>
+            </div>
+            <div class="field">
+              <label>Veio a Convite de</label>
+              <input type="text" id="visVeioAConvite" placeholder="Nome de quem convidou">
+            </div>
+          </div>
+
+          <div class="form-row single">
+            <div class="field">
+              <label>Já pertence a qual igreja?</label>
+              <input type="text" id="visPertenceIgreja" placeholder="Nome da igreja (se houver)">
+            </div>
+          </div>
+
+          <div class="form-row single">
+            <div class="field">
+              <label>Melhor data/horário para visita de célula</label>
+              <input type="text" id="visMelhorDataCelula" placeholder="Ex: Quartas às 19h">
+            </div>
+          </div>
+        </div>
+
+        <!-- DECISÕES ESPIRITUAIS (Oculto no cadastro, visível na edição) -->
+        <div class="form-section" id="secaoDecisoes" style="background: #fdf4ff; border-color: #f0abfc; display: none;">
+          <h3 style="color: #c026d3; border-bottom-color: #f0abfc;">Decisões (Opcional)</h3>
+          <div class="form-row checkboxes">
+            <div class="field">
+              <label><input type="checkbox" id="visAceitarJesus"> Aceitou Jesus</label>
+            </div>
+            <div class="field">
+              <label><input type="checkbox" id="visReconciliarDeus"> Reconciliou com Deus</label>
+            </div>
+            <div class="field">
+              <label><input type="checkbox" id="visIniciarCelula"> Deseja iniciar célula</label>
+            </div>
+            <div class="field">
+              <label><input type="checkbox" id="visUnirMinisterio"> Quer unir ao ministério</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" onclick="closeModal('modalVisitante')">Cancelar</button>
+          <button type="submit" class="btn-save" id="btnSalvarVisitante">Salvar Visitante</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let visitantes = [];
+  let visitantesFiltrados = [];
+
+  async function initVisitantes() {
+    if (!window.currentUser) return;
+
+    // Pega a data de hoje e coloca no filtro
+    const hoje = new Date();
+    const diaAtual = String(hoje.getDate()).padStart(2, '0');
+    const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+    document.getElementById('filtroDia').value = `${hoje.getFullYear()}-${mesAtual}-${diaAtual}`;
+
+    await carregarVisitantes();
+  }
+
+  async function carregarVisitantes() {
+    const container = document.getElementById('listaVisitantes');
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="icone">⏳</div>
+        <p>Buscando visitantes...</p>
+      </div>`;
+
+    const { data, error } = await db
+      .from('gerenciamento_igrejas_visitantes')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .order('data_visita', { ascending: false });
+
+    if (error) {
+      console.error('Erro ao carregar visitantes:', error);
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icone">⚠️</div>
+          <p>Erro ao carregar visitantes.</p>
+          <p style="font-size:0.8rem; margin-top:10px;">${error.message}</p>
+        </div>`;
+      return;
+    }
+
+    visitantes = data || [];
+    renderizarVisitantes();
+  }
+
+  function formatarData(dataStr) {
+    if (!dataStr) return '';
+    if (dataStr.includes('-')) {
+      const [ano, mes, dia] = dataStr.split('-');
+      return `${dia}/${mes}/${ano}`;
+    }
+    return dataStr;
+  }
+
+  function renderizarVisitantes() {
+    const container = document.getElementById('listaVisitantes');
+    const filtroDia = document.getElementById('filtroDia').value; // Pega "YYYY-MM-DD"
+    const busca = (document.getElementById('buscaVisitante').value || '').toLowerCase().trim();
+    const resumo = document.getElementById('resumoVisitantes');
+
+    visitantesFiltrados = visitantes.filter(v => {
+      // Filtra pela data exata (Dia)
+      if (filtroDia && v.data_visita) {
+        if (v.data_visita !== filtroDia) return false;
+      }
+      
+      // Filtra por busca
+      if (busca) {
+        const nome = (v.nome || '').toLowerCase();
+        const tel = (v.telefone || '').toLowerCase();
+        const convite = (v.veio_a_convite || '').toLowerCase();
+        if (!nome.includes(busca) && !tel.includes(busca) && !convite.includes(busca)) return false;
+      }
+      return true;
+    });
+
+    // Resumo
+    const total = visitantesFiltrados.length;
+    resumo.textContent = `${total} visitante(s) em ${formatarData(filtroDia)}`;
+
+    if (visitantesFiltrados.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="icone">🙋</div>
+          <p>Nenhum visitante encontrado para este dia.</p>
+        </div>`;
+      return;
+    }
+
+    container.innerHTML = visitantesFiltrados.map(v => {
+      let decisoesHtml = '';
+      if (v.aceitar_jesus === 'Sim') decisoesHtml += `<span class="badge-sim">✝️ Aceitou Jesus</span> `;
+      if (v.reconciliar_deus === 'Sim') decisoesHtml += `<span class="badge-sim">🤝 Reconciliou</span> `;
+      if (v.iniciar_celula === 'Sim') decisoesHtml += `<span class="badge-sim">🏠 Nova Célula</span> `;
+      if (v.unir_ministerio === 'Sim') decisoesHtml += `<span class="badge-sim">🙋 Ministério</span> `;
+
+      return `
+        <div class="visitante-card">
+          <div>
+            <h3 class="visitante-nome">${escapeHtml(v.nome || 'Sem nome')}</h3>
+            <div class="visitante-meta">
+              ${v.data_visita ? `<span>📅 ${formatarData(v.data_visita)}</span>` : ''}
+              ${v.sexo ? `<span>${v.sexo === 'Masculino' ? '👨' : '👩'} ${escapeHtml(v.sexo)}</span>` : ''}
+            </div>
+          </div>
+
+          ${decisoesHtml ? `<div style="margin-top: 5px;">${decisoesHtml}</div>` : ''}
+
+          <div class="visitante-info">
+            ${v.telefone ? `<div class="linha"><strong>Telefone</strong><span>${escapeHtml(v.telefone)}</span></div>` : ''}
+            ${v.rede_social ? `<div class="linha"><strong>Rede Social</strong><span>${escapeHtml(v.rede_social)}</span></div>` : ''}
+            ${v.endereco ? `<div class="linha"><strong>Endereço</strong><span>${escapeHtml(v.endereco)}</span></div>` : ''}
+            ${v.veio_a_convite ? `<div class="linha"><strong>Convidado por</strong><span>${escapeHtml(v.veio_a_convite)}</span></div>` : ''}
+            ${v.pertence_a_qual_igreja ? `<div class="linha"><strong>Igreja de origem</strong><span>${escapeHtml(v.pertence_a_qual_igreja)}</span></div>` : ''}
+            ${v.melhor_data_celula ? `<div class="linha"><strong>Melhor data célula</strong><span>${escapeHtml(v.melhor_data_celula)}</span></div>` : ''}
+          </div>
+
+          <div class="visitante-actions">
+            <button class="btn-icon" onclick="abrirModalVisitante(${v.id})">✏️ Editar</button>
+            <button class="btn-icon danger" onclick="excluirVisitante(${v.id})">🗑️ Excluir</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function abrirModalVisitante(id = null) {
+    document.getElementById('formVisitante').reset();
+    document.getElementById('visitanteId').value = id || '';
+    document.getElementById('modalVisitanteTitle').textContent = id ? 'Editar Visitante' : 'Cadastrar Visitante';
+
+    const secaoDecisoes = document.getElementById('secaoDecisoes');
+
+    if (id) {
+      secaoDecisoes.style.display = 'block';
+
+      const v = visitantes.find(x => String(x.id) === String(id));
+      if (v) {
+        document.getElementById('visNome').value = v.nome || '';
+        document.getElementById('visSexo').value = v.sexo || '';
+        document.getElementById('visTelefone').value = v.telefone || '';
+        document.getElementById('visRedeSocial').value = v.rede_social || '';
+        document.getElementById('visEndereco').value = v.endereco || '';
+        document.getElementById('visDataVisita').value = v.data_visita || '';
+        document.getElementById('visVeioAConvite').value = v.veio_a_convite || '';
+        document.getElementById('visPertenceIgreja').value = v.pertence_a_qual_igreja || '';
+        document.getElementById('visMelhorDataCelula').value = v.melhor_data_celula || '';
+        
+        document.getElementById('visAceitarJesus').checked = (v.aceitar_jesus === 'Sim');
+        document.getElementById('visReconciliarDeus').checked = (v.reconciliar_deus === 'Sim');
+        document.getElementById('visIniciarCelula').checked = (v.iniciar_celula === 'Sim');
+        document.getElementById('visUnirMinisterio').checked = (v.unir_ministerio === 'Sim');
+      }
+    } else {
+      secaoDecisoes.style.display = 'none';
+      document.getElementById('visDataVisita').value = new Date().toISOString().split('T')[0];
+    }
+
+    openModal('modalVisitante');
+  }
+
+  document.getElementById('formVisitante').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const btn = document.getElementById('btnSalvarVisitante');
+    btn.textContent = 'Salvando...';
+    btn.disabled = true;
+
+    const id = document.getElementById('visitanteId').value;
+
+    const payload = {
+      igreja_id: IGREJA_ID,
+      nome: document.getElementById('visNome').value.trim() || null,
+      sexo: document.getElementById('visSexo').value || null,
+      telefone: document.getElementById('visTelefone').value.trim() || null,
+      rede_social: document.getElementById('visRedeSocial').value.trim() || null,
+      endereco: document.getElementById('visEndereco').value.trim() || null,
+      data_visita: document.getElementById('visDataVisita').value || null,
+      veio_a_convite: document.getElementById('visVeioAConvite').value.trim() || null,
+      pertence_a_qual_igreja: document.getElementById('visPertenceIgreja').value.trim() || null,
+      melhor_data_celula: document.getElementById('visMelhorDataCelula').value.trim() || null,
+      
+      aceitar_jesus: document.getElementById('visAceitarJesus').checked ? 'Sim' : null,
+      reconciliar_deus: document.getElementById('visReconciliarDeus').checked ? 'Sim' : null,
+      iniciar_celula: document.getElementById('visIniciarCelula').checked ? 'Sim' : null,
+      unir_ministerio: document.getElementById('visUnirMinisterio').checked ? 'Sim' : null
+    };
+
+    let error;
+    if (id) {
+      const res = await db.from('gerenciamento_igrejas_visitantes').update(payload).eq('id', id);
+      error = res.error;
+    } else {
+      const res = await db.from('gerenciamento_igrejas_visitantes').insert([payload]);
+      error = res.error;
+    }
+
+    btn.textContent = 'Salvar Visitante';
+    btn.disabled = false;
+
+    if (error) {
+      alert('Erro ao salvar: ' + error.message);
+      return;
+    }
+
+    closeModal('modalVisitante');
+    await carregarVisitantes();
+  });
+
+  async function excluirVisitante(id) {
+    if (!confirm('Tem certeza que deseja excluir este visitante?')) return;
+    const { error } = await db.from('gerenciamento_igrejas_visitantes').delete().eq('id', id);
+
+    if (error) {
+      alert('Erro ao excluir: ' + error.message);
+      return;
+    }
+    await carregarVisitantes();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (window.currentUser) {
+        clearInterval(verificar);
+        initVisitantes();
+      }
+      if (tentativas > 25) clearInterval(verificar);
+    }, 200);
+  });
+</script>
+</body>
+</html>

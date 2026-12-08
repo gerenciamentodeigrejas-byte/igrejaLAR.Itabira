@@ -7,24 +7,17 @@
 <link rel="stylesheet" href="style.css">
 <style>
   :root {
-    --primary: #4f46e5;
-    --primary-hover: #4338ca;
-    --bg-color: #f8fafc;
-    --text-main: #1e293b;
-    --text-muted: #64748b;
-    --border: #e2e8f0;
-    --green: #10b981;
-    --red: #ef4444;
+    --primary: #4f46e5; --primary-hover: #4338ca;
+    --bg-color: #f8fafc; --text-main: #1e293b; --text-muted: #64748b;
+    --border: #e2e8f0; --green: #10b981; --red: #ef4444;
   }
 
   .eventos-page { padding: 20px; max-width: 1100px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  
   .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
   .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
   .btn-primary { background: var(--primary); color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
   .btn-primary:hover { background: var(--primary-hover); }
 
-  /* Lista de Eventos */
   .eventos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
   .evento-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); border-left: 4px solid var(--primary); padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 15px; transition: 0.2s; position: relative; }
   .evento-card:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
@@ -43,25 +36,8 @@
   .btn-action.danger { color: var(--red); border-color: #fee2e2; }
   .btn-action.danger:hover { background: #fee2e2; }
 
-  /* Card concluído */
-  .evento-card.concluido {
-    border-left-color: var(--green);
-    opacity: 0.85;
-    background: #f8fdfb;
-  }
-  .evento-card.concluido::after {
-    content: "✅ Concluído";
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    background: var(--green);
-    color: #fff;
-    font-size: 0.65rem;
-    font-weight: 800;
-    padding: 3px 8px;
-    border-radius: 10px;
-    letter-spacing: 0.5px;
-  }
+  .evento-card.concluido { border-left-color: var(--green); opacity: 0.85; background: #f8fdfb; }
+  .evento-card.concluido::after { content: "✅ Concluído"; position: absolute; top: 12px; right: 12px; background: var(--green); color: #fff; font-size: 0.65rem; font-weight: 800; padding: 3px 8px; border-radius: 10px; letter-spacing: 0.5px; }
   .evento-card.concluido h3 { text-decoration: line-through; color: #64748b; }
 
   .btn-action.success { color: var(--green); border-color: #d1fae5; }
@@ -69,17 +45,30 @@
   .btn-action.warning { color: #f59e0b; border-color: #fef3c7; }
   .btn-action.warning:hover { background: #fef3c7; }
 
-  /* Modal */
-  .modal-content.large { max-width: 600px; }
+  .modal-content.large { max-width: 700px; }
   .form-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
   .field label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
   .field input, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; box-sizing: border-box; }
-  .field input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
 
   .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
   .btn-cancel { padding: 10px 20px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; }
   .btn-save { padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+
+  .pergunta-item { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; }
+  .pergunta-item input { flex: 1; }
+  .btn-remove-pergunta { background: #fee2e2; color: var(--red); border: none; width: 32px; height: 32px; border-radius: 6px; cursor: pointer; font-size: 1.2rem; display: flex; justify-content: center; align-items: center; }
+  .btn-add-pergunta { width: 100%; padding: 10px; border: 1px dashed var(--primary); background: #f0fdf4; color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+
+  /* Switch visual para o evento gratuito */
+  .switch-container { display: flex; align-items: center; gap: 10px; margin-top: 15px; }
+  .switch { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #cbd5e1; transition: .3s; border-radius: 24px; }
+  .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+  input:checked + .slider { background-color: var(--green); }
+  input:checked + .slider:before { transform: translateX(20px); }
 
   @media (max-width: 768px) {
     .eventos-page { padding: 15px; }
@@ -128,7 +117,7 @@
       <button class="btn-close" onclick="closeModal('modalEvento')">&times;</button>
     </div>
     
-    <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+    <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
       <form id="formEvento">
         <input type="hidden" id="eventoId">
         
@@ -153,7 +142,7 @@
           <div class="form-row">
             <div class="field">
               <label>Duração (horas)</label>
-              <input type="number" step="0.5" id="eventoDuracao" value="5" placeholder="Ex: 5">
+              <input type="number" step="0.5" id="eventoDuracao" value="5">
             </div>
             <div class="field">
               <label>Status</label>
@@ -169,10 +158,35 @@
             <input type="text" id="eventoLocal" required placeholder="Ex: Igreja LAR Itabira">
           </div>
 
-          <div class="field">
+          <!-- SEÇÃO DE VALOR / GRATUIDADE -->
+          <div class="field" style="margin-bottom: 15px;">
+            <div class="switch-container">
+              <label class="switch">
+                <input type="checkbox" id="eventoGratuito" checked onchange="togglePagamento()">
+                <span class="slider"></span>
+              </label>
+              <span style="font-weight: 600; color: #1e293b;">Este evento é gratuito?</span>
+            </div>
+          </div>
+
+          <div class="field" id="campoLinkPagamento" style="display: none;">
             <label>Link de Pagamento (Opcional)</label>
             <input type="url" id="eventoLinkPagamento" placeholder="https://...">
           </div>
+        </div>
+
+        <!-- PERGUNTAS PERSONALIZADAS -->
+        <div class="form-section">
+          <h3>Perguntas para Inscrição</h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">
+            O "Nome Completo" e "Idade" já são perguntados por padrão. Adicione abaixo outras perguntas personalizadas.
+          </p>
+          
+          <div id="listaPerguntas"></div>
+          
+          <button type="button" class="btn-add-pergunta" onclick="adicionarCampoPergunta()">
+            + Adicionar Pergunta
+          </button>
         </div>
 
         <div class="modal-footer">
@@ -220,6 +234,7 @@
       const horaFormatada = e.hora_evento.substring(0, 5);
       const isAtivo = e.ativo === true;
       const concluido = !!e.concluido;
+      const isGratuito = e.gratuito !== false; // Se for null, considera gratuito
       
       return `
         <div class="evento-card ${concluido ? 'concluido' : ''}">
@@ -231,6 +246,7 @@
           <div class="evento-details">
             <span>📍 ${e.local_evento}</span>
             <span>Status: <strong style="color: ${isAtivo ? '#10b981' : '#ef4444'};">${isAtivo ? 'Aberto' : 'Fechado'}</strong></span>
+            <span>💰 Valor: <strong style="color: ${isGratuito ? '#10b981' : '#4f46e5'};">${isGratuito ? 'Gratuito' : 'Pago'}</strong></span>
           </div>
           
           <div class="evento-actions">
@@ -247,6 +263,17 @@
     }).join('');
   }
 
+  function togglePagamento() {
+    const isGratuito = document.getElementById('eventoGratuito').checked;
+    const campoLink = document.getElementById('campoLinkPagamento');
+    if (isGratuito) {
+      campoLink.style.display = 'none';
+      document.getElementById('eventoLinkPagamento').value = ''; // Limpa se for gratuito
+    } else {
+      campoLink.style.display = 'block';
+    }
+  }
+
   async function toggleConcluido(id, novoEstado) {
     const { error } = await db
       .from('gerenciamento_igrejas_evento')
@@ -260,8 +287,58 @@
     await carregarEventos();
   }
 
+  // ==========================================
+  // CONTROLE DE PERGUNTAS
+  // ==========================================
+  function adicionarCampoPergunta(texto = '') {
+    const container = document.getElementById('listaPerguntas');
+    const div = document.createElement('div');
+    div.className = 'pergunta-item';
+    div.innerHTML = `
+      <input type="text" placeholder="Ex: Qual seu WhatsApp?" value="${texto}" class="input-pergunta">
+      <button type="button" class="btn-remove-pergunta" onclick="this.parentElement.remove()">&times;</button>
+    `;
+    container.appendChild(div);
+  }
+
+  function limparPerguntas() {
+    document.getElementById('listaPerguntas').innerHTML = '';
+  }
+
+  async function carregarPerguntasDoEvento(eventoId) {
+    const { data } = await db.from('gerenciamento_igrejas_evento_perguntas')
+      .select('*')
+      .eq('evento_id', eventoId)
+      .order('id');
+    
+    if (data) {
+      data.forEach(p => adicionarCampoPergunta(p.pergunta));
+    }
+  }
+
+  async function salvarPerguntas(eventoId) {
+    const inputs = document.querySelectorAll('.input-pergunta');
+    const novasPerguntas = Array.from(inputs).map(input => input.value.trim()).filter(t => t);
+
+    await db.from('gerenciamento_igrejas_evento_perguntas').delete().eq('evento_id', eventoId);
+
+    if (novasPerguntas.length > 0) {
+      const payload = novasPerguntas.map(p => ({
+        evento_id: eventoId,
+        pergunta: p,
+        tipo: 'texto'
+      }));
+      await db.from('gerenciamento_igrejas_evento_perguntas').insert(payload);
+    }
+  }
+
+  // ==========================================
+  // MODAL DO EVENTO
+  // ==========================================
   function abrirModalEvento(id = null) {
     document.getElementById('formEvento').reset();
+    limparPerguntas();
+    
     document.getElementById('eventoId').value = id || '';
     document.getElementById('modalEventoTitle').textContent = id ? 'Editar Evento' : 'Cadastrar Evento';
 
@@ -275,9 +352,19 @@
         document.getElementById('eventoLocal').value = e.local_evento || '';
         document.getElementById('eventoLinkPagamento').value = e.link_pagamento || '';
         document.getElementById('eventoAtivo').value = e.ativo ? 'true' : 'false';
+        
+        // Configura a gratuidade
+        const isGratuito = e.gratuito !== false;
+        document.getElementById('eventoGratuito').checked = isGratuito;
+        document.getElementById('campoLinkPagamento').style.display = isGratuito ? 'none' : 'block';
+        
+        // Carrega as perguntas
+        carregarPerguntasDoEvento(e.id);
       }
     } else {
       document.getElementById('eventoAtivo').value = 'true';
+      document.getElementById('eventoGratuito').checked = true;
+      document.getElementById('campoLinkPagamento').style.display = 'none';
     }
     
     openModal('modalEvento');
@@ -291,6 +378,7 @@
     btn.disabled = true;
 
     const id = document.getElementById('eventoId').value;
+    const isGratuito = document.getElementById('eventoGratuito').checked;
 
     const payload = {
       id_igreja: IGREJA_ID,
@@ -299,33 +387,43 @@
       hora_evento: document.getElementById('eventoHora').value,
       duracao_horas: parseFloat(document.getElementById('eventoDuracao').value) || 5,
       local_evento: document.getElementById('eventoLocal').value,
-      link_pagamento: document.getElementById('eventoLinkPagamento').value,
-      ativo: document.getElementById('eventoAtivo').value === 'true'
+      link_pagamento: isGratuito ? null : document.getElementById('eventoLinkPagamento').value,
+      ativo: document.getElementById('eventoAtivo').value === 'true',
+      gratuito: isGratuito
     };
 
     let error;
+    let novoEventoId = id;
+
     if (id) {
       const res = await db.from('gerenciamento_igrejas_evento').update(payload).eq('id', id);
       error = res.error;
     } else {
-      const res = await db.from('gerenciamento_igrejas_evento').insert([payload]);
+      const res = await db.from('gerenciamento_igrejas_evento').insert([payload]).select().single();
       error = res.error;
+      if (res.data) novoEventoId = res.data.id;
+    }
+
+    if (error) {
+      alert('Erro ao salvar evento: ' + error.message);
+      btn.textContent = 'Salvar Evento';
+      btn.disabled = false;
+      return;
+    }
+
+    if (novoEventoId) {
+      await salvarPerguntas(novoEventoId);
     }
 
     btn.textContent = 'Salvar Evento';
     btn.disabled = false;
-
-    if (error) {
-      alert('Erro ao salvar: ' + error.message);
-      return;
-    }
 
     closeModal('modalEvento');
     await carregarEventos();
   });
 
   async function excluirEvento(id) {
-    if (!confirm('Atenção: Excluir este evento apagará TODAS as inscrições vinculadas a ele. Deseja continuar?')) return;
+    if (!confirm('Atenção: Excluir este evento apagará TODAS as inscrições e perguntas vinculadas. Deseja continuar?')) return;
     
     const { error } = await db.from('gerenciamento_igrejas_evento').delete().eq('id', id);
     if (error) {

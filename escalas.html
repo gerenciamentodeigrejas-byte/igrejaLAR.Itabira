@@ -17,7 +17,6 @@
   }
 
   .escalas-page { padding: 20px; max-width: 1100px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  
   .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
   .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
   
@@ -34,20 +33,11 @@
   .escala-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 15px; transition: 0.2s; position: relative; border-left: 4px solid var(--primary); }
   .escala-card:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
 
-  /* Card concluído */
   .escala-card.concluida { border-left-color: var(--success); opacity: 0.85; background: #f8fdfb; }
   .escala-card.concluida::after {
-    content: "✅ Concluída";
-    position: absolute;
-    top: 12px;
-    right: 12px;
-    background: var(--success);
-    color: #fff;
-    font-size: 0.65rem;
-    font-weight: 800;
-    padding: 3px 8px;
-    border-radius: 10px;
-    letter-spacing: 0.5px;
+    content: "✅ Concluída"; position: absolute; top: 12px; right: 12px;
+    background: var(--success); color: #fff; font-size: 0.65rem; font-weight: 800;
+    padding: 3px 8px; border-radius: 10px; letter-spacing: 0.5px;
   }
   .escala-card.concluida h3 { text-decoration: line-through; color: var(--text-muted); }
   
@@ -70,6 +60,8 @@
   .btn-icon.success:hover { background: #d1fae5; }
   .btn-icon.warning { color: #f59e0b; border-color: #fef3c7; }
   .btn-icon.warning:hover { background: #fef3c7; }
+  .btn-icon.whatsapp { color: #25D366; border-color: #dcfce7; background: #f0fdf4; }
+  .btn-icon.whatsapp:hover { background: #dcfce7; }
 
   .modal-content.large { max-width: 800px; }
   .form-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
@@ -393,6 +385,7 @@
   }
 
   async function carregarConfiguracoes() {
+    // Tipos de Culto
     const { data: tipos } = await db.from('gerenciamento_igrejas_tipos_culto').select('*').eq('igreja_id', IGREJA_ID).order('nome');
     if (tipos) {
       listaTiposCulto = tipos;
@@ -403,6 +396,7 @@
       renderizarListaConfig('tipos');
     }
 
+    // Funções
     const { data: funcoes } = await db.from('gerenciamento_igrejas_funcoes').select('*').eq('igreja_id', IGREJA_ID).order('nome');
     if (funcoes) {
       listaFuncoes = funcoes;
@@ -447,19 +441,22 @@
       `).join('') || '<p style="text-align:center; color:#64748b;">Nenhum tipo cadastrado.</p>';
     } else {
       const container = document.getElementById('listaFuncoes');
+      // Agrupa por categoria/área (Campo do banco é 'area' ou 'categoria')
       const grupos = {
         louvor:   { titulo: '🎵 Louvor',   itens: [] },
         danca:    { titulo: '💃 Dança',    itens: [] },
         obreiros: { titulo: '🙏 Obreiros', itens: [] }
       };
+      
       listaFuncoes.forEach(f => {
-        const cat = f.categoria || 'louvor';
-        (grupos[cat] || grupos.louvor).itens.push(f);
+        // Pega a categoria/area do banco, ou assume 'louvor' se estiver vazio
+        const cat = f.categoria || f.area || 'louvor';
+        if (grupos[cat]) grupos[cat].itens.push(f);
       });
 
       container.innerHTML = Object.values(grupos).map(g => `
         <div style="margin-bottom: 15px;">
-          <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--primary); border-bottom:1px solid var(--border); padding-bottom:5px;">
+          <h4 style="font-size:0.85rem; text-transform:uppercase; color:var(--primary); border-bottom:1px solid var(--border); padding-bottom:5px; margin-bottom:10px;">
             ${g.titulo}
           </h4>
           ${g.itens.length
@@ -468,9 +465,9 @@
                   <span>${f.nome}</span>
                   <button type="button" class="btn-icon danger" style="flex:none; padding:5px 10px;" onclick="excluirConfig('funcoes', ${f.id})">🗑️</button>
                 </div>`).join('')
-            : '<p style="font-size:0.8rem; color:#94a3b8;">Nenhuma função.</p>'}
+            : '<p style="font-size:0.8rem; color:#94a3b8;">Nenhuma função cadastrada.</p>'}
         </div>
-      `).join('') || '<p style="text-align:center; color:#64748b;">Nenhuma função cadastrada.</p>';
+      `).join('');
     }
   }
 
@@ -483,12 +480,24 @@
     await carregarConfiguracoes();
   });
 
-  document.getElementById('formFuncao').addEventListener('submit', async (e) => {
+    document.getElementById('formFuncao').addEventListener('submit', async (e) => {
     e.preventDefault();
     const nome = document.getElementById('novaFuncao').value.trim();
     const categoria = document.getElementById('novaFuncaoCategoria').value;
     if (!nome) return;
-    await db.from('gerenciamento_igrejas_funcoes').insert([{ igreja_id: IGREJA_ID, nome, categoria }]);
+    
+    // Envia apenas a coluna 'categoria' que acabamos de criar
+    const { error } = await db.from('gerenciamento_igrejas_funcoes').insert([{ 
+      igreja_id: IGREJA_ID, 
+      nome: nome, 
+      categoria: categoria 
+    }]);
+    
+    if(error) {
+        alert("Erro ao adicionar: " + error.message);
+        return;
+    }
+    
     document.getElementById('novaFuncao').value = '';
     await carregarConfiguracoes();
   });
@@ -526,12 +535,17 @@
     document.getElementById('addMembroId').value = '';
 
     const selectFuncao = document.getElementById('addMembroFuncaoSelect');
-    const funcoesDaSecao = listaFuncoes.filter(f => (f.categoria || 'louvor') === secao);
+    
+    // Filtra as funções pela categoria da seção
+    const funcoesDaSecao = listaFuncoes.filter(f => {
+      const cat = f.categoria || f.area || 'louvor';
+      return cat === secao;
+    });
 
     selectFuncao.innerHTML = funcoesDaSecao.length
       ? '<option value="">Selecione a função...</option>' +
         funcoesDaSecao.map(f => `<option value="${f.nome}">${f.nome}</option>`).join('')
-      : '<option value="">Nenhuma função cadastrada para esta seção</option>';
+      : '<option value="">Nenhuma função cadastrada para esta área</option>';
 
     let titulo = 'Adicionar Membro';
     if (secao === 'danca') titulo = 'Adicionar à Dança';
@@ -635,11 +649,9 @@
       const concluida = !!e.concluido;
       
       let equipeHtml = '';
-      
       if (e.nomeabertura) equipeHtml += `<div class="membro-escala"><strong>Abertura:</strong> <span>${e.nomeabertura}</span></div>`;
       if (e.nomeofertorio) equipeHtml += `<div class="membro-escala"><strong>Ofertório:</strong> <span>${e.nomeofertorio}</span></div>`;
       if (e.nomeministrante) equipeHtml += `<div class="membro-escala"><strong>Palavra:</strong> <span>${e.nomeministrante} (${e.tipoministrante || 'Ministro'})</span></div>`;
-      
       if (e.louvor) equipeHtml += `<div class="membro-escala"><strong>Louvor:</strong> <span>${e.louvor}</span></div>`;
       if (e.danca) equipeHtml += `<div class="membro-escala"><strong>Dança:</strong> <span>${e.danca}</span></div>`;
       if (e.obreiros) equipeHtml += `<div class="membro-escala"><strong>Obreiros:</strong> <span>${e.obreiros}</span></div>`;
@@ -660,11 +672,43 @@
             ${concluida
               ? `<button class="btn-icon warning" onclick="toggleConcluido(${e.id}, false)">↩️ Reabrir</button>`
               : `<button class="btn-icon success" onclick="toggleConcluido(${e.id}, true)">✅ Concluir</button>`}
+            <button class="btn-icon whatsapp" onclick="compartilharWhatsApp(${e.id})">📱 WhatsApp</button>
             <button class="btn-icon danger" onclick="excluirEscala(${e.id})">🗑️ Excluir</button>
           </div>
         </div>
       `;
     }).join('');
+  }
+
+  // ==========================================
+  // COMPARTILHAR NO WHATSAPP
+  // ==========================================
+  function compartilharWhatsApp(id) {
+    const e = escalas.find(x => String(x.id) === String(id));
+    if (!e) return;
+
+    let dataFormatada = e.data || '';
+    if (dataFormatada.includes('-')) {
+        const [ano, mes, dia] = dataFormatada.split('-');
+        dataFormatada = `${dia}/${mes}/${ano}`;
+    }
+
+    let texto = `*⛪ Escala de Culto - Igreja Lar*\n\n`;
+    texto += `*Data:* ${dataFormatada} às ${e.horario || '19:30'}\n`;
+    texto += `*Tipo:* ${e.tipoculto || 'Culto'}\n\n`;
+    texto += `*EQUIPE:*\n`;
+    
+    if (e.nomeabertura) texto += `🙋 *Abertura:* ${e.nomeabertura}\n`;
+    if (e.nomeofertorio) texto += `💰 *Ofertório:* ${e.nomeofertorio}\n`;
+    if (e.nomeministrante) texto += `📖 *Palavra:* ${e.nomeministrante} (${e.tipoministrante || 'Ministro'})\n`;
+    if (e.louvor) texto += `🎵 *Louvor:* ${e.louvor}\n`;
+    if (e.danca) texto += `💃 *Dança:* ${e.danca}\n`;
+    if (e.obreiros) texto += `🙏 *Obreiros:* ${e.obreiros}\n`;
+
+    texto += `\n_Que Deus abençoe a todos!_`;
+
+    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`;
+    window.open(url, '_blank');
   }
 
   async function toggleConcluido(id, novoEstado) {

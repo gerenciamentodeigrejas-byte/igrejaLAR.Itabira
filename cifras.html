@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cifras e Repertório - Gestão Igreja</title>
+<link rel="stylesheet" href="style.css">
+<style>
+  :root {
+    --primary: #4f46e5; --primary-hover: #4338ca;
+    --text-main: #1e293b; --text-muted: #64748b; --border: #e2e8f0;
+    --red: #ef4444;
+  }
+  
+  .cifras-page { padding: 20px; max-width: 1000px; margin: 0 auto; font-family: -apple-system, sans-serif; }
+  
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+  .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
+  
+  .btn-primary { background: var(--primary); color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  
+  .search-bar { background: #fff; padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+  .search-bar input { flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; outline: none; }
+  
+  .cifras-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; }
+  .cifra-card { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 10px; cursor: pointer; transition: 0.2s; }
+  .cifra-card:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); border-color: var(--primary); }
+  .cifra-card h3 { margin: 0; font-size: 1.2rem; color: var(--text-main); }
+  .cifra-card .meta { font-size: 0.85rem; color: var(--text-muted); display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  
+  .badge { padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: bold; }
+  .badge-tom { background: #e0e7ff; color: #3730a3; }
+  .badge-bpm { background: #f1f5f9; color: #475569; }
+  
+  .card-actions { display: flex; gap: 10px; margin-top: auto; border-top: 1px dashed var(--border); padding-top: 15px; }
+  .btn-action { background: none; border: none; font-weight: 600; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+  .btn-edit { color: var(--primary); }
+  .btn-del { color: var(--red); }
+
+  /* Visualizador de Cifra (Modal full screen) */
+  .modal-overlay { background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
+  .cifra-viewer { background: #fff; width: 100%; max-width: 900px; height: 100vh; overflow-y: auto; padding: 30px; font-family: 'Courier New', Courier, monospace; position: relative; }
+  
+  .viewer-header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 10; }
+  .viewer-header h2 { margin: 0; font-family: -apple-system, sans-serif; color: var(--text-main); font-size: 1.5rem; }
+  .viewer-meta { font-family: -apple-system, sans-serif; color: var(--text-muted); font-size: 0.9rem; margin-top: 5px; }
+  
+  .btn-close-viewer { background: #fee2e2; color: #ef4444; border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+  
+  .cifra-conteudo { white-space: pre-wrap; line-height: 1.5; font-size: 1rem; color: #333; padding-bottom: 50px; }
+  /* Formatação dos acordes entre colchetes */
+  .cifra-conteudo .acorde { color: #f97316; font-weight: bold; font-size: 1.1rem; }
+
+  /* Modal de Edição */
+  .modal-content.large { max-width: 800px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+  .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+  .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
+  .field input, .field textarea, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box; }
+  .field textarea { font-family: 'Courier New', monospace; resize: vertical; min-height: 400px; font-size: 1rem; line-height: 1.5; padding: 15px; }
+  
+  @media (max-width: 768px) {
+    .cifras-page { padding: 15px; padding-top: 80px; }
+    .page-header { display: none; }
+    .form-row, .form-row.triple { grid-template-columns: 1fr; }
+    .cifra-viewer { padding: 20px; }
+  }
+</style>
+</head>
+<body data-page="cifras">
+
+<div class="app">
+  <div id="menu"></div>
+  
+  <div class="header-mobile-caixa" style="display: none; position: fixed; top: 0; width: 100%; background: #1e293b; padding: 15px; z-index: 100;">
+    <button style="background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer;" onclick="window.location.href='home.html'">←</button>
+    <span style="color: white; font-weight: 600; margin-left: 10px;">Cifras</span>
+  </div>
+
+  <main class="main">
+    <div class="cifras-page">
+      
+      <div class="page-header">
+        <div>
+          <h1>🎸 Cifras e Repertório</h1>
+          <div class="user-info" id="userName" style="display: none;">Carregando...</div>
+        </div>
+        <button class="btn-primary" onclick="abrirModalCifra()">+ Nova Música</button>
+      </div>
+
+      <div class="search-bar">
+        <span style="font-size: 1.2rem; color: #94a3b8;">🔍</span>
+        <input type="text" id="inputBusca" placeholder="Buscar por música, levita..." oninput="filtrarCifras()">
+      </div>
+
+      <div class="cifras-grid" id="listaCifras">
+        <p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Carregando repertório...</p>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA CIFRA -->
+<div class="modal-overlay" id="modalVisualizar">
+  <div class="cifra-viewer">
+    <div class="viewer-header">
+      <div>
+        <h2 id="viewTitulo">Nome da Música</h2>
+        <div class="viewer-meta">
+          Levita: <span id="viewLevita"></span> • Tom: <strong id="viewTom"></strong> • BPM: <span id="viewBpm"></span>
+        </div>
+      </div>
+      <button class="btn-close-viewer" onclick="closeModal('modalVisualizar')">Fechar</button>
+    </div>
+    
+    <div class="cifra-conteudo" id="viewConteudo"></div>
+  </div>
+</div>
+
+<!-- MODAL DE CADASTRO / EDIÇÃO -->
+<div class="modal-overlay" id="modalCifra">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2 id="modalCifraTitle">Cadastrar Música</h2>
+      <button class="btn-close" onclick="closeModal('modalCifra')">&times;</button>
+    </div>
+    <div class="modal-body" style="max-height: 85vh; overflow-y: auto;">
+      <form id="formCifra">
+        <input type="hidden" id="cifraId">
+        
+        <div class="form-row">
+          <div class="field">
+            <label>Nome da Música *</label>
+            <input type="text" id="cifraNome" required placeholder="Ex: Deixa Eu Te Amar">
+          </div>
+          <div class="field">
+            <label>Levita (Ministro)</label>
+            <input type="text" id="cifraLevita" placeholder="Quem canta?">
+          </div>
+        </div>
+
+        <div class="form-row triple">
+          <div class="field">
+            <label>Tom</label>
+            <input type="text" id="cifraTom" placeholder="Ex: Cm">
+          </div>
+          <div class="field">
+            <label>Escala</label>
+            <input type="text" id="cifraEscala" placeholder="Ex: Menor">
+          </div>
+          <div class="field">
+            <label>BPM</label>
+            <input type="text" id="cifraBpm" placeholder="Ex: 72">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Sequência / Observações (Opcional)</label>
+          <input type="text" id="cifraObservacao" placeholder="Ex: Intro, Refrão, Ponte...">
+        </div>
+
+        <div class="field">
+          <label>Cifra / Letra (Cole aqui a cifra original, com os acordes entre colchetes)</label>
+          <textarea id="cifraTexto" required placeholder="[Intro] [Cm] [Bm]&#10;&#10;[Cm]Qual a resposta pra [Bm]tanta dor"></textarea>
+        </div>
+
+        <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
+          <button type="button" class="btn-cancel" onclick="closeModal('modalCifra')">Cancelar</button>
+          <button type="submit" class="btn-save" id="btnSalvarCifra">Salvar Música</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<script>
+  const IGREJA_ID = window.igrejaAtualId || 2;
+  let musicas = [];
+
+  // Nome exato da tabela conforme você criou
+  const TABELA = 'gerenciamento_igrejas_notasMusicais';
+
+  async function initCifras() {
+    if (!window.currentUser) return;
+    await carregarCifras();
+  }
+
+  async function carregarCifras() {
+    const container = document.getElementById('listaCifras');
+    
+    const { data, error } = await db.from(TABELA)
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .order('nomeMusica', { ascending: true });
+
+    if (error) {
+      console.error("Erro ao buscar músicas:", error);
+      container.innerHTML = `<p style="text-align: center; color: red; grid-column: 1 / -1; padding: 30px;">Erro ao carregar o repertório.</p>`;
+      return;
+    }
+
+    musicas = data || [];
+    renderizarLista(musicas);
+  }
+
+  function renderizarLista(lista) {
+    const container = document.getElementById('listaCifras');
+    
+    if (lista.length === 0) {
+      container.innerHTML = '<p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Nenhuma música cadastrada.</p>';
+      return;
+    }
+
+    container.innerHTML = lista.map(m => `
+      <div class="cifra-card" onclick="abrirVisualizar(${m.id})">
+        <h3>${m.nomeMusica || 'Sem título'}</h3>
+        <div class="meta">
+          <span>🙋 ${m.levita || 'Sem levita'}</span>
+          ${m.tom ? `<span class="badge badge-tom">Tom: ${m.tom}</span>` : ''}
+          ${m.BPM ? `<span class="badge badge-bpm">BPM: ${m.BPM}</span>` : ''}
+        </div>
+        <div class="card-actions">
+          <button class="btn-action btn-edit" onclick="event.stopPropagation(); abrirModalCifra(${m.id})">✏️ Editar</button>
+          <button class="btn-action btn-del" onclick="event.stopPropagation(); excluirCifra(${m.id})">🗑️ Excluir</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function filtrarCifras() {
+    const termo = document.getElementById('inputBusca').value.toLowerCase();
+    const filtradas = musicas.filter(m => 
+      (m.nomeMusica && m.nomeMusica.toLowerCase().includes(termo)) || 
+      (m.levita && m.levita.toLowerCase().includes(termo)) ||
+      (m.tom && m.tom.toLowerCase().includes(termo))
+    );
+    renderizarLista(filtradas);
+  }
+
+  // ==========================================
+  // VISUALIZAR A CIFRA (FORMATAÇÃO DE ACORDES)
+  // ==========================================
+  function abrirVisualizar(id) {
+    const m = musicas.find(x => x.id === id);
+    if (!m) return;
+
+    document.getElementById('viewTitulo').textContent = m.nomeMusica || 'Sem título';
+    document.getElementById('viewLevita').textContent = m.levita || '-';
+    document.getElementById('viewTom').textContent = m.tom || '-';
+    document.getElementById('viewBpm').textContent = m.BPM || '-';
+    
+    // Formata os acordes entre colchetes [Cm] para ficarem laranja
+    let textoFormatado = m.sequencia || '';
+    
+    // Regex para encontrar acordes entre colchetes
+    const regexAcordes = /\[([A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?(?:\d+)?(?:\/[A-G][#b]?)?)\]/g;
+    textoFormatado = textoFormatado.replace(regexAcordes, '<span class="acorde">$1</span>');
+
+    document.getElementById('viewConteudo').innerHTML = textoFormatado || 'Nenhuma cifra cadastrada.';
+    openModal('modalVisualizar');
+  }
+
+  // ==========================================
+  // CADASTRAR / EDITAR
+  // ==========================================
+  function abrirModalCifra(id = null) {
+    document.getElementById('formCifra').reset();
+    document.getElementById('cifraId').value = id || '';
+    document.getElementById('modalCifraTitle').textContent = id ? 'Editar Música' : 'Cadastrar Música';
+
+    if (id) {
+      const m = musicas.find(x => x.id === id);
+      if (m) {
+        document.getElementById('cifraNome').value = m.nomeMusica || '';
+        document.getElementById('cifraLevita').value = m.levita || '';
+        document.getElementById('cifraTom').value = m.tom || '';
+        document.getElementById('cifraEscala').value = m.escala || '';
+        document.getElementById('cifraBpm').value = m.BPM || '';
+        document.getElementById('cifraObservacao').value = m.observacao || '';
+        document.getElementById('cifraTexto').value = m.sequencia || '';
+      }
+    }
+
+    openModal('modalCifra');
+  }
+
+  document.getElementById('formCifra').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btnSalvarCifra');
+    btn.textContent = 'Salvando...';
+    btn.disabled = true;
+
+    const id = document.getElementById('cifraId').value;
+    
+    // Payload adaptado aos nomes exatos da sua tabela
+    const payload = {
+      igreja_id: IGREJA_ID,
+      nomeMusica: document.getElementById('cifraNome').value,
+      levita: document.getElementById('cifraLevita').value,
+      tom: document.getElementById('cifraTom').value,
+      escala: document.getElementById('cifraEscala').value,
+      BPM: document.getElementById('cifraBpm').value,
+      observacao: document.getElementById('cifraObservacao').value,
+      sequencia: document.getElementById('cifraTexto').value
+    };
+
+    let error;
+    if (id) {
+      const res = await db.from(TABELA).update(payload).eq('id', id);
+      error = res.error;
+    } else {
+      const res = await db.from(TABELA).insert([payload]);
+      error = res.error;
+    }
+
+    btn.textContent = 'Salvar Música';
+    btn.disabled = false;
+
+    if (error) {
+      alert('Erro ao salvar: ' + error.message);
+      return;
+    }
+
+    closeModal('modalCifra');
+    await carregarCifras();
+  });
+
+  async function excluirCifra(id) {
+    if (!confirm('Tem certeza que deseja excluir esta música?')) return;
+    const { error } = await db.from(TABELA).delete().eq('id', id);
+    if (error) {
+      alert('Erro ao excluir: ' + error.message);
+      return;
+    }
+    await carregarCifras();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.add('active'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let t = 0;
+    const v = setInterval(() => {
+      t++;
+      if (window.currentUser) {
+        clearInterval(v);
+        initCifras();
+      }
+      if (t > 25) clearInterval(v);
+    }, 200);
+  });
+</script>
+</body>
+</html>
