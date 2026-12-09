@@ -433,13 +433,26 @@
     await carregarEventos();
   }
 
-  function copiarLinkInscricao(id) {
-    const url = window.location.origin + window.location.pathname.replace('eventos.html', '') + 'inscricao_evento.html?evento_id=' + id;
-    navigator.clipboard.writeText(url).then(() => {
-      alert('Link de inscrição copiado!\n\n' + url);
-    }).catch(() => {
-      alert('Não foi possível copiar o link. Use este endereço:\n\n' + url);
-    });
+    function copiarLinkInscricao(id) {
+    // Define a URL base do seu site hospedado (Github Pages)
+    // Se você tiver um domínio próprio no futuro, basta trocar essa linha.
+    const urlBase = "https://gerenciamentodeigrejas-byte.github.io/igrejaLAR.Itabira/";
+    
+    // Monta a URL completa
+    const url = `${urlBase}inscricao_evento.html?evento_id=${id}`;
+
+    // Tenta copiar usando a API moderna
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(url).then(() => {
+        alert('Link de inscrição copiado com sucesso!\n\n' + url);
+      }).catch(() => {
+        // Fallback caso a API falhe
+        prompt('Copie o link abaixo:', url);
+      });
+    } else {
+      // Fallback para celulares antigos ou navegadores sem suporte
+      prompt('Copie o link abaixo:', url);
+    }
   }
 
   function openModal(id) { document.getElementById(id).classList.add('active'); }

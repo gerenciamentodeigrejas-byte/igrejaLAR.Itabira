@@ -1,15 +1,15 @@
 {
   "_editMe": "Edite os campos abaixo e rode: html2apk doctor && html2apk build",
   "appName": "Gestao Igreja",
-  "url": "",
+  "url": "https://gerenciamentodeigrejas-byte.github.io/igrejaLAR.Itabira",
   "packageId": "com.seuapp.gestaoigreja",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "mode": "standalone",
   "orientation": "default",
   "minSdkVersion": 24,
   "themeColor": "#1e293b",
   "themeMode": "fixed",
-  "oneSignalAppId": "",
+  "oneSignalAppId": "f488df58-f4e4-4b47-87ff-cbcad894a450",
   "deepLinks": {
     "schemes": [],
     "appLinks": []

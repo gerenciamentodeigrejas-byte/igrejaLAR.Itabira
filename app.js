@@ -189,7 +189,13 @@ async function requireAuth() {
   const userNameElement = document.getElementById("userName");
   if (userNameElement) userNameElement.textContent = currentUser.email;
 
+  // ADICIONE ESTA LINHA AQUI
+  if (document.body.dataset.page !== 'login') {
+    iniciarSistemaDeNotificacoes();
+  }
+
   return true;
+
 }
 
 async function logout() {
@@ -209,6 +215,76 @@ function injetarBotaoMobile() {
       document.body.appendChild(btnHome);
     }
   }
+}
+
+// ==========================================
+// SISTEMA DE NOTIFICAÇÃO DE ANIVERSARIANTES
+// ==========================================
+
+// Pede permissão ao usuário para enviar notificações
+async function pedirPermissaoNotificacao() {
+  if (!("Notification" in window)) return; // Navegador não suporta
+  
+  if (Notification.permission === "default") {
+    await Notification.requestPermission();
+  }
+}
+
+// Verifica quem faz aniversário hoje e dispara a notificação
+async function verificarAniversariantesHoje() {
+  if (!window.igrejaAtualId || Notification.permission !== "granted") return;
+
+  const hoje = new Date();
+  const diaHoje = String(hoje.getDate()).padStart(2, '0');
+  const mesHoje = String(hoje.getMonth() + 1).padStart(2, '0');
+  
+  // Busca membros ativos
+  const { data: membros } = await db
+    .from('gerenciamento_igrejas_membros')
+    .select('nome, sobrenome, data_nascimento')
+    .eq('igreja_id', window.igrejaAtualId)
+    .eq('ativo', 'Sim');
+
+  if (!membros || membros.length === 0) return;
+
+  // Filtra quem faz aniversário hoje (aceita YYYY-MM-DD e DD/MM/YYYY)
+  const aniversariantes = membros.filter(m => {
+    if (!m.data_nascimento) return false;
+    const data = m.data_nascimento;
+    
+    // Se estiver no formato YYYY-MM-DD
+    if (data.includes('-')) {
+      const [ano, mes, dia] = data.split('-');
+      return mes === mesHoje && dia === diaHoje;
+    }
+    // Se estiver no formato DD/MM/YYYY
+    if (data.includes('/')) {
+      const [dia, mes, ano] = data.split('/');
+      return mes.padStart(2, '0') === mesHoje && dia.padStart(2, '0') === diaHoje;
+    }
+    return false;
+  });
+
+  if (aniversariantes.length > 0) {
+    const nomes = aniversariantes.map(m => `${m.nome} ${m.sobrenome || ''}`.trim()).join(', ');
+    const titulo = aniversariantes.length === 1 ? "🎉 Feliz Aniversário!" : "🎉 Aniversariantes de Hoje!";
+    
+    // Dispara a notificação nativa do celular/computador
+    new Notification(titulo, {
+      body: aniversariantes.length === 1 
+        ? `Hoje é o aniversário de ${nomes}. Não esqueça de parabenizar!`
+        : `Hoje temos ${aniversariantes.length} aniversariantes: ${nomes}`,
+      icon: "logo.png", // Certifique-se que a logo.png existe na raiz
+      tag: "aniversario-hoje" // Evita que a notificação se repita mil vezes
+    });
+  }
+}
+
+// Chama a verificação de aniversariantes
+async function iniciarSistemaDeNotificacoes() {
+  await pedirPermissaoNotificacao();
+  // Verifica logo ao abrir
+  await verificarAniversariantesHoje();
 }
 
 document.addEventListener("DOMContentLoaded", async function () {
