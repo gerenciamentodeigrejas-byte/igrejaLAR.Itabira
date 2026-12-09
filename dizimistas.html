@@ -132,20 +132,44 @@
     
     containerResumo.innerHTML = `<div class="empty-state"><div class="icone">⏳</div><p>Calculando resumo de ${ano}...</p></div>`;
 
-    // Busca todos os dizimistas do ano selecionado
-    const { data, error } = await db
-      .from('gerenciamento_igrejas_dizimo')
-      .select('*')
-      .eq('igreja_id', IGREJA_ID)
-      .eq('ano', ano);
+    // ==========================================
+    // PAGINAÇÃO PARA PUXAR TODOS OS REGISTROS
+    // ==========================================
+    let todas = [];
+    let pagina = 0;
+    const limite = 1000;
+    let continuar = true;
 
-    if (error) {
-      console.error('Erro no Supabase:', error);
-      containerResumo.innerHTML = `<div class="empty-state"><div class="icone">⚠️</div><p>Erro ao carregar.</p></div>`;
-      return;
+    while (continuar) {
+      const inicio = pagina * limite;
+      const fim = inicio + limite - 1;
+
+      const { data, error } = await db
+        .from('gerenciamento_igrejas_dizimo')
+        .select('*')
+        .eq('igreja_id', IGREJA_ID)
+        .eq('ano', ano)
+        .range(inicio, fim);
+
+      if (error) {
+        console.error('Erro no Supabase:', error);
+        containerResumo.innerHTML = `<div class="empty-state"><div class="icone">⚠️</div><p>Erro ao carregar.</p></div>`;
+        return;
+      }
+
+      if (data && data.length > 0) {
+        todas = todas.concat(data);
+        pagina++;
+        
+        if (data.length < limite) {
+          continuar = false;
+        }
+      } else {
+        continuar = false;
+      }
     }
 
-    todosDizimistas = data || [];
+    todosDizimistas = todas;
     
     // Processa os dados para o resumo
     processarResumoAnual();

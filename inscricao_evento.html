@@ -37,6 +37,10 @@
         .info-item strong { display: block; font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 2px; }
         .info-item span { font-weight: 600; color: #1e293b; line-height: 1.3; }
 
+        /* Descrição do Evento */
+        .evento-descricao { padding: 20px 25px; background: #fffbeb; border-bottom: 1px solid #fcd34d; font-size: 14px; color: #92400e; line-height: 1.5; }
+        .evento-descricao strong { display: block; margin-bottom: 5px; font-size: 13px; text-transform: uppercase; color: #b45309; }
+
         .form-container { padding: 25px; }
         .form-group { margin-bottom: 20px; }
         .form-group label { display: block; font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
@@ -100,6 +104,12 @@
                         <span id="evHora">--:--</span>
                     </div>
                 </div>
+            </div>
+
+            <!-- Bloco de Descrição do Evento -->
+            <div id="eventoDescricaoBloco" class="evento-descricao" style="display: none;">
+                <strong>Sobre o evento:</strong>
+                <span id="evDescricao"></span>
             </div>
 
             <div class="form-container" id="formScreen">
@@ -188,6 +198,12 @@
                 document.getElementById('evData').textContent = dataFormatada;
                 document.getElementById('evHora').textContent = data.hora_evento.substring(0, 5);
 
+                // Mostra a descrição, se existir
+                if (data.descricao) {
+                    document.getElementById('evDescricao').textContent = data.descricao;
+                    document.getElementById('eventoDescricaoBloco').style.display = 'block';
+                }
+
                 // 2. Verifica se o evento está ativo e não concluído
                 if (data.ativo === false || data.concluido === true) {
                     document.getElementById('formScreen').style.display = 'none';
@@ -196,18 +212,24 @@
                     // 3. Configura o botão de pagamento ou gratuidade
                     const btnPag = document.getElementById('btnPagamento');
                     const msgSucesso = document.getElementById('msgSucesso');
-                    const isGratuito = data.gratuito !== false; // Se for null, assume gratuito
+                    const isGratuito = data.gratuito !== false;
 
                     if (isGratuito) {
-                        // Se for gratuito, esconde o botão e muda a mensagem
                         btnPag.style.display = 'none';
                         msgSucesso.textContent = 'Sua vaga está confirmada. Esperamos você lá!';
                     } else {
-                        // Se for pago, mostra o botão com o link
                         btnPag.style.display = 'inline-block';
                         msgSucesso.textContent = 'Sua vaga está reservada. Para confirmar a presença, efetue o pagamento abaixo:';
+                        
+                        // Se tiver valor, mostra o valor no botão. Se tiver link, coloca no href.
+                        let textoBotao = "Pagar Inscrição Agora";
+                        if (data.valor && Number(data.valor) > 0) {
+                            textoBotao = `Pagar Inscrição - ${Number(data.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+                        }
+
                         if (data.link_pagamento) {
                             btnPag.href = data.link_pagamento;
+                            btnPag.textContent = textoBotao;
                         } else {
                             btnPag.href = "#";
                             btnPag.textContent = "Pagamento no Local";
@@ -260,7 +282,6 @@
 
             if (!eventoAtual) return;
 
-            // Trava de segurança: Se o evento já foi concluído ou está inativo
             if (eventoAtual.concluido === true || eventoAtual.ativo === false) {
                 alert("Este evento já foi encerrado. Não é possível fazer novas inscrições.");
                 return;
@@ -287,7 +308,7 @@
                             evento_id: eventoAtual.id, 
                             nome_completo: nome, 
                             idade: idade,
-                            status_pagamento: eventoAtual.gratuito !== false ? 'Pago' : 'Pendente' // Se for grátis, já entra como pago
+                            status_pagamento: eventoAtual.gratuito !== false ? 'Pago' : 'Pendente'
                         }
                     ])
                     .select()

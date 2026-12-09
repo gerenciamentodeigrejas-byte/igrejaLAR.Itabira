@@ -8,28 +8,16 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <style>
   :root {
-    --primary: #4f46e5;
-    --primary-hover: #4338ca;
-    --green: #10b981;
-    --red: #ef4444;
-    --bg-color: #f8fafc;
-    --text-main: #1e293b;
-    --text-muted: #64748b;
-    --border: #e2e8f0;
+    --primary: #4f46e5; --primary-hover: #4338ca;
+    --green: #10b981; --red: #ef4444;
+    --bg-color: #f8fafc; --text-main: #1e293b; --text-muted: #64748b; --border: #e2e8f0;
   }
-
   .caixa-page { padding: 20px; max-width: 1000px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  
-  /* Header */
   .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
   .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
-  
-  /* Cartão de Saldo */
   .saldo-card { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border-radius: 16px; padding: 30px; color: white; display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
   .saldo-card-info h3 { font-size: 0.9rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 1px; margin: 0 0 10px 0; }
   .saldo-card-info h2 { font-size: 2.5rem; font-weight: 800; margin: 0; }
-  
-  /* Botões de Ação Rápida */
   .action-buttons { display: flex; gap: 15px; margin-bottom: 30px; flex-wrap: wrap; }
   .btn-action { flex: 1; min-width: 150px; padding: 15px; border-radius: 12px; border: none; font-size: 1rem; font-weight: 600; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; transition: 0.2s; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
   .btn-action:hover { transform: translateY(-2px); }
@@ -37,99 +25,50 @@
   .btn-saida { background: var(--red); }
   .btn-relatorio { background: #fff; color: var(--text-main); border: 1px solid var(--border); }
   .btn-import { background: #f59e0b; color: #fff; }
-  
-  /* Área do Histórico */
   .historico-section { background: #fff; border-radius: 16px; padding: 25px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.02); }
   .historico-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
   .historico-header h3 { margin: 0; font-size: 1.2rem; color: var(--text-main); }
-  
-  /* Filtros */
   .filtros { display: flex; gap: 10px; background: #f1f5f9; padding: 5px; border-radius: 20px; }
   .filtro-btn { padding: 8px 16px; border: none; background: none; border-radius: 16px; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
   .filtro-btn.active { background: #fff; color: var(--text-main); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
-  
-  /* Lista de Transações */
   .lista-transacoes { display: flex; flex-direction: column; }
   .transacao-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 10px; border-bottom: 1px solid var(--border); cursor: pointer; transition: 0.2s; border-radius: 8px; }
   .transacao-item:hover { background: #f8fafc; }
   .transacao-item:last-child { border-bottom: none; }
-  
   .transacao-left { display: flex; align-items: center; gap: 15px; }
   .icon-box { width: 45px; height: 45px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.2rem; }
   .icon-entrada { background: #dcfce7; color: var(--green); }
   .icon-saida { background: #fee2e2; color: var(--red); }
-  
   .transacao-info { display: flex; flex-direction: column; gap: 4px; }
   .transacao-titulo { font-size: 1rem; font-weight: 600; color: var(--text-main); }
   .transacao-desc { font-size: 0.85rem; color: var(--text-muted); }
-  
   .transacao-valor { font-size: 1.1rem; font-weight: 700; }
   .valor-entrada { color: var(--green); }
   .valor-saida { color: var(--red); }
-
-  /* Formulários e Botões do Modal */
   .field { margin-bottom: 15px; }
   .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
   .field input, .field select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; background: #fff; color: #1e293b; transition: 0.2s; }
   .field input:focus, .field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
-  
   .btn-submit { width: 100%; padding: 14px; background: var(--primary); color: white; border: none; border-radius: 8px; font-weight: 700; font-size: 1rem; cursor: pointer; margin-top: 10px; transition: 0.2s; box-shadow: 0 4px 6px rgba(79, 70, 229, 0.2); }
   .btn-submit:hover { background: var(--primary-hover); transform: translateY(-1px); }
   .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; transform: none; box-shadow: none; }
-
-  /* =========================================
-     NOVO VISUAL DO MODAL DE DETALHES
-     ========================================= */
-  .modal-det {
-    background: #fff; border-radius: 16px; width: 100%; max-width: 480px;
-    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); overflow: hidden;
-    position: relative; animation: slideUp 0.3s ease;
-  }
+  .modal-det { background: #fff; border-radius: 16px; width: 100%; max-width: 480px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); overflow: hidden; position: relative; animation: slideUp 0.3s ease; }
   @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-
-  .modal-det-header {
-    background: #1e293b; color: white; padding: 20px 25px;
-    display: flex; justify-content: space-between; align-items: center;
-  }
+  .modal-det-header { background: #1e293b; color: white; padding: 20px 25px; display: flex; justify-content: space-between; align-items: center; }
   .modal-det-header h2 { font-size: 1.2rem; margin: 0; font-weight: 700; }
-  .btn-close-modal {
-    background: rgba(255,255,255,0.1); border: none; color: white;
-    width: 32px; height: 32px; border-radius: 50%; font-size: 1.2rem;
-    cursor: pointer; display: flex; justify-content: center; align-items: center;
-    transition: 0.2s;
-  }
+  .btn-close-modal { background: rgba(255,255,255,0.1); border: none; color: white; width: 32px; height: 32px; border-radius: 50%; font-size: 1.2rem; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: 0.2s; }
   .btn-close-modal:hover { background: rgba(255,255,255,0.25); }
-
   .modal-det-body { padding: 25px; display: flex; flex-direction: column; gap: 15px; }
-
-  .det-card {
-    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
-    padding: 20px; position: relative;
-  }
-  
-  .det-label {
-    font-size: 0.75rem; font-weight: 800; text-transform: uppercase;
-    letter-spacing: 0.5px; color: #64748b; margin-bottom: 8px;
-    display: flex; align-items: center; gap: 6px;
-  }
-  
-  .det-valor {
-    font-size: 2rem; font-weight: 800; color: #0f172a; margin: 0;
-  }
+  .det-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; position: relative; }
+  .det-label { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; color: #64748b; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .det-valor { font-size: 2rem; font-weight: 800; color: #0f172a; margin: 0; }
   .det-valor.entrada { color: var(--green); }
   .det-valor.saida { color: var(--red); }
-
   .det-linha { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #e2e8f0; }
   .det-linha:last-child { border-bottom: none; padding-bottom: 0; }
   .det-linha span { font-size: 0.9rem; color: #64748b; }
   .det-linha strong { font-size: 0.95rem; color: #1e293b; text-align: right; }
-
-  .det-footer {
-    text-align: center; font-size: 0.75rem; color: #94a3b8;
-    margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 15px;
-  }
-
-  /* Responsivo */
+  .det-footer { text-align: center; font-size: 0.75rem; color: #94a3b8; margin-top: 10px; border-top: 1px solid #e2e8f0; padding-top: 15px; }
   @media (max-width: 768px) {
     .caixa-page { padding: 15px; }
     .page-header { display: none; }
@@ -236,7 +175,7 @@
   </div>
 </div>
 
-<!-- NOVO MODAL DE DETALHES DA TRANSAÇÃO -->
+<!-- MODAL DE DETALHES DA TRANSAÇÃO -->
 <div class="modal-overlay" id="modalDetalhesMov" style="display: none; align-items: center; justify-content: center; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px);">
   <div class="modal-det">
     <div class="modal-det-header">
@@ -283,7 +222,7 @@
     </div>
     <div class="modal-body">
       <p style="font-size: 0.9rem; color: #64748b; margin-bottom: 20px;">
-        Selecione o arquivo CSV. O sistema vai ler o <strong>"ID/Nosso Número"</strong> para não importar duplicado, mas se a pessoa mandar dois PIX no mesmo dia, os dois vão entrar.
+        Selecione o arquivo CSV. O sistema vai ler a coluna de <strong>Movimentação</strong> (Crédito/Débito) para definir o tipo, e converterá o valor para positivo automaticamente.
       </p>
       
       <div class="field">
@@ -329,17 +268,66 @@
     }
   }
 
-  async function carregarTransacoes() {
-    const { data, error } = await db.from('gerenciamento_igrejas_financeiro').select('*').eq('igreja_id', IGREJA_ID).order('data', { ascending: false });
-    if (!error) { transacoes = data || []; calcularSaldo(); renderizarLista(); }
+    async function carregarTransacoes() {
+    let todas = [];
+    let pagina = 0;
+    const limite = 1000;
+    let continuar = true;
+
+    // Enquanto o banco retornar 1000 itens, ele busca a próxima página
+    while (continuar) {
+      const inicio = pagina * limite;
+      const fim = inicio + limite - 1;
+
+      const { data, error } = await db
+        .from('gerenciamento_igrejas_financeiro')
+        .select('*')
+        .eq('igreja_id', IGREJA_ID)
+        .order('data', { ascending: false })
+        .range(inicio, fim); // Faz a paginação
+
+      if (error) {
+        console.error('Erro ao buscar transações:', error);
+        break;
+      }
+
+      if (data && data.length > 0) {
+        todas = todas.concat(data);
+        pagina++;
+        
+        // Se a página veio com menos de 1000, é porque chegou no fim.
+        if (data.length < limite) {
+          continuar = false;
+        }
+      } else {
+        continuar = false;
+      }
+    }
+
+    transacoes = todas;
+    calcularSaldo();
+    renderizarLista();
   }
 
-  function calcularSaldo() {
-    const saldoTotal = transacoes.reduce((acc, t) => {
-      const valor = Math.abs(Number(t.valor));
-      return t.tipo_movimentacao === 'Entrada' ? acc + valor : acc - valor;
-    }, 0);
-    document.getElementById('saldoAtual').textContent = formatarDinheiro(saldoTotal);
+    function calcularSaldo() {
+    let totalEntradas = 0;
+    let totalSaidas = 0;
+
+    // Percorre cada transação para separar entradas de saídas
+    transacoes.forEach(t => {
+      const valor = Math.abs(Number(t.valor)); // Garante que o valor seja positivo
+      
+      if (t.tipo_movimentacao === 'Entrada') {
+        totalEntradas += valor;
+      } else if (t.tipo_movimentacao === 'Saída') {
+        totalSaidas += valor;
+      }
+    });
+
+    // O saldo final é Entradas - Saídas
+    const saldoFinal = totalEntradas - totalSaidas;
+    
+    document.getElementById('saldoAtual').textContent = formatarDinheiro(saldoFinal);
   }
 
   function renderizarLista() {
@@ -453,14 +441,13 @@
     const agora = new Date();
     document.getElementById('detGeradoEm').textContent = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
     
-    // Abre o modal flexbox centralizado
     const modal = document.getElementById('modalDetalhesMov');
     modal.style.display = 'flex';
     setTimeout(() => modal.classList.add('active'), 10);
   }
 
   // ==========================================
-  // FUNÇÕES DE IMPORTAÇÃO DE CSV
+  // FUNÇÕES DE IMPORTAÇÃO DE CSV (LÓGICA INFALÍVEL)
   // ==========================================
   let dadosCSV = [];
 
@@ -500,29 +487,30 @@
     let ignorados = 0;
 
     for (const linha of dadosCSV) {
-      // 1. Tratamento do Valor
-      let valorStr = linha.Valor || linha['Valor (R$)'] || '0';
-      valorStr = valorStr.replace('R$', '').replace(/\./g, '').replace(',', '.').replace('-', '').trim();
-      const valor = Math.abs(parseFloat(valorStr));
+      // 1. Pegar o valor
+      let valorOriginalStr = String(linha.Valor || linha['Valor (R$)'] || '0').trim();
+      let valorLimpoStr = valorOriginalStr.replace('R$', '').replace(/\./g, '').replace(',', '.').trim();
+      
+      // Usamos Math.abs para ter certeza absoluta de que é positivo (ex: 45.92)
+      const valor = Math.abs(parseFloat(valorLimpoStr));
       
       if (isNaN(valor) || valor === 0) continue;
 
-      // 2. Entrada ou Saída
-      const movText = (linha.Movimentação || '').toLowerCase();
-      const isDebito = movText.includes('débito') || movText.includes('envio') || movText.includes('pagamento') || movText.includes('saída');
-      const tipoMov = isDebito ? 'Saída' : 'Entrada';
+      // 2. A MÁGICA: Lê a coluna "Movimentação" para definir se é Saída ou Entrada
+      const movText = String(linha.Movimentação || linha.Tipo || '').toLowerCase();
       
-      // 3. Descrição e Motivo
+      // Se tiver a palavra 'débito', 'saída' ou 'saque', é Saída. Se não, é Entrada.
+      const isSaida = movText.includes('débito') || movText.includes('saída') || movText.includes('saque');
+      const tipoMov = isSaida ? 'Saída' : 'Entrada';
+      
       const descricao = linha['Destino'] || linha['Origem'] || linha['Descrição'] || 'Importado do Banco';
       const motivo = tipoMov === 'Entrada' ? 'Outros' : 'Despesa';
 
-      // 4. ID Único
       let idTransacao = linha['Nosso Número'] || linha['ID'] || linha['Documento'] || '';
       if (!idTransacao) {
         idTransacao = 'import_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
       }
 
-      // 5. Data
       const dataOriginal = linha.Data || '';
       let dataFormatada = new Date().toISOString().split('T')[0];
       if (dataOriginal.includes('/')) {
@@ -531,7 +519,6 @@
         if (dia && mes && ano) dataFormatada = `${ano}-${mes}-${dia}`;
       }
 
-      // 6. Verifica duplicatas pelo ID único
       const { data: existe } = await db.from('gerenciamento_igrejas_financeiro')
         .select('id')
         .eq('igreja_id', IGREJA_ID)
@@ -542,7 +529,7 @@
         continue;
       }
 
-      // 7. Salva
+      // 3. Salva no banco (Tipo correto e valor sempre positivo)
       const payload = {
         igreja_id: IGREJA_ID,
         tipo_movimentacao: tipoMov,
@@ -564,16 +551,13 @@
 
   function openModal(id) { 
     const modal = document.getElementById(id);
-    // Força o display flex para o modal voltar a aparecer
     modal.style.display = 'flex'; 
-    // Adiciona a classe para a animação (opacidade) funcionar
     setTimeout(() => modal.classList.add('active'), 10);
   }
 
   function closeModal(id) { 
     const modal = document.getElementById(id);
     modal.classList.remove('active'); 
-    // Esconde o modal após a animação de saída
     setTimeout(() => modal.style.display = 'none', 200);
   }
 
