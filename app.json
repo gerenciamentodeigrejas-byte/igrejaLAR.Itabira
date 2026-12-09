@@ -1,7 +1,7 @@
 {
   "_editMe": "Edite os campos abaixo e rode: html2apk doctor && html2apk build",
   "appName": "Gestao Igreja",
-  "url": "https://gerenciamentodeigrejas-byte.github.io/igrejaLAR.Itabira",
+  "url": "https://gerenciamentodeigrejas-byte.github.io/igrejaLAR.Itabira/",
   "packageId": "com.seuapp.gestaoigreja",
   "version": "1.0.1",
   "mode": "standalone",
