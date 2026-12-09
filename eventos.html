@@ -45,6 +45,8 @@
   .btn-action.success:hover { background: #d1fae5; }
   .btn-action.warning { color: #f59e0b; border-color: #fef3c7; }
   .btn-action.warning:hover { background: #fef3c7; }
+  .btn-action.info { color: #0284c7; border-color: #e0f2fe; }
+  .btn-action.info:hover { background: #e0f2fe; }
 
   .modal-content.large { max-width: 700px; }
   .form-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
@@ -71,11 +73,63 @@
   input:checked + .slider { background-color: var(--green); }
   input:checked + .slider:before { transform: translateX(20px); }
 
+  /* =========================================
+     NOVO VISUAL DO RESUMO
+     ========================================= */
+  .resumo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
+  
+  .resumo-card { 
+    background: #fff; border-radius: 12px; padding: 20px; 
+    border: 1px solid #e2e8f0; text-align: center;
+    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02), 0 2px 4px -1px rgba(0,0,0,0.02);
+    transition: transform 0.2s, box-shadow 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .resumo-card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); }
+  
+  .resumo-card .icone { font-size: 1.5rem; margin-bottom: 8px; display: block; opacity: 0.8; }
+  .resumo-card span.label { display: block; font-size: 0.75rem; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .resumo-card strong.valor { font-size: 1.8rem; font-weight: 800; color: #1e293b; line-height: 1; }
+  
+  .resumo-card .valor.roxo { color: #4f46e5; }
+  .resumo-card .valor.verde { color: #10b981; }
+  .resumo-card .valor.laranja { color: #f59e0b; }
+
+  .resumo-destaque {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: white;
+    box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.4);
+    margin-top: 5px;
+  }
+  .resumo-destaque .esquerda { display: flex; align-items: center; gap: 12px; }
+  .resumo-destaque .esquerda span { font-size: 1.5rem; background: rgba(255,255,255,0.2); padding: 8px; border-radius: 10px; display: flex; }
+  .resumo-destaque .esquerda div p { margin: 0; font-size: 0.8rem; text-transform: uppercase; opacity: 0.9; font-weight: 600; letter-spacing: 0.5px; }
+  .resumo-destaque .esquerda div strong { font-size: 1rem; font-weight: 700; display: block; margin-top: 2px; }
+  .resumo-destaque .direita { text-align: right; }
+  .resumo-destaque .direita strong { font-size: 2rem; font-weight: 900; letter-spacing: -0.5px; }
+
+  .resumo-destaque.gratuito {
+    background: #e0f2fe;
+    color: #0369a1;
+    box-shadow: none;
+    border: 1px solid #bae6fd;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
   @media (max-width: 768px) {
     .eventos-page { padding: 15px; }
     .page-header { display: none; }
     .form-row { grid-template-columns: 1fr; }
     .evento-card.concluido::after { font-size: 0.6rem; }
+    .resumo-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -164,7 +218,6 @@
             <input type="text" id="eventoLocal" required placeholder="Ex: Igreja LAR Itabira">
           </div>
 
-          <!-- SEÇÃO DE VALOR / GRATUIDADE -->
           <div class="field" style="margin-bottom: 15px;">
             <div class="switch-container">
               <label class="switch">
@@ -193,14 +246,45 @@
         <div class="form-section">
           <h3>Perguntas para Inscrição</h3>
           <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">
-            O "Nome Completo" e "Idade" já são perguntados por padrão. Adicione abaixo outras perguntas personalizadas.
+            Nome e Telefone já são perguntados por padrão. Adicione outras perguntas abaixo.
           </p>
           
           <div id="listaPerguntas"></div>
           
-          <button type="button" class="btn-add-pergunta" onclick="adicionarCampoPergunta()">
-            + Adicionar Pergunta
-          </button>
+          <div style="background: #fff; border: 1px dashed var(--primary); padding: 15px; border-radius: 8px; margin-top: 10px;">
+            <h4 style="font-size: 0.85rem; color: var(--primary); margin-bottom: 10px;">Adicionar Nova Pergunta</h4>
+            
+            <div class="form-row" style="margin-bottom: 10px;">
+              <div class="field">
+                <label>Pergunta Principal</label>
+                <input type="text" id="novaPerguntaTexto" placeholder="Ex: Tem restrição alimentar?">
+              </div>
+              <div class="field">
+                <label>Tipo de Resposta</label>
+                <select id="novaPerguntaTipo" onchange="toggleOpcoesPergunta()">
+                  <option value="texto">Texto Livre</option>
+                  <option value="numero">Número</option>
+                  <option value="select">Caixa de Seleção (Select)</option>
+                  <option value="grupo_pessoas">Grupo de Pessoas (Qtd + Nomes)</option>
+                  <option value="sim_nao_condicional">Sim/Não (com pergunta extra se Sim)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field" id="campoOpcoesPergunta" style="display: none; margin-bottom: 10px;">
+              <label>Opções (separadas por vírgula)</label>
+              <input type="text" id="novaPerguntaOpcoes" placeholder="Ex: Voz, Violão, Teclado, Bateria">
+            </div>
+
+            <div id="campoCondicional" style="display: none; background: #f0fdf4; padding: 10px; border-radius: 8px; margin-bottom: 10px; border: 1px solid #bbf7d0;">
+              <p style="font-size: 0.75rem; color: #166534; margin-bottom: 5px; font-weight: 600;">Se a resposta for "Sim", o que perguntar?</p>
+              <input type="text" id="novaPerguntaCondicional" placeholder="Ex: Qual restrição?" style="width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px;">
+            </div>
+
+            <button type="button" class="btn-add-pergunta" style="margin-top: 0;" onclick="adicionarCampoPergunta()">
+              + Adicionar à Lista
+            </button>
+          </div>
         </div>
 
         <div class="modal-footer">
@@ -208,6 +292,19 @@
           <button type="submit" class="btn-save" id="btnSalvarEvento">Salvar Evento</button>
         </div>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE RESUMO DO EVENTO -->
+<div class="modal-overlay" id="modalResumo">
+  <div class="modal-content" style="max-width: 500px;">
+    <div class="modal-header">
+      <h2 id="tituloResumo">Resumo do Evento</h2>
+      <button class="btn-close" onclick="closeModal('modalResumo')">&times;</button>
+    </div>
+    <div class="modal-body" id="corpoResumo">
+      <!-- Conteúdo via JS -->
     </div>
   </div>
 </div>
@@ -271,6 +368,7 @@
           </div>
           
           <div class="evento-actions">
+            <button class="btn-action info" onclick="abrirResumo(${e.id})">📊 Resumo</button>
             <a href="inscritos.html?evento_id=${e.id}" class="btn-action primary">👥 Inscritos</a>
             <button class="btn-action" onclick="copiarLinkInscricao(${e.id})">🔗 Copiar Link</button>
             ${concluido
@@ -310,17 +408,180 @@
   }
 
   // ==========================================
+  // GERAR RESUMO DO EVENTO
+  // ==========================================
+  async function abrirResumo(eventoId) {
+    const evento = eventos.find(e => e.id === eventoId);
+    if (!evento) return;
+
+    const modal = document.getElementById('modalResumo');
+    const corpo = document.getElementById('corpoResumo');
+    document.getElementById('tituloResumo').textContent = `Resumo: ${evento.nome_evento}`;
+    
+    corpo.innerHTML = `<p style="text-align:center; color:#64748b;">Calculando dados...</p>`;
+    modal.classList.add('active');
+
+    try {
+      // 1. Puxar todos os inscritos
+      const { data: inscritos } = await db
+        .from('gerencimanto_igreja_inscritos')
+        .select('id, status_pagamento')
+        .eq('evento_id', eventoId);
+
+      if (!inscritos) throw new Error("Erro ao buscar inscritos.");
+
+      // 2. Puxar as perguntas para saber quais IDs são de Adultos e Crianças
+      const { data: perguntas } = await db
+        .from('gerenciamento_igrejas_evento_perguntas')
+        .select('id, pergunta, tipo')
+        .eq('evento_id', eventoId);
+
+      const idPerguntaAdultos = perguntas?.find(p => p.pergunta.toLowerCase().includes('adulto'))?.id;
+      const idPerguntaCriancas = perguntas?.find(p => p.pergunta.toLowerCase().includes('crian'))?.id;
+
+      // 3. Puxar as respostas dessas perguntas
+      let totalAdultos = 0;
+      let totalCriancas = 0;
+
+      if (idPerguntaAdultos || idPerguntaCriancas) {
+        const { data: respostas } = await db
+          .from('gerencimanto_igreja_inscritos_respostas')
+          .select('pergunta_id, resposta')
+          .in('pergunta_id', [idPerguntaAdultos, idPerguntaCriancas]);
+
+        if (respostas) {
+          respostas.forEach(r => {
+            if (r.pergunta_id === idPerguntaAdultos) {
+              const qtd = r.resposta.includes(',') ? r.resposta.split(',').length : (parseInt(r.resposta) || 0);
+              totalAdultos += qtd;
+            }
+            if (r.pergunta_id === idPerguntaCriancas) {
+              const qtd = r.resposta.includes(',') ? r.resposta.split(',').length : (parseInt(r.resposta) || 0);
+              totalCriancas += qtd;
+            }
+          });
+        }
+      }
+
+      // 4. Calcular Valor Arrecadado (Apenas quem está como 'Pago')
+      const inscritosPagos = inscritos.filter(i => i.status_pagamento === 'Pago').length;
+      const valorInscricao = evento.valor ? Number(evento.valor) : 0;
+      const valorArrecadado = inscritosPagos * valorInscricao;
+
+      // 5. Montar o HTML do modal
+      const valorFormatado = valorArrecadado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+      corpo.innerHTML = `
+        <div class="resumo-grid">
+          <div class="resumo-card">
+            <span class="icone">👥</span>
+            <span class="label">Total de Inscritos</span>
+            <strong class="valor">${inscritos.length}</strong>
+          </div>
+          <div class="resumo-card">
+            <span class="icone">✅</span>
+            <span class="label">Inscrições Pagas</span>
+            <strong class="valor verde">${inscritosPagos}</strong>
+          </div>
+        </div>
+
+        <div class="resumo-grid">
+          <div class="resumo-card">
+            <span class="icone">🧑</span>
+            <span class="label">Total de Adultos</span>
+            <strong class="valor roxo">${totalAdultos}</strong>
+          </div>
+          <div class="resumo-card">
+            <span class="icone">👶</span>
+            <span class="label">Total de Crianças</span>
+            <strong class="valor laranja">${totalCriancas}</strong>
+          </div>
+        </div>
+
+        ${valorInscricao > 0 ? `
+          <div class="resumo-destaque">
+            <div class="esquerda">
+              <span>💰</span>
+              <div>
+                <p>Valor Arrecadado</p>
+                <strong>${inscritosPagos} inscrições pagas</strong>
+              </div>
+            </div>
+            <div class="direita">
+              <strong>${valorFormatado}</strong>
+            </div>
+          </div>
+        ` : `
+          <div class="resumo-destaque gratuito">
+            🎉 Este evento é gratuito
+          </div>
+        `}
+      `;
+
+    } catch (err) {
+      console.error("Erro ao gerar resumo:", err);
+      corpo.innerHTML = `<p style="text-align:center; color:#ef4444;">Erro ao calcular os dados do evento.</p>`;
+    }
+  }
+
+  // ==========================================
   // CONTROLE DE PERGUNTAS
   // ==========================================
-  function adicionarCampoPergunta(texto = '') {
+  function toggleOpcoesPergunta() {
+    const tipo = document.getElementById('novaPerguntaTipo').value;
+    document.getElementById('campoOpcoesPergunta').style.display = tipo === 'select' ? 'block' : 'none';
+    document.getElementById('campoCondicional').style.display = tipo === 'sim_nao_condicional' ? 'block' : 'none';
+  }
+
+  function adicionarCampoPergunta(perguntaObj = null) {
     const container = document.getElementById('listaPerguntas');
     const div = document.createElement('div');
     div.className = 'pergunta-item';
+    
+    let texto = '', tipo = 'texto', opcoes = '', condicional = '';
+
+    if (perguntaObj) {
+      texto = perguntaObj.pergunta;
+      tipo = perguntaObj.tipo || 'texto';
+      opcoes = perguntaObj.opcoes || '';
+      condicional = perguntaObj.pergunta_condicional || '';
+    } else {
+      texto = document.getElementById('novaPerguntaTexto').value.trim();
+      tipo = document.getElementById('novaPerguntaTipo').value;
+      opcoes = document.getElementById('novaPerguntaOpcoes').value.trim();
+      condicional = document.getElementById('novaPerguntaCondicional').value.trim();
+      if (!texto) return alert('Digite a pergunta.');
+    }
+
+    let labelTipo = 'Texto';
+    if (tipo === 'numero') labelTipo = 'Número';
+    if (tipo === 'select') labelTipo = 'Seleção';
+    if (tipo === 'grupo_pessoas') labelTipo = 'Grupo de Pessoas';
+    if (tipo === 'sim_nao_condicional') labelTipo = 'Sim/Não Condicional';
+
+    let extraInfo = '';
+    if (opcoes) extraInfo += `| Opções: ${opcoes} `;
+    if (condicional) extraInfo += `| Se sim: "${condicional}"`;
+
     div.innerHTML = `
-      <input type="text" placeholder="Ex: Qual seu WhatsApp?" value="${texto}" class="input-pergunta">
+      <div style="flex: 1; display: flex; flex-direction: column;">
+        <input type="text" value="${texto}" class="input-pergunta" placeholder="Pergunta">
+        <div style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">
+          Tipo: <strong>${labelTipo}</strong> ${extraInfo}
+          <input type="hidden" class="input-pergunta-tipo" value="${tipo}">
+          <input type="hidden" class="input-pergunta-opcoes" value="${opcoes}">
+          <input type="hidden" class="input-pergunta-condicional" value="${condicional}">
+        </div>
+      </div>
       <button type="button" class="btn-remove-pergunta" onclick="this.parentElement.remove()">&times;</button>
     `;
     container.appendChild(div);
+
+    document.getElementById('novaPerguntaTexto').value = '';
+    document.getElementById('novaPerguntaOpcoes').value = '';
+    document.getElementById('novaPerguntaCondicional').value = '';
+    document.getElementById('novaPerguntaTipo').value = 'texto';
+    toggleOpcoesPergunta();
   }
 
   function limparPerguntas() {
@@ -334,23 +595,35 @@
       .order('id');
     
     if (data) {
-      data.forEach(p => adicionarCampoPergunta(p.pergunta));
+      data.forEach(p => adicionarCampoPergunta(p));
     }
   }
 
   async function salvarPerguntas(eventoId) {
-    const inputs = document.querySelectorAll('.input-pergunta');
-    const novasPerguntas = Array.from(inputs).map(input => input.value.trim()).filter(t => t);
+    const itens = document.querySelectorAll('.pergunta-item');
+    const novasPerguntas = [];
+
+    itens.forEach(item => {
+      const pergunta = item.querySelector('.input-pergunta').value.trim();
+      const tipo = item.querySelector('.input-pergunta-tipo').value;
+      const opcoes = item.querySelector('.input-pergunta-opcoes').value.trim();
+      const pergunta_condicional = item.querySelector('.input-pergunta-condicional').value.trim();
+      
+      if (pergunta) {
+        novasPerguntas.push({ 
+          evento_id: eventoId, 
+          pergunta, 
+          tipo, 
+          opcoes: opcoes || null,
+          pergunta_condicional: pergunta_condicional || null
+        });
+      }
+    });
 
     await db.from('gerenciamento_igrejas_evento_perguntas').delete().eq('evento_id', eventoId);
 
     if (novasPerguntas.length > 0) {
-      const payload = novasPerguntas.map(p => ({
-        evento_id: eventoId,
-        pergunta: p,
-        tipo: 'texto'
-      }));
-      await db.from('gerenciamento_igrejas_evento_perguntas').insert(payload);
+      await db.from('gerenciamento_igrejas_evento_perguntas').insert(novasPerguntas);
     }
   }
 
@@ -377,12 +650,10 @@
         document.getElementById('eventoValor').value = e.valor || '';
         document.getElementById('eventoAtivo').value = e.ativo ? 'true' : 'false';
         
-        // Configura a gratuidade
         const isGratuito = e.gratuito !== false;
         document.getElementById('eventoGratuito').checked = isGratuito;
         document.getElementById('camposPagamento').style.display = isGratuito ? 'none' : 'block';
         
-        // Carrega as perguntas
         carregarPerguntasDoEvento(e.id);
       }
     } else {
