@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cronograma - Igreja Lar</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<style>
+  :root {
+    --primary: #4f46e5;
+    --bg-color: #f1f5f9;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --green: #10b981;
+    --orange: #f59e0b;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    display: flex;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    padding-bottom: 50px;
+  }
+
+  .container { width: 100%; max-width: 700px; }
+
+  /* Header */
+  .header {
+    text-align: center;
+    margin-bottom: 30px;
+    padding: 30px 20px;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: white;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  }
+  .header h1 { font-size: 1.8rem; font-weight: 800; margin-bottom: 5px; }
+  .header p { font-size: 1rem; opacity: 0.8; }
+
+  /* Filtros */
+  .filters {
+    display: flex;
+    background: #fff;
+    border-radius: 12px;
+    padding: 5px;
+    margin-bottom: 25px;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+  }
+  .filter-btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: 0.2s;
+  }
+  .filter-btn.active {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 2px 5px rgba(79, 70, 229, 0.2);
+  }
+
+  /* Timeline */
+  .timeline { position: relative; padding-left: 20px; }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 28px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border);
+  }
+
+  .timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+    padding-left: 30px;
+  }
+  .timeline-icon {
+    position: absolute;
+    left: -2px;
+    top: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    color: white;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  }
+  .timeline-icon.culto { background: var(--primary); }
+  .timeline-icon.evento { background: var(--orange); }
+
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+    transition: 0.2s;
+  }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
+
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .card-title { font-size: 1.1rem; font-weight: 700; color: var(--text-main); }
+  .card-badge {
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 12px;
+  }
+  .card-badge.evento { background: #fef3c7; color: #92400e; }
+  .card-badge.culto { background: #e0e7ff; color: #3730a3; }
+
+  .card-date {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--primary);
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .card-details { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px; display: flex; flex-direction: column; gap: 6px; }
+  .card-details strong { color: var(--text-main); }
+
+  /* Botão de Inscrição */
+  .btn-inscricao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 12px;
+    background-color: var(--primary);
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    transition: background 0.2s, transform 0.1s;
+    margin-top: 10px;
+  }
+  .btn-inscricao:hover {
+    background-color: #4338ca;
+    transform: translateY(-1px);
+  }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 10px; opacity: 0.5; }
+
+  @media (max-width: 600px) {
+    .header h1 { font-size: 1.5rem; }
+    .card-header { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="header">
+      <h1>⛪ Cronograma Igreja Lar</h1>
+      <p>Acompanhe nossos próximos cultos e eventos</p>
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active" id="btnTudo" onclick="filtrar('tudo')">Tudo</button>
+      <button class="filter-btn" id="btnCultos" onclick="filtrar('cultos')">⛪ Cultos</button>
+      <button class="filter-btn" id="btnEventos" onclick="filtrar('eventos')">📅 Eventos</button>
+    </div>
+
+    <div class="timeline" id="timelineContainer">
+      <div class="empty-state">
+        <div class="icon">⏳</div>
+        <p>Buscando programação...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const IGREJA_ID = 2; 
+    const URL_BASE = "https://gerenciamentodeigrejas-byte.github.io/igrejaLAR.Itabira/";
+    
+    window.filtroAtual = 'tudo';
+    window.todosItens = []; 
+
+    async function carregarDadosPublicos() {
+      const container = document.getElementById('timelineContainer');
+      container.innerHTML = `<div class="empty-state"><div class="icon">⏳</div><p>Buscando dados...</p></div>`;
+
+      const hoje = new Date().toISOString().split('T')[0];
+
+      try {
+        if (typeof db === 'undefined') throw new Error("O banco de dados ainda não carregou.");
+
+        // 1. Buscar Cultos Futuros
+        const { data: cultos } = await db
+          .from('gerenciamento_igrejas_escala')
+          .select('*')
+          .eq('igreja_id', IGREJA_ID)
+          .gte('data', hoje)
+          .order('data', { ascending: true });
+
+        // 2. Buscar Eventos Futuros
+        const { data: eventos } = await db
+          .from('gerenciamento_igrejas_evento')
+          .select('*')
+          .eq('id_igreja', IGREJA_ID)
+          .gte('data_evento', hoje)
+          .eq('ativo', true)
+          .order('data_evento', { ascending: true });
+
+        let itensFormatados = [];
+
+        // Formata os cultos
+        if (cultos) {
+          itensFormatados = itensFormatados.concat(cultos.map(c => {
+            let dataFormatada = c.data;
+            if (c.data.includes('-')) {
+              const [ano, mes, dia] = c.data.split('-');
+              dataFormatada = `${dia}/${mes}/${ano}`;
+            }
+            const diaSemana = new Date(c.data + 'T00:00:00').toLocaleDateString('pt-BR', { weekday: 'long' });
+            
+            // Formata os obreiros (apenas texto simples)
+            const obreirosTexto = c.obreiros ? c.obreiros.replace(/,/g, ', ') : '';
+
+            return {
+              tipo: 'culto',
+              titulo: c.tipoculto || 'Culto Geral',
+              dataOriginal: c.data,
+              dataFormatada: `${diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)}, ${dataFormatada}`,
+              horario: c.horario || '19:30',
+              detalhes: `
+                ${c.nomeministrante ? `<div>📖 Ministrante: <strong>${c.nomeministrante}</strong></div>` : ''}
+                ${c.louvor ? `<div>🎵 Louvor: <strong>${c.louvor}</strong></div>` : ''}
+                ${obreirosTexto ? `<div>🙏 Obreiros: <strong>${obreirosTexto}</strong></div>` : ''}
+              `,
+              linkInscricao: null
+            };
+          }));
+        }
+
+        // Formata os eventos
+        if (eventos) {
+          itensFormatados = itensFormatados.concat(eventos.map(e => {
+            const dataObj = new Date(e.data_evento + 'T00:00:00');
+            const dataFormatada = dataObj.toLocaleDateString('pt-BR');
+            const diaSemana = dataObj.toLocaleDateString('pt-BR', { weekday: 'long' });
+            
+            let valorTexto = 'Gratuito';
+            if (e.gratuito === false) {
+              valorTexto = e.valor ? Number(e.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : 'Pago';
+            }
+
+            return {
+              tipo: 'evento',
+              titulo: e.nome_evento,
+              dataOriginal: e.data_evento,
+              dataFormatada: `${diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)}, ${dataFormatada}`,
+              horario: e.hora_evento.substring(0, 5),
+              detalhes: `
+                <div>📍 Local: <strong>${e.local_evento}</strong></div>
+                <div>💰 Valor: <strong>${valorTexto}</strong></div>
+                ${e.descricao ? `<div style="margin-top:8px; font-size:0.85rem; font-style:italic;">"${e.descricao}"</div>` : ''}
+              `,
+              linkInscricao: `${URL_BASE}inscricao_evento.html?evento_id=${e.id}`
+            };
+          }));
+        }
+
+        // Ordena tudo pela data
+        itensFormatados.sort((a, b) => new Date(a.dataOriginal) - new Date(b.dataOriginal));
+        window.todosItens = itensFormatados;
+
+        renderizarTimeline();
+
+      } catch (err) {
+        console.error("Erro ao buscar dados:", err);
+        container.innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>Não foi possível carregar a programação.</p><p style="font-size:0.8rem; margin-top:10px;">${err.message}</p></div>`;
+      }
+    }
+
+    function filtrar(tipo) {
+      window.filtroAtual = tipo;
+      document.getElementById('btnTudo').classList.toggle('active', tipo === 'tudo');
+      document.getElementById('btnCultos').classList.toggle('active', tipo === 'cultos');
+      document.getElementById('btnEventos').classList.toggle('active', tipo === 'eventos');
+      renderizarTimeline();
+    }
+
+    function renderizarTimeline() {
+      const container = document.getElementById('timelineContainer');
+      
+      let itensFiltrados = window.todosItens;
+      if (window.filtroAtual === 'cultos') {
+        itensFiltrados = window.todosItens.filter(i => i.tipo === 'culto');
+      } else if (window.filtroAtual === 'eventos') {
+        itensFiltrados = window.todosItens.filter(i => i.tipo === 'evento');
+      }
+
+      if (itensFiltrados.length === 0) {
+        container.innerHTML = `<div class="empty-state"><div class="icon">🗓️</div><p>Nenhuma programação futura encontrada para este filtro.</p></div>`;
+        return;
+      }
+
+      container.innerHTML = itensFiltrados.map(item => `
+        <div class="timeline-item">
+          <div class="timeline-icon ${item.tipo}">
+            ${item.tipo === 'culto' ? '⛪' : '📅'}
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">${item.titulo}</span>
+              <span class="card-badge ${item.tipo}">${item.horario}</span>
+            </div>
+            <div class="card-date">
+              📅 ${item.dataFormatada}
+            </div>
+            <div class="card-details">
+              ${item.detalhes}
+            </div>
+            
+            ${item.linkInscricao ? `
+              <a href="${item.linkInscricao}" class="btn-inscricao">
+                Fazer Inscrição
+              </a>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      let tentativas = 0;
+      const verificar = setInterval(() => {
+        tentativas++;
+        if (typeof db !== 'undefined') {
+          clearInterval(verificar);
+          carregarDadosPublicos();
+        }
+        if (tentativas > 25) {
+          clearInterval(verificar);
+          document.getElementById('timelineContainer').innerHTML = `<div class="empty-state"><div class="icon">❌</div><p>Erro ao inicializar banco de dados.</p></div>`;
+        }
+      }, 100);
+    });
+  </script>
+</body>
+</html>
