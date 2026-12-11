@@ -67,8 +67,28 @@
         #successScreen h2 { font-size: 26px; color: var(--text-main); margin-bottom: 10px; font-weight: 800; }
         #successScreen p { color: var(--text-muted); margin-bottom: 25px; font-size: 15px; line-height: 1.5; }
 
-        .btn-payment { display: inline-block; width: 100%; padding: 16px; background-color: var(--success-color); color: white; text-decoration: none; border-radius: 10px; font-size: 16px; font-weight: 700; transition: background-color 0.2s, transform 0.1s; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
-        .btn-payment:hover { background-color: #059669; transform: translateY(-2px); }
+        .pagamento-opcoes { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+        .btn-pagamento { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 16px; border-radius: 10px; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; border: none; transition: 0.2s; }
+        .btn-cartao { background-color: var(--primary-color); color: white; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+        .btn-cartao:hover { background-color: var(--primary-hover); transform: translateY(-2px); }
+        .btn-pix { background-color: #10b981; color: white; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
+        .btn-pix:hover { background-color: #059669; transform: translateY(-2px); }
+
+        /* --- ALTERAÇÕES AQUI --- */
+        #areaPix { display: none; text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--border-color); }
+        
+        /* Centraliza o QR Code */
+        #imgQrCode { max-width: 220px; width: 100%; border-radius: 8px; margin: 0 auto 15px auto; border: 1px solid var(--border-color); display: none; }
+        
+        /* Aviso amarelo para colocar a descrição */
+        .aviso-descricao { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 12px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 500; line-height: 1.4; text-align: left; }
+        .aviso-descricao strong { color: #b45309; }
+        /* ----------------------- */
+
+        .chave-pix-box { display: flex; gap: 10px; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 15px; align-items: center; }
+        .chave-pix-box span { flex: 1; font-family: monospace; font-size: 14px; color: var(--text-main); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .btn-copiar-pix { background: var(--primary-color); color: white; border: none; padding: 10px 15px; border-radius: 6px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 5px; }
+        .btn-copiar-pix:hover { background: var(--primary-hover); }
 
         #closedScreen, #loadingScreen { display: none; padding: 50px 25px; text-align: center; }
         #closedScreen h2 { color: #ef4444; font-size: 24px; margin-bottom: 10px; }
@@ -153,7 +173,36 @@
                 <h2>Inscrição Realizada!</h2>
                 <p id="msgSucesso">Sua vaga está reservada.</p>
                 
-                <a href="#" id="btnPagamento" target="_blank" class="btn-payment">Pagar Inscrição Agora</a>
+                <div class="pagamento-opcoes" id="pagamentoOpcoes">
+                    <a href="#" id="btnCartao" target="_blank" class="btn-pagamento btn-cartao" style="display: none;">
+                        💳 Pagar com Cartão de Crédito
+                    </a>
+                    <button type="button" id="btnPix" class="btn-pagamento btn-pix" onclick="mostrarPix()" style="display: none;">
+                        💠 Pagar com PIX
+                    </button>
+                </div>
+
+                <!-- Área do PIX -->
+                <div id="areaPix">
+                    <h3 style="margin-bottom: 15px; color: var(--text-main);">Escaneie o QR Code abaixo:</h3>
+                    
+                    <img id="imgQrCode" src="" alt="QR Code PIX">
+                    
+                    <div class="chave-pix-box">
+                        <span id="txtChavePix">Carregando...</span>
+                        <button type="button" class="btn-copiar-pix" onclick="copiarPix()">
+                            📋 Copiar
+                        </button>
+                    </div>
+
+                    <!-- AVISO DA DESCRIÇÃO -->
+                    <div class="aviso-descricao">
+                        <strong>⚠️ Atenção:</strong> Ao realizar o pagamento por PIX, adicione na descrição:<br>
+                        <em>"Inscrição do jantar da virada"</em>
+                    </div>
+
+                    <p style="font-size: 0.85rem; color: var(--text-muted);">Após o pagamento, envie o comprovante para a organização.</p>
+                </div>
                 
                 <br><br>
                 <button onclick="window.location.reload()" style="background:none; border:none; color:#6b7280; text-decoration:underline; cursor:pointer; font-size:13px;">Fazer outra inscrição</button>
@@ -179,6 +228,8 @@
 
         let eventoAtual = null;
         let perguntasEvento = [];
+        let configIgreja = null; 
+        const IGREJA_ID = 2; 
         const urlParams = new URLSearchParams(window.location.search);
         const eventoIdUrl = urlParams.get('evento_id');
 
@@ -190,66 +241,80 @@
             }
 
             try {
-                const { data, error } = await supabaseClient
+                const { data: evento, error: erroEvento } = await supabaseClient
                     .from('gerenciamento_igrejas_evento')
                     .select('*')
                     .eq('id', eventoIdUrl)
                     .single();
 
-                if (error || !data) throw new Error("Evento não encontrado.");
-
-                eventoAtual = data;
+                if (erroEvento || !evento) throw new Error("Evento não encontrado.");
+                eventoAtual = evento;
                 
-                document.getElementById('evNomeTitulo').textContent = data.nome_evento;
+                const { data: config } = await supabaseClient
+                    .from('gerenciamento_igrejas_configuracoes')
+                    .select('chave_pix, qr_code_pix')
+                    .eq('igreja_id', IGREJA_ID)
+                    .limit(1);
+
+                if (config && config.length > 0) {
+                    configIgreja = config[0];
+                } else {
+                    console.warn("Nenhuma configuração PIX encontrada para esta igreja.");
+                }
+
+                document.getElementById('evNomeTitulo').textContent = evento.nome_evento;
                 document.getElementById('evNomeSub').textContent = 'Preencha os dados abaixo';
-                document.getElementById('evLocal').textContent = data.local_evento;
+                document.getElementById('evLocal').textContent = evento.local_evento;
                 
-                const dataFormatada = new Date(data.data_evento + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+                const dataFormatada = new Date(evento.data_evento + 'T00:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
                 document.getElementById('evData').textContent = dataFormatada;
-                document.getElementById('evHora').textContent = data.hora_evento.substring(0, 5);
+                document.getElementById('evHora').textContent = evento.hora_evento.substring(0, 5);
 
-                if (data.descricao) {
-                    document.getElementById('evDescricao').textContent = data.descricao;
+                if (evento.descricao) {
+                    document.getElementById('evDescricao').textContent = evento.descricao;
                     document.getElementById('eventoDescricaoBloco').style.display = 'block';
                 }
 
-                const isGratuito = data.gratuito !== false;
+                const isGratuito = evento.gratuito !== false;
                 if (!isGratuito) {
-                    const valorFormatado = data.valor && Number(data.valor) > 0 
-                        ? Number(data.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) 
+                    const valorFormatado = evento.valor && Number(evento.valor) > 0 
+                        ? Number(evento.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) 
                         : 'A definir';
                     
                     document.getElementById('evValor').textContent = valorFormatado;
                     document.getElementById('valorBox').style.display = 'block';
                 }
 
-                if (data.ativo === false || data.concluido === true) {
+                if (evento.ativo === false || evento.concluido === true) {
                     document.getElementById('formScreen').style.display = 'none';
                     document.getElementById('closedScreen').style.display = 'block';
                 } else {
-                    const btnPag = document.getElementById('btnPagamento');
                     const msgSucesso = document.getElementById('msgSucesso');
+                    const btnCartao = document.getElementById('btnCartao');
+                    const btnPix = document.getElementById('btnPix');
 
                     if (isGratuito) {
-                        btnPag.style.display = 'none';
                         msgSucesso.textContent = 'Sua vaga está confirmada. Esperamos você lá!';
                     } else {
-                        btnPag.style.display = 'inline-block';
                         msgSucesso.textContent = 'Sua vaga está reservada. Para confirmar a presença, efetue o pagamento abaixo:';
                         
-                        let textoBotao = "Pagar Inscrição Agora";
-                        if (data.valor && Number(data.valor) > 0) {
-                            textoBotao = `Pagar Inscrição - ${Number(data.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
+                        let textoBotao = "💳 Pagar com Cartão de Crédito";
+                        if (evento.valor && Number(evento.valor) > 0) {
+                            textoBotao = `💳 Pagar com Cartão - ${Number(evento.valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}`;
                         }
 
-                        if (data.link_pagamento) {
-                            btnPag.href = data.link_pagamento;
-                            btnPag.textContent = textoBotao;
+                        if (evento.link_pagamento) {
+                            btnCartao.href = evento.link_pagamento;
+                            btnCartao.textContent = textoBotao;
+                            btnCartao.style.display = 'flex';
                         } else {
-                            btnPag.href = "#";
-                            btnPag.textContent = "Pagamento no Local";
-                            btnPag.style.backgroundColor = "#9ca3af";
-                            btnPag.style.pointerEvents = "none";
+                            btnCartao.style.display = 'none';
+                        }
+
+                        if (configIgreja && configIgreja.chave_pix) {
+                            btnPix.style.display = 'flex';
+                        } else {
+                            btnPix.style.display = 'none';
                         }
                     }
 
@@ -271,6 +336,39 @@
             } catch (err) {
                 console.error("Erro:", err);
                 document.getElementById('loadingScreen').innerHTML = '<div style="font-size: 40px; margin-bottom: 15px;">❌</div><h2 style="color:#ef4444;">Erro</h2><p>Não foi possível carregar este evento.</p>';
+            }
+        }
+
+        function mostrarPix() {
+            document.getElementById('pagamentoOpcoes').style.display = 'none';
+            const areaPix = document.getElementById('areaPix');
+            areaPix.style.display = 'block';
+
+            if (configIgreja.qr_code_pix) {
+                const img = document.getElementById('imgQrCode');
+                img.src = configIgreja.qr_code_pix;
+                img.style.display = 'block';
+            } else {
+                document.getElementById('imgQrCode').style.display = 'none';
+            }
+
+            if (configIgreja.chave_pix) {
+                document.getElementById('txtChavePix').textContent = configIgreja.chave_pix;
+            }
+        }
+
+        function copiarPix() {
+            const chave = configIgreja.chave_pix;
+            if (!chave) return;
+
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(chave).then(() => {
+                    alert('Chave PIX copiada com sucesso!');
+                }).catch(() => {
+                    prompt('Copie a chave abaixo:', chave);
+                });
+            } else {
+                prompt('Copie a chave abaixo:', chave);
             }
         }
 
@@ -318,7 +416,6 @@
                         </div>
                     `;
                 } else if (tipo === 'grupo_pessoas') {
-                    // MUDANÇA AQUI: O min agora é "0"
                     html += `
                         <input type="number" class="resposta-input qtd-pessoas" data-pergunta-id="${perguntaId}" 
                                required placeholder="Quantidade" min="0" max="20"
@@ -355,9 +452,6 @@
             }
         }
 
-        // =======================================================
-        // GERA OS CAMPOS DE NOMES (Se qtd = 0, esconde a caixa)
-        // =======================================================
         function gerarNomesGrupo(inputQtd) {
             const qtd = parseInt(inputQtd.value) || 0;
             const grupo = inputQtd.closest('.pergunta-grupo');
@@ -449,7 +543,6 @@
                         const nomesInputs = grupo.querySelectorAll('.input-nome-acompanhante');
                         const nomes = Array.from(nomesInputs).map(input => input.value.trim()).filter(n => n);
                         
-                        // Se a pessoa preencheu 0 no grupo de pessoas, salvamos "0"
                         if (nomes.length === 0 && respostaFinal === '0') {
                              respostaFinal = '0';
                         } else {
