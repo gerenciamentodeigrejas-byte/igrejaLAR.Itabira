@@ -683,32 +683,58 @@
   // ==========================================
   // COMPARTILHAR NO WHATSAPP
   // ==========================================
-  function compartilharWhatsApp(id) {
+  async function compartilharWhatsApp(id) {
     const e = escalas.find(x => String(x.id) === String(id));
     if (!e) return;
 
     let dataFormatada = e.data || '';
     if (dataFormatada.includes('-')) {
-        const [ano, mes, dia] = dataFormatada.split('-');
-        dataFormatada = `${dia}/${mes}/${ano}`;
+      const [ano, mes, dia] = dataFormatada.split('-');
+      dataFormatada = `${dia}/${mes}/${ano}`;
     }
 
     let texto = `*⛪ Escala de Culto - Igreja Lar*\n\n`;
     texto += `*Data:* ${dataFormatada} às ${e.horario || '19:30'}\n`;
     texto += `*Tipo:* ${e.tipoculto || 'Culto'}\n\n`;
     texto += `*EQUIPE:*\n`;
-    
     if (e.nomeabertura) texto += `🙋 *Abertura:* ${e.nomeabertura}\n`;
     if (e.nomeofertorio) texto += `💰 *Ofertório:* ${e.nomeofertorio}\n`;
     if (e.nomeministrante) texto += `📖 *Palavra:* ${e.nomeministrante} (${e.tipoministrante || 'Ministro'})\n`;
     if (e.louvor) texto += `🎵 *Louvor:* ${e.louvor}\n`;
     if (e.danca) texto += `💃 *Dança:* ${e.danca}\n`;
     if (e.obreiros) texto += `🙏 *Obreiros:* ${e.obreiros}\n`;
-
     texto += `\n_Que Deus abençoe a todos!_`;
 
-    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`;
-    window.open(url, '_blank');
+    // 1) Tenta Web Share API (nativo no mobile)
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Escala de Culto', text: texto });
+        return;
+      } catch (err) {
+        // usuário cancelou ou não suportado → segue para fallback
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    // 2) Fallback: deep link + wa.me
+    const textoEncoded = encodeURIComponent(texto);
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+    if (isMobile) {
+      const a = document.createElement('a');
+      a.href = `whatsapp://send?text=${textoEncoded}`;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      setTimeout(() => {
+        window.location.href = `https://wa.me/?text=${textoEncoded}`;
+      }, 1200);
+    } else {
+      window.open(`https://wa.me/?text=${textoEncoded}`, '_blank', 'noopener,noreferrer');
+    }
   }
 
   async function toggleConcluido(id, novoEstado) {

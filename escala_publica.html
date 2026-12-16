@@ -112,7 +112,7 @@
 
   <div class="container">
     <div class="header">
-      <h1>Escala de Cultos</h1>
+      <h1>⛪ Escala de Cultos</h1>
       <p>Acompanhe a programação da nossa igreja</p>
     </div>
 
@@ -165,12 +165,15 @@
 
         if (error) throw error;
 
-        if (!data || data.length === 0) {
-          container.innerHTML = '<div class="empty-state"><div class="icon">🗓️</div><p>Nenhuma escala programada para este mês.</p></div>';
+        // FILTRO: remove escalas concluídas
+        const escalasAbertas = (data || []).filter(e => e.concluido !== true);
+
+        if (escalasAbertas.length === 0) {
+          container.innerHTML = '<div class="empty-state"><div class="icon">🗓️</div><p>Nenhuma escala em aberto para este mês.</p></div>';
           return;
         }
 
-        renderizarEscalas(data);
+        renderizarEscalas(escalasAbertas);
 
       } catch (err) {
         console.error("Erro ao carregar:", err);
@@ -191,14 +194,14 @@
         return `
           <div class="escala-card">
             <div class="card-header">
-              <div class="card-data">${dataFormatada.charAt(0).toUpperCase() + dataFormatada.slice(1)}</div>
-              <div class="card-tipo">${e.tipoculto || 'Culto'} • ${horario}</div>
+              <div class="card-data">📅 ${dataFormatada.charAt(0).toUpperCase() + dataFormatada.slice(1)}</div>
+              <div class="card-tipo">⛪ ${e.tipoculto || 'Culto'} • ${horario}</div>
             </div>
 
             <div class="info-grid">
               ${e.nomeabertura || e.abertura ? `
                 <div class="info-item">
-                  <div class="info-label">Abertura</div>
+                  <div class="info-label">🙋 Abertura</div>
                   <div class="info-value">
                     ${e.nomeabertura || e.abertura}
                     ${e.telefoneabertura ? `<span>📞 ${e.telefoneabertura}</span>` : ''}
@@ -208,7 +211,7 @@
 
               ${e.nomeofertorio || e.ofertorio ? `
                 <div class="info-item">
-                  <div class="info-label">Ofertório</div>
+                  <div class="info-label">💰 Ofertório</div>
                   <div class="info-value">
                     ${e.nomeofertorio || e.ofertorio}
                     ${e.telefoneofertorio ? `<span>📞 ${e.telefoneofertorio}</span>` : ''}
@@ -218,7 +221,7 @@
 
               ${e.nomeministrante || e.palavra ? `
                 <div class="info-item full">
-                  <div class="info-label">Ministração da Palavra</div>
+                  <div class="info-label">📖 Ministração da Palavra</div>
                   <div class="info-value">
                     ${e.nomeministrante || e.palavra}
                     <span>${e.tipoministrante ? e.tipoministrante : 'Ministro'} ${e.telefoneministrante ? ' • 📞 ' + e.telefoneministrante : ''}</span>
@@ -228,21 +231,21 @@
 
               ${e.louvor ? `
                 <div class="info-item">
-                  <div class="info-label">Louvor</div>
+                  <div class="info-label">🎵 Louvor</div>
                   <div class="info-value">${e.louvor}</div>
                 </div>
               ` : ''}
 
               ${e.danca ? `
                 <div class="info-item">
-                  <div class="info-label">Dança</div>
+                  <div class="info-label">💃 Dança</div>
                   <div class="info-value">${e.danca}</div>
                 </div>
               ` : ''}
 
               ${e.obreiros ? `
                 <div class="info-item full">
-                  <div class="info-label">Obreiros de Apoio</div>
+                  <div class="info-label">🙏 Obreiros de Apoio</div>
                   <div class="info-value" style="font-size: 0.9rem; font-weight: 500;">${e.obreiros}</div>
                 </div>
               ` : ''}

@@ -256,8 +256,11 @@
               dataFormatada: `${diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)}, ${dataFormatada}`,
               horario: c.horario || '19:30',
               detalhes: `
+                ${c.nomeabertura || c.abertura ? `<div>🙋 Abertura: <strong>${c.nomeabertura || c.abertura}</strong></div>` : ''}
+                ${c.nomeofertorio || c.ofertorio ? `<div>💰 Ofertório: <strong>${c.nomeofertorio || c.ofertorio}</strong></div>` : ''}
                 ${c.nomeministrante ? `<div>📖 Ministrante: <strong>${c.nomeministrante}</strong></div>` : ''}
                 ${c.louvor ? `<div>🎵 Louvor: <strong>${c.louvor}</strong></div>` : ''}
+                ${c.danca ? `<div>💃 Dança: <strong>${c.danca}</strong></div>` : ''}
                 ${obreirosTexto ? `<div>🙏 Obreiros: <strong>${obreirosTexto}</strong></div>` : ''}
               `,
               linkInscricao: null
