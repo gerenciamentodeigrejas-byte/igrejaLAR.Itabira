@@ -537,10 +537,11 @@
     const container = document.getElementById('listaPerguntas');
     const div = document.createElement('div');
     div.className = 'pergunta-item';
-    
-    let texto = '', tipo = 'texto', opcoes = '', condicional = '';
+
+    let texto = '', tipo = 'texto', opcoes = '', condicional = '', perguntaId = '';
 
     if (perguntaObj) {
+      perguntaId = perguntaObj.id || '';
       texto = perguntaObj.pergunta;
       tipo = perguntaObj.tipo || 'texto';
       opcoes = perguntaObj.opcoes || '';
@@ -568,6 +569,7 @@
         <input type="text" value="${texto}" class="input-pergunta" placeholder="Pergunta">
         <div style="font-size: 0.75rem; color: #64748b; margin-top: 4px;">
           Tipo: <strong>${labelTipo}</strong> ${extraInfo}
+          <input type="hidden" class="input-pergunta-id" value="${perguntaId}">
           <input type="hidden" class="input-pergunta-tipo" value="${tipo}">
           <input type="hidden" class="input-pergunta-opcoes" value="${opcoes}">
           <input type="hidden" class="input-pergunta-condicional" value="${condicional}">
@@ -583,7 +585,7 @@
     document.getElementById('novaPerguntaTipo').value = 'texto';
     toggleOpcoesPergunta();
   }
-
+  
   function limparPerguntas() {
     document.getElementById('listaPerguntas').innerHTML = '';
   }
@@ -601,29 +603,74 @@
 
   async function salvarPerguntas(eventoId) {
     const itens = document.querySelectorAll('.pergunta-item');
-    const novasPerguntas = [];
 
+    // 1) Busca as perguntas já existentes no banco
+    const { data: existentes } = await db
+      .from('gerenciamento_igrejas_evento_perguntas')
+      .select('id')
+      .eq('evento_id', eventoId);
+
+    const idsExistentes = (existentes || []).map(p => p.id);
+
+    // 2) Coleta os dados da tela
+    const perguntasTela = [];
     itens.forEach(item => {
       const pergunta = item.querySelector('.input-pergunta').value.trim();
+      const id = item.querySelector('.input-pergunta-id')?.value || '';
       const tipo = item.querySelector('.input-pergunta-tipo').value;
       const opcoes = item.querySelector('.input-pergunta-opcoes').value.trim();
       const pergunta_condicional = item.querySelector('.input-pergunta-condicional').value.trim();
-      
+
       if (pergunta) {
-        novasPerguntas.push({ 
-          evento_id: eventoId, 
-          pergunta, 
-          tipo, 
+        perguntasTela.push({
+          id: id ? Number(id) : null,
+          evento_id: eventoId,
+          pergunta,
+          tipo,
           opcoes: opcoes || null,
           pergunta_condicional: pergunta_condicional || null
         });
       }
     });
 
-    await db.from('gerenciamento_igrejas_evento_perguntas').delete().eq('evento_id', eventoId);
+    // 3) Atualiza as perguntas que já existem (mantém o ID → mantém as respostas)
+    const paraAtualizar = perguntasTela.filter(p => p.id);
+    for (const p of paraAtualizar) {
+      await db
+        .from('gerenciamento_igrejas_evento_perguntas')
+        .update({
+          pergunta: p.pergunta,
+          tipo: p.tipo,
+          opcoes: p.opcoes,
+          pergunta_condicional: p.pergunta_condicional
+        })
+        .eq('id', p.id);
+    }
 
-    if (novasPerguntas.length > 0) {
-      await db.from('gerenciamento_igrejas_evento_perguntas').insert(novasPerguntas);
+    // 4) Insere as novas perguntas (sem id)
+    const paraInserir = perguntasTela
+      .filter(p => !p.id)
+      .map(p => ({
+        evento_id: eventoId,
+        pergunta: p.pergunta,
+        tipo: p.tipo,
+        opcoes: p.opcoes,
+        pergunta_condicional: p.pergunta_condicional
+      }));
+
+    if (paraInserir.length > 0) {
+      await db.from('gerenciamento_igrejas_evento_perguntas').insert(paraInserir);
+    }
+
+    // 5) Só apaga as perguntas que o usuário removeu explicitamente da tela
+    const idsMantidos = perguntasTela.filter(p => p.id).map(p => p.id);
+    const idsParaRemover = idsExistentes.filter(id => !idsMantidos.includes(id));
+
+    if (idsParaRemover.length > 0) {
+      await db
+        .from('gerenciamento_igrejas_evento_perguntas')
+        .delete()
+        .in('id', idsParaRemover);
     }
   }
 
