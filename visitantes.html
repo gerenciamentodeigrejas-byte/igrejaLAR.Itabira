@@ -226,7 +226,6 @@
   let visitantesFiltrados = [];
 
   async function initVisitantes() {
-    if (!window.currentUser) return;
 
     // Pega a data de hoje e coloca no filtro
     const hoje = new Date();
@@ -456,12 +455,16 @@
     let tentativas = 0;
     const verificar = setInterval(() => {
       tentativas++;
-      if (window.currentUser) {
+      if (typeof db !== 'undefined') {
         clearInterval(verificar);
         initVisitantes();
       }
-      if (tentativas > 25) clearInterval(verificar);
-    }, 200);
+      if (tentativas > 50) {
+        clearInterval(verificar);
+        document.getElementById('listaVisitantes').innerHTML =
+          '<div class="empty-state"><div class="icone">❌</div><p>Não foi possível conectar ao banco de dados.</p></div>';
+      }
+    }, 100);
   });
 </script>
 </body>

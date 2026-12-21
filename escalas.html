@@ -352,7 +352,6 @@
   let secaoAtualAdd = '';
 
   async function initEscalas() {
-    if (!window.currentUser) return;
     
     const hoje = new Date();
     const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
@@ -895,12 +894,16 @@
     let tentativas = 0;
     const verificar = setInterval(() => {
       tentativas++;
-      if (window.currentUser) {
+      if (typeof db !== 'undefined') {
         clearInterval(verificar);
         initEscalas();
       }
-      if (tentativas > 25) clearInterval(verificar);
-    }, 200);
+      if (tentativas > 50) {
+        clearInterval(verificar);
+        document.getElementById('listaEscalas').innerHTML =
+          '<p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Erro ao conectar ao banco.</p>';
+      }
+    }, 100);
   });
 </script>
 </body>
