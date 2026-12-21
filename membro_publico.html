@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atualizar Cadastro - Igreja Lar</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<style>
+  :root {
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --bg: #f8fafc;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 20px; min-height: 100vh; display: flex; justify-content: center; }
+  .wrap { width: 100%; max-width: 700px; }
+
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.08);
+    border: 1px solid var(--border);
+  }
+
+  .header {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    color: white;
+    padding: 30px 20px;
+    text-align: center;
+  }
+  .header h1 { font-size: 1.5rem; margin-bottom: 6px; font-weight: 800; }
+  .header p { font-size: 0.9rem; opacity: 0.9; }
+
+  .body-area { padding: 25px; }
+
+  .form-section { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 15px; }
+  .form-section h3 { font-size: 0.85rem; color: var(--primary); margin: 0 0 12px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
+  .form-row:last-child { margin-bottom: 0; }
+
+  .field label { display: block; font-size: 0.78rem; font-weight: 600; color: #475569; margin-bottom: 4px; }
+  .field input, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; background: #fff; color: var(--text); }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,0.1); }
+
+  .btn-submit {
+    width: 100%; padding: 14px; background: var(--primary); color: white;
+    border: none; border-radius: 10px; font-weight: 700; font-size: 1rem;
+    cursor: pointer; transition: 0.2s; margin-top: 10px;
+    box-shadow: 0 4px 12px rgba(79,70,229,0.3);
+  }
+  .btn-submit:hover { background: var(--primary-hover); transform: translateY(-1px); }
+  .btn-submit:disabled { background: #94a3b8; cursor: not-allowed; transform: none; box-shadow: none; }
+
+  .msg-erro { background: #fee2e2; color: #991b1b; padding: 20px; border-radius: 10px; font-weight: 600; text-align: center; line-height: 1.5; }
+  .msg-ok { background: #d1fae5; color: #065f46; padding: 30px 20px; border-radius: 10px; text-align: center; line-height: 1.5; }
+  .msg-ok h2 { margin-bottom: 10px; font-size: 1.4rem; }
+  .msg-ok p { font-size: 0.95rem; }
+
+  .loading-box { text-align: center; padding: 40px 20px; color: var(--muted); }
+
+  .filho-item {
+    display: flex; gap: 10px; align-items: center;
+    background: #fff; padding: 10px; border-radius: 8px;
+    border: 1px solid #e2e8f0; margin-bottom: 8px;
+  }
+  .filho-item input { padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.85rem; }
+  .filho-item input.nome { flex: 1; }
+  .filho-item input.data { width: 140px; }
+  .btn-remover-filho {
+    background: #fee2e2; color: #dc2626; border: none; width: 34px; height: 34px;
+    border-radius: 8px; cursor: pointer; font-size: 1.1rem; font-weight: bold;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .btn-add-filho {
+    width: 100%; padding: 10px; border: 1px dashed var(--primary);
+    background: #f0fdf4; color: var(--primary); border-radius: 8px;
+    font-weight: 600; cursor: pointer; font-size: 0.9rem; margin-top: 6px;
+  }
+  .btn-add-filho:hover { background: #e0e7ff; }
+
+  /* ===== FOTO ===== */
+  .foto-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+  }
+  .foto-preview {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: #e0e7ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--primary);
+    overflow: hidden;
+    border: 3px solid #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    flex-shrink: 0;
+  }
+  .foto-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .foto-acoes {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .btn-foto {
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: 0.2s;
+  }
+  .btn-foto:hover { background: #f1f5f9; }
+  .btn-foto.primary {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+  }
+  .btn-foto.primary:hover { background: var(--primary-hover); }
+  .btn-foto:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .foto-status {
+    font-size: 0.8rem;
+    color: var(--muted);
+    text-align: center;
+  }
+  .foto-status.ok { color: #16a34a; font-weight: 600; }
+  .foto-status.erro { color: #dc2626; font-weight: 600; }
+
+  input[type="file"].hidden-input { display: none; }
+
+  @media (max-width: 600px) {
+    body { padding: 12px; }
+    .form-row, .form-row.triple { grid-template-columns: 1fr; }
+    .filho-item { flex-wrap: wrap; }
+    .filho-item input.data { width: 100%; }
+  }
+</style>
+</head>
+<body data-page="membro_publico">
+
+<div class="wrap">
+  <div class="card">
+    <div class="header">
+      <h1>⛪ Atualizar Cadastro</h1>
+      <p>Confira seus dados e mantenha tudo em dia</p>
+    </div>
+    <div class="body-area" id="areaConteudo">
+      <div class="loading-box">⏳ Validando link...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const BUCKET_FOTOS = 'fotos-membros';
+  const SUPABASE_URL_STORAGE = 'https://tzolokxetilunyfzovav.supabase.co/storage/v1/object/public/' + BUCKET_FOTOS + '/';
+
+  let membroAtual = null;
+  let filhosForm = [];
+  let novaFotoUrl = null;   // URL da foto se o membro subiu uma nova (só vai pro banco no submit)
+  let fotoAtualUrl = null;  // URL que já existe no banco
+  const tokenUrl = new URLSearchParams(window.location.search).get('token');
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[c]));
+  }
+
+  function formatarDataParaInput(dataStr) {
+    if (!dataStr) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dataStr)) return dataStr;
+    if (dataStr.includes('T')) return dataStr.split('T')[0];
+    if (dataStr.includes('/')) {
+      const [dia, mes, ano] = dataStr.split('/');
+      return `${ano}-${mes.padStart(2,'0')}-${dia.padStart(2,'0')}`;
+    }
+    return '';
+  }
+
+  async function iniciar() {
+    const area = document.getElementById('areaConteudo');
+
+    if (!tokenUrl) {
+      area.innerHTML = `<div class="msg-erro">❌ Link inválido.<br>Token não informado.</div>`;
+      return;
+    }
+
+    try {
+      const { data, error } = await db
+        .from('gerenciamento_igrejas_membros')
+        .select('*')
+        .eq('edit_token', tokenUrl)
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!data) {
+        area.innerHTML = `<div class="msg-erro">❌ Link não encontrado ou inválido.</div>`;
+        return;
+      }
+
+      if (data.edit_token_used) {
+        area.innerHTML = `<div class="msg-erro">❌ Este link já foi utilizado.<br>Peça um novo link à igreja.</div>`;
+        return;
+      }
+
+      if (data.edit_token_expires && new Date(data.edit_token_expires) < new Date()) {
+        area.innerHTML = `<div class="msg-erro">❌ Este link expirou (validade de 24 horas).<br>Peça um novo link à igreja.</div>`;
+        return;
+      }
+
+      membroAtual = data;
+      fotoAtualUrl = data.foto_url || null;
+
+      filhosForm = [];
+      if (membroAtual.filhos && Array.isArray(membroAtual.filhos)) {
+        filhosForm = membroAtual.filhos.map(f => ({
+          nome: f.nome || '',
+          data: formatarDataParaInput(f.data)
+        }));
+      }
+
+      renderizarFormulario();
+
+    } catch (err) {
+      console.error(err);
+      area.innerHTML = `<div class="msg-erro">❌ Erro ao validar o link.<br>${escapeHtml(err.message)}</div>`;
+    }
+  }
+
+  function renderizarFormulario() {
+    const m = membroAtual;
+    const area = document.getElementById('areaConteudo');
+
+    const iniciais = (m.nome ? m.nome[0] : '') + (m.sobrenome ? m.sobrenome[0] : '');
+    const temFoto = !!fotoAtualUrl;
+
+    area.innerHTML = `
+      <form id="formPublico">
+
+        <!-- ===== FOTO ===== -->
+        <div class="form-section">
+          <h3>Foto de Perfil</h3>
+          <div class="foto-container">
+            <div class="foto-preview" id="fotoPreview">
+              ${temFoto
+                ? `<img src="${escapeHtml(fotoAtualUrl)}" alt="Foto">`
+                : `<span>${escapeHtml(iniciais.toUpperCase() || '📷')}</span>`
+              }
+            </div>
+            <div class="foto-acoes">
+              <button type="button" class="btn-foto primary" onclick="document.getElementById('inputFoto').click()">📷 Escolher Foto</button>
+              ${temFoto ? `<button type="button" class="btn-foto" onclick="removerFoto()">🗑️ Remover Foto</button>` : ''}
+            </div>
+            <input type="file" id="inputFoto" class="hidden-input" accept="image/*" onchange="selecionarFoto(this)">
+            <div class="foto-status" id="fotoStatus">
+              ${temFoto ? 'Foto atual será mantida se você não trocar.' : 'Nenhuma foto cadastrada.'}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Dados Pessoais</h3>
+          <div class="form-row triple">
+            <div class="field">
+              <label>Nome *</label>
+              <input type="text" id="pNome" required value="${escapeHtml(m.nome || '')}">
+            </div>
+            <div class="field">
+              <label>Sobrenome</label>
+              <input type="text" id="pSobrenome" value="${escapeHtml(m.sobrenome || '')}">
+            </div>
+            <div class="field">
+              <label>Sexo</label>
+              <select id="pSexo">
+                <option value="">Selecione...</option>
+                <option value="Masculino" ${m.sexo === 'Masculino' ? 'selected' : ''}>Masculino</option>
+                <option value="Feminino" ${m.sexo === 'Feminino' ? 'selected' : ''}>Feminino</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row triple">
+            <div class="field">
+              <label>CPF</label>
+              <input type="text" id="pCpf" value="${escapeHtml(m.cpf || '')}">
+            </div>
+            <div class="field">
+              <label>RG</label>
+              <input type="text" id="pRg" value="${escapeHtml(m.rg || '')}">
+            </div>
+            <div class="field">
+              <label>Data de Nascimento</label>
+              <input type="date" id="pNascimento" value="${formatarDataParaInput(m.data_nascimento)}">
+            </div>
+          </div>
+
+          <div class="form-row triple">
+            <div class="field">
+              <label>Estado Civil</label>
+              <select id="pEstadoCivil">
+                <option value="">Selecione...</option>
+                <option value="Solteiro(a)" ${m.estado_civil === 'Solteiro(a)' ? 'selected' : ''}>Solteiro(a)</option>
+                <option value="Casado(a)" ${m.estado_civil === 'Casado(a)' ? 'selected' : ''}>Casado(a)</option>
+                <option value="Divorciado(a)" ${m.estado_civil === 'Divorciado(a)' ? 'selected' : ''}>Divorciado(a)</option>
+                <option value="Viúvo(a)" ${m.estado_civil === 'Viúvo(a)' ? 'selected' : ''}>Viúvo(a)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Profissão</label>
+              <input type="text" id="pProfissao" value="${escapeHtml(m.ocupacao_profissional || '')}">
+            </div>
+            <div class="field">
+              <label>Cargo / Função</label>
+              <select id="pCargo">
+                <option value="Membro" ${m.cargo_exercido === 'Membro' || !m.cargo_exercido ? 'selected' : ''}>Membro</option>
+                <option value="Diácono" ${m.cargo_exercido === 'Diácono' ? 'selected' : ''}>Diácono</option>
+                <option value="Presbítero" ${m.cargo_exercido === 'Presbítero' ? 'selected' : ''}>Presbítero</option>
+                <option value="Evangelista" ${m.cargo_exercido === 'Evangelista' ? 'selected' : ''}>Evangelista</option>
+                <option value="Pastor" ${m.cargo_exercido === 'Pastor' ? 'selected' : ''}>Pastor</option>
+                <option value="Missionário" ${m.cargo_exercido === 'Missionário' ? 'selected' : ''}>Missionário</option>
+                <option value="Outros" ${m.cargo_exercido === 'Outros' ? 'selected' : ''}>Outros</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Contato</h3>
+          <div class="form-row triple">
+            <div class="field">
+              <label>Telefone / WhatsApp</label>
+              <input type="text" id="pTelefone" value="${escapeHtml(m.telefone || '')}">
+            </div>
+            <div class="field">
+              <label>E-mail</label>
+              <input type="email" id="pEmail" value="${escapeHtml(m.email || '')}">
+            </div>
+            <div class="field">
+              <label>Rede Social</label>
+              <input type="text" id="pRedeSocial" value="${escapeHtml(m.rede_social || '')}">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Endereço</h3>
+          <div class="form-row">
+            <div class="field">
+              <label>Rua</label>
+              <input type="text" id="pRua" value="${escapeHtml(m.rua || '')}">
+            </div>
+            <div class="field">
+              <label>Número</label>
+              <input type="text" id="pNumero" value="${escapeHtml(m.numero || '')}">
+            </div>
+          </div>
+          <div class="form-row triple">
+            <div class="field">
+              <label>Bairro</label>
+              <input type="text" id="pBairro" value="${escapeHtml(m.bairro || '')}">
+            </div>
+            <div class="field">
+              <label>Cidade</label>
+              <input type="text" id="pCidade" value="${escapeHtml(m.cidade || '')}">
+            </div>
+            <div class="field">
+              <label>Complemento</label>
+              <input type="text" id="pComplemento" value="${escapeHtml(m.complemento || '')}">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Filiação e Dados Eclesiásticos</h3>
+          <div class="form-row">
+            <div class="field">
+              <label>Nome do Pai</label>
+              <input type="text" id="pPai" value="${escapeHtml(m.nome_pai || '')}">
+            </div>
+            <div class="field">
+              <label>Nome da Mãe</label>
+              <input type="text" id="pMae" value="${escapeHtml(m.nome_mae || '')}">
+            </div>
+          </div>
+          <div class="form-row triple">
+            <div class="field">
+              <label>Data de Batismo</label>
+              <input type="date" id="pDataBatismo" value="${formatarDataParaInput(m.data_batismo)}">
+            </div>
+            <div class="field">
+              <label>Igreja de Batismo</label>
+              <input type="text" id="pIgrejaBatismo" value="${escapeHtml(m.igreja_batismo || '')}">
+            </div>
+            <div class="field">
+              <label>Pastor de Batismo</label>
+              <input type="text" id="pPastorBatismo" value="${escapeHtml(m.pastor_batismo || '')}">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field">
+              <label>Igreja Anterior</label>
+              <input type="text" id="pIgrejaAnterior" value="${escapeHtml(m.igreja_anterior || '')}">
+            </div>
+            <div class="field">
+              <label>Data de União ao Ministério</label>
+              <input type="date" id="pDataUniao" value="${formatarDataParaInput(m.data_uniao_ministerio)}">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <h3>Família</h3>
+          <div class="form-row single">
+            <div class="field">
+              <label>Nome do Cônjuge</label>
+              <input type="text" id="pConjuge" value="${escapeHtml(m.conjuge || '')}">
+            </div>
+          </div>
+
+          <div style="margin-top: 15px; border-top: 1px dashed #cbd5e1; padding-top: 15px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <label style="font-weight: 600; color: #475569; font-size: 0.85rem;">Filhos</label>
+            </div>
+            <div id="listaFilhosPublico"></div>
+            <button type="button" class="btn-add-filho" onclick="adicionarFilho()">+ Adicionar Filho</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="btnSalvarPublico">✅ Salvar Alterações</button>
+
+      </form>
+    `;
+
+    renderizarFilhos();
+    document.getElementById('formPublico').addEventListener('submit', salvarAlteracoes);
+  }
+
+  // ==========================================
+  // UPLOAD DA FOTO
+  // ==========================================
+  async function selecionarFoto(input) {
+    const file = input.files[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      alert('Escolha um arquivo de imagem.');
+      input.value = '';
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      alert('Imagem muito grande (máx. 5 MB).');
+      input.value = '';
+      return;
+    }
+
+    const statusEl = document.getElementById('fotoStatus');
+    statusEl.className = 'foto-status';
+    statusEl.textContent = '⏳ Enviando foto...';
+
+    try {
+      // Gera nome único: token + timestamp + extensão
+      const ext = file.name.split('.').pop().toLowerCase() || 'jpg';
+      const nomeArquivo = `${membroAtual.id}_${Date.now()}.${ext}`;
+
+      const { error: errUpload } = await db.storage
+        .from(BUCKET_FOTOS)
+        .upload(nomeArquivo, file, {
+          cacheControl: '3600',
+          upsert: false,
+          contentType: file.type
+        });
+
+      if (errUpload) throw errUpload;
+
+      // Pega URL pública
+      const { data: urlData } = db.storage
+        .from(BUCKET_FOTOS)
+        .getPublicUrl(nomeArquivo);
+
+      novaFotoUrl = urlData.publicUrl;
+
+      // Atualiza preview
+      document.getElementById('fotoPreview').innerHTML = `<img src="${escapeHtml(novaFotoUrl)}" alt="Nova foto">`;
+
+      statusEl.className = 'foto-status ok';
+      statusEl.textContent = '✅ Foto enviada! Clique em "Salvar Alterações" para confirmar.';
+
+      // Mostra botão de remover, se ainda não existe
+      const acoes = document.querySelector('.foto-acoes');
+      if (!acoes.querySelector('button[onclick="removerFoto()"]')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-foto';
+        btn.innerHTML = '🗑️ Remover Foto';
+        btn.onclick = removerFoto;
+        acoes.appendChild(btn);
+      }
+
+    } catch (err) {
+      console.error('Erro no upload:', err);
+      statusEl.className = 'foto-status erro';
+      statusEl.textContent = '❌ Erro ao enviar foto: ' + err.message;
+      input.value = '';
+    }
+  }
+
+  function removerFoto() {
+    novaFotoUrl = null;
+    document.getElementById('fotoPreview').innerHTML = `<span>${escapeHtml(
+      (membroAtual.nome ? membroAtual.nome[0] : '') +
+      (membroAtual.sobrenome ? membroAtual.sobrenome[0] : '')
+    ).toUpperCase() || '📷'}</span>`;
+    document.getElementById('fotoStatus').className = 'foto-status';
+    document.getElementById('fotoStatus').textContent = 'Foto será removida ao salvar.';
+
+    // Remove botão de remover
+    const acoes = document.querySelector('.foto-acoes');
+    const btnRemover = acoes.querySelector('button[onclick="removerFoto()"]');
+    if (btnRemover) btnRemover.remove();
+  }
+
+  // ==========================================
+  // FILHOS
+  // ==========================================
+  function renderizarFilhos() {
+    const container = document.getElementById('listaFilhosPublico');
+    if (!container) return;
+
+    if (filhosForm.length === 0) {
+      container.innerHTML = '<p style="font-size: 0.8rem; color: #94a3b8; padding: 6px 0;">Nenhum filho cadastrado.</p>';
+      return;
+    }
+
+    container.innerHTML = filhosForm.map((f, idx) => `
+      <div class="filho-item">
+        <input type="text" class="nome" placeholder="Nome do filho" value="${escapeHtml(f.nome || '')}"
+               onchange="atualizarFilho(${idx}, 'nome', this.value)">
+        <input type="date" class="data" value="${f.data || ''}"
+               onchange="atualizarFilho(${idx}, 'data', this.value)">
+        <button type="button" class="btn-remover-filho" onclick="removerFilho(${idx})">&times;</button>
+      </div>
+    `).join('');
+  }
+
+  function adicionarFilho() {
+    filhosForm.push({ nome: '', data: '' });
+    renderizarFilhos();
+  }
+
+  function removerFilho(index) {
+    filhosForm.splice(index, 1);
+    renderizarFilhos();
+  }
+
+  function atualizarFilho(index, campo, valor) {
+    filhosForm[index][campo] = valor;
+  }
+
+  // ==========================================
+  // SALVAR ALTERAÇÕES (inclui foto)
+  // ==========================================
+  async function salvarAlteracoes(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnSalvarPublico');
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+
+    // Decide qual foto vai para o banco:
+    // - Se o membro subiu uma nova (novaFotoUrl), usa ela
+    // - Se não subiu nova, mantém a que já estava (fotoAtualUrl)
+    // - Se clicou em "Remover Foto", novaFotoUrl é null e fotoAtualUrl era preenchida, então fica null
+    let fotoFinal = fotoAtualUrl;
+
+    if (novaFotoUrl) {
+      fotoFinal = novaFotoUrl;
+    } else if (fotoAtualUrl && document.getElementById('fotoStatus').textContent.includes('removida')) {
+      fotoFinal = null;
+    }
+
+    const payload = {
+      nome: document.getElementById('pNome').value.trim(),
+      sobrenome: document.getElementById('pSobrenome').value.trim() || null,
+      sexo: document.getElementById('pSexo').value || null,
+      cpf: document.getElementById('pCpf').value.trim() || null,
+      rg: document.getElementById('pRg').value.trim() || null,
+      data_nascimento: document.getElementById('pNascimento').value || null,
+      estado_civil: document.getElementById('pEstadoCivil').value || null,
+      ocupacao_profissional: document.getElementById('pProfissao').value.trim() || null,
+      cargo_exercido: document.getElementById('pCargo').value || 'Membro',
+      telefone: document.getElementById('pTelefone').value.trim() || null,
+      email: document.getElementById('pEmail').value.trim() || null,
+      rede_social: document.getElementById('pRedeSocial').value.trim() || null,
+      rua: document.getElementById('pRua').value.trim() || null,
+      numero: document.getElementById('pNumero').value.trim() || null,
+      bairro: document.getElementById('pBairro').value.trim() || null,
+      cidade: document.getElementById('pCidade').value.trim() || null,
+      complemento: document.getElementById('pComplemento').value.trim() || null,
+      nome_pai: document.getElementById('pPai').value.trim() || null,
+      nome_mae: document.getElementById('pMae').value.trim() || null,
+      data_batismo: document.getElementById('pDataBatismo').value || null,
+      igreja_batismo: document.getElementById('pIgrejaBatismo').value.trim() || null,
+      pastor_batismo: document.getElementById('pPastorBatismo').value.trim() || null,
+      igreja_anterior: document.getElementById('pIgrejaAnterior').value.trim() || null,
+      data_uniao_ministerio: document.getElementById('pDataUniao').value || null,
+      conjuge: document.getElementById('pConjuge').value.trim() || null,
+      foto_url: fotoFinal,
+      filhos: filhosForm,
+      quantidade_filhos: filhosForm.length,
+      edit_token_used: true
+    };
+
+    try {
+      const { error } = await db
+        .from('gerenciamento_igrejas_membros')
+        .update(payload)
+        .eq('edit_token', tokenUrl);
+
+      if (error) throw error;
+
+      document.getElementById('areaConteudo').innerHTML = `
+        <div class="msg-ok">
+          <h2>✅ Cadastro atualizado!</h2>
+          <p>Obrigado por manter seus dados em dia.</p>
+          <p style="margin-top: 12px; font-size: 0.85rem; opacity: 0.9;">
+            Este link não funcionará novamente. Se precisar editar de novo, solicite um novo link à igreja.
+          </p>
+        </div>
+      `;
+
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao salvar: ' + err.message);
+      btn.disabled = false;
+      btn.textContent = '✅ Salvar Alterações';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (typeof db !== 'undefined') {
+        clearInterval(verificar);
+        iniciar();
+      }
+      if (tentativas > 50) {
+        clearInterval(verificar);
+        document.getElementById('areaConteudo').innerHTML =
+          `<div class="msg-erro">❌ Não foi possível conectar ao banco de dados.</div>`;
+      }
+    }, 100);
+  });
+</script>
+</body>
+</html>

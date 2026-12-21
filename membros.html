@@ -16,24 +16,20 @@
   }
 
   .membros-page { padding: 20px; max-width: 1100px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  
   .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
   .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
   .btn-primary { background: var(--primary); color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
   .btn-primary:hover { background: var(--primary-hover); }
 
-  /* Barra de Busca */
   .search-bar { background: #fff; padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; display: flex; gap: 15px; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.02); flex-wrap: wrap; }
   .search-bar input { flex: 1; min-width: 200px; padding: 10px 15px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem; outline: none; }
   .search-bar input:focus { border-color: var(--primary); }
   .btn-toggle-inativos { padding: 10px 15px; background: #f1f5f9; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
   .btn-toggle-inativos.active { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
 
-  /* Lista de Membros */
   .membros-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
   .membro-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 15px; transition: 0.2s; position: relative; overflow: hidden; }
   .membro-card:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
-  
   .membro-card.inativo { opacity: 0.7; background: #f8fafc; border-style: dashed; }
   .membro-card.inativo::before { content: 'INATIVO'; position: absolute; top: 10px; right: -25px; background: #ef4444; color: white; font-size: 0.65rem; font-weight: bold; padding: 3px 25px; transform: rotate(45deg); }
 
@@ -47,23 +43,24 @@
   .membro-details { font-size: 0.85rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 5px; border-top: 1px solid var(--border); padding-top: 15px; }
   .membro-details span { display: flex; align-items: center; gap: 8px; }
   
-  .membro-actions { display: flex; gap: 10px; margin-top: auto; }
-  .btn-icon { flex: 1; padding: 8px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 5px; }
+  .membro-actions { display: flex; gap: 8px; margin-top: auto; flex-wrap: wrap; }
+  .btn-icon { flex: 1; min-width: 80px; padding: 8px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 0.85rem; }
   .btn-icon:hover { background: #f1f5f9; }
   .btn-icon.danger { color: #ef4444; border-color: #fee2e2; }
   .btn-icon.danger:hover { background: #fee2e2; }
   .btn-icon.success { color: #10b981; border-color: #d1fae5; }
   .btn-icon.success:hover { background: #d1fae5; }
+  .btn-icon.link { color: #4f46e5; border-color: #c7d2fe; background: #eef2ff; }
+  .btn-icon.link:hover { background: #e0e7ff; }
+  .btn-icon.whatsapp { color: #25D366; border-color: #dcfce7; background: #f0fdf4; }
+  .btn-icon.whatsapp:hover { background: #dcfce7; }
 
-  /* Modal */
   .modal-content.large { max-width: 700px; }
   .form-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
   .form-section h3 { font-size: 0.95rem; color: var(--primary); margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 0.5px; }
-  
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
   .form-row.single { grid-template-columns: 1fr; }
   .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
-  
   .field label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
   .field input, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; box-sizing: border-box; }
   .field input:focus, .field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
@@ -299,9 +296,7 @@
               <label style="font-weight: 600; color: #475569;">Filhos</label>
               <button type="button" class="btn-primary" style="padding: 5px 10px; font-size: 0.8rem;" onclick="adicionarFilhoForm()">+ Adicionar Filho</button>
             </div>
-            <div id="listaFilhosForm" style="display: flex; flex-direction: column; gap: 10px;">
-              <!-- Filhos injetados via JS -->
-            </div>
+            <div id="listaFilhosForm" style="display: flex; flex-direction: column; gap: 10px;"></div>
           </div>
         </div>
 
@@ -328,8 +323,9 @@
 <script src="app.js"></script>
 <script>
   const IGREJA_ID = window.igrejaAtualId || 2;
+  const URL_BASE_PUBLICA = 'https://gerenciamentodeigrejas-byte.github.io/igrejaLAR.Itabira/';
   let membros = [];
-  let mostrarInativos = false; 
+  let mostrarInativos = false;
   let filhosForm = [];
 
   function formatarDataBR(dataStr) {
@@ -378,7 +374,7 @@
     
     let filtrados = membros.filter(m => {
       const isInativo = m.ativo === false;
-      if (!mostrarInativos && isInativo) return false; 
+      if (!mostrarInativos && isInativo) return false;
       return true;
     });
 
@@ -399,17 +395,29 @@
     container.innerHTML = filtrados.map(m => {
       const nomeCompleto = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
       const iniciais = m.nome.charAt(0) + (m.sobrenome ? m.sobrenome.charAt(0) : '');
-      const fotoHtml = m.foto_url 
-        ? `<img src="${m.foto_url}" alt="${nomeCompleto}">` 
+      const fotoHtml = m.foto_url
+        ? `<img src="${m.foto_url}" alt="${nomeCompleto}">`
         : iniciais.toUpperCase();
-      
+
       const isInativo = m.ativo === false;
       const classCard = isInativo ? 'membro-card inativo' : 'membro-card';
 
-      // Usando event.stopPropagation para garantir que o clique não seja perdido
-      const btnAcao = isInativo 
+      const btnAcao = isInativo
         ? `<button type="button" class="btn-icon success" onclick="mudarStatusMembro(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}', true)">🔄 Reativar</button>`
         : `<button type="button" class="btn-icon danger" onclick="mudarStatusMembro(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}', false)">🗑️ Desativar</button>`;
+
+      const linkAtivo = m.edit_token
+        && m.edit_token_expires
+        && new Date(m.edit_token_expires) > new Date()
+        && !m.edit_token_used;
+
+      const btnLink = linkAtivo
+        ? `<button type="button" class="btn-icon link" onclick="copiarLinkEdicao(event, '${m.edit_token}', '${nomeCompleto.replace(/'/g, "\\'")}')" title="Link válido até ${new Date(m.edit_token_expires).toLocaleString('pt-BR')}">🔗 Copiar Link</button>`
+        : `<button type="button" class="btn-icon link" onclick="gerarLinkEdicao(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}')">🔗 Gerar Link</button>`;
+
+      const btnWhats = m.telefone
+        ? `<button type="button" class="btn-icon whatsapp" onclick="enviarLinkWhatsApp(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}', '${m.telefone.replace(/'/g, "\\'")}')" title="Enviar link pelo WhatsApp">📱 WhatsApp</button>`
+        : '';
 
       return `
         <div class="${classCard}">
@@ -425,10 +433,13 @@
             ${m.telefone ? `<span>📞 ${m.telefone}</span>` : ''}
             ${m.data_nascimento ? `<span>🎂 ${formatarDataBR(m.data_nascimento)}</span>` : ''}
             <span>Status: <strong style="color: ${isInativo ? '#ef4444' : '#10b981'};">${isInativo ? 'Inativo' : 'Ativo'}</strong></span>
+            ${linkAtivo ? `<span style="color:#4f46e5; font-weight:600;">🔗 Link ativo até ${new Date(m.edit_token_expires).toLocaleString('pt-BR')}</span>` : ''}
           </div>
           
           <div class="membro-actions">
             <button type="button" class="btn-icon" onclick="abrirModalMembro('${m.id}')">✏️ Editar</button>
+            ${btnLink}
+            ${btnWhats}
             ${btnAcao}
           </div>
         </div>
@@ -440,30 +451,25 @@
     renderizarLista();
   }
 
-  // ===== CONTROLE DE FILHOS (JSON) =====
+  // ===== CONTROLE DE FILHOS =====
   function adicionarFilhoForm(nome = '', data = '') {
     filhosForm.push({ nome, data });
     renderizarFilhosForm();
   }
-
   function removerFilhoForm(index) {
     filhosForm.splice(index, 1);
     renderizarFilhosForm();
   }
-
   function atualizarFilhoForm(index, campo, valor) {
     filhosForm[index][campo] = valor;
   }
-
   function renderizarFilhosForm() {
     const container = document.getElementById('listaFilhosForm');
     if (!container) return;
-
     if (filhosForm.length === 0) {
       container.innerHTML = '<p style="font-size: 0.8rem; color: #94a3b8;">Nenhum filho cadastrado.</p>';
       return;
     }
-
     container.innerHTML = filhosForm.map((f, index) => `
       <div style="display: flex; gap: 10px; align-items: center; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
         <input type="text" placeholder="Nome do filho" value="${f.nome || ''}" 
@@ -477,41 +483,24 @@
     `).join('');
   }
 
-    // Função mágica para consertar a data antes de jogar no input
   function formatarDataParaInput(dataStr) {
     if (!dataStr) return '';
-    
-    // Se já estiver no formato correto (AAAA-MM-DD), retorna como está
-    if (/^\d{4}-\d{2}-\d{2}$/.test(dataStr)) {
-      return dataStr;
-    }
-    
-    // Se vier com hora (AAAA-MM-DDTHH...), corta a hora
-    if (dataStr.includes('T')) {
-      return dataStr.split('T')[0];
-    }
-
-    // Se vier no formato brasileiro (DD/MM/AAAA), inverte
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dataStr)) return dataStr;
+    if (dataStr.includes('T')) return dataStr.split('T')[0];
     if (dataStr.includes('/')) {
       const partes = dataStr.split('/');
       if (partes.length === 3) {
-        const dia = partes[0].padStart(2, '0');
-        const mes = partes[1].padStart(2, '0');
-        const ano = partes[2];
-        return `${ano}-${mes}-${dia}`;
+        return `${partes[2]}-${partes[1].padStart(2, '0')}-${partes[0].padStart(2, '0')}`;
       }
     }
-
-    // Se nada funcionar, retorna vazio para não quebrar a tela
-    return ''; 
+    return '';
   }
 
   function abrirModalMembro(id = null) {
     document.getElementById('formMembro').reset();
     document.getElementById('membroId').value = id || '';
     document.getElementById('modalMembroTitle').textContent = id ? 'Editar Membro' : 'Cadastrar Membro';
-    
-    filhosForm = []; 
+    filhosForm = [];
 
     if (id) {
       const m = membros.find(x => String(x.id) === String(id));
@@ -521,16 +510,12 @@
         document.getElementById('membroCargo').value = m.cargo_exercido || 'Membro';
         document.getElementById('membroCpf').value = m.cpf || '';
         document.getElementById('membroRg').value = m.rg || '';
-        
-        // CONVERSÃO DAS DATAS AQUI:
         document.getElementById('membroNascimento').value = formatarDataParaInput(m.data_nascimento);
         document.getElementById('membroDataBatismo').value = formatarDataParaInput(m.data_batismo);
         document.getElementById('membroDataUniao').value = formatarDataParaInput(m.data_uniao_ministerio);
-
         document.getElementById('membroSexo').value = m.sexo || '';
         document.getElementById('membroEstadoCivil').value = m.estado_civil || '';
         document.getElementById('membroProfissao').value = m.ocupacao_profissional || '';
-        
         document.getElementById('membroTelefone').value = m.telefone || '';
         document.getElementById('membroEmail').value = m.email || '';
         document.getElementById('membroRedeSocial').value = m.rede_social || '';
@@ -539,37 +524,32 @@
         document.getElementById('membroBairro').value = m.bairro || '';
         document.getElementById('membroCidade').value = m.cidade || '';
         document.getElementById('membroComplemento').value = m.complemento || '';
-
         document.getElementById('membroPai').value = m.nome_pai || '';
         document.getElementById('membroMae').value = m.nome_mae || '';
         document.getElementById('membroIgrejaBatismo').value = m.igreja_batismo || '';
         document.getElementById('membroPastorBatismo').value = m.pastor_batismo || '';
         document.getElementById('membroIgrejaAnterior').value = m.igreja_anterior || '';
-
         document.getElementById('membroConjuge').value = m.conjuge || '';
         document.getElementById('membroFotoUrl').value = m.foto_url || '';
-        
         document.getElementById('membroAtivo').checked = (m.ativo !== false);
 
-        // Carrega os filhos do JSON (e conserta as datas deles também)
         if (m.filhos && Array.isArray(m.filhos)) {
           filhosForm = m.filhos.map(f => ({
             nome: f.nome || '',
-            data: formatarDataParaInput(f.data) // Conserta data dos filhos
+            data: formatarDataParaInput(f.data)
           }));
         }
       }
     } else {
       document.getElementById('membroAtivo').checked = true;
     }
-    
+
     renderizarFilhosForm();
     openModal('modalMembro');
   }
 
   document.getElementById('formMembro').addEventListener('submit', async (e) => {
     e.preventDefault();
-    
     const btn = document.getElementById('btnSalvarMembro');
     btn.textContent = 'Salvando...';
     btn.disabled = true;
@@ -588,7 +568,6 @@
       sexo: document.getElementById('membroSexo').value,
       estado_civil: document.getElementById('membroEstadoCivil').value,
       ocupacao_profissional: document.getElementById('membroProfissao').value,
-      
       telefone: document.getElementById('membroTelefone').value,
       email: document.getElementById('membroEmail').value,
       rede_social: document.getElementById('membroRedeSocial').value,
@@ -597,7 +576,6 @@
       bairro: document.getElementById('membroBairro').value,
       cidade: document.getElementById('membroCidade').value,
       complemento: document.getElementById('membroComplemento').value,
-
       nome_pai: document.getElementById('membroPai').value,
       nome_mae: document.getElementById('membroMae').value,
       data_batismo: tratarData(document.getElementById('membroDataBatismo').value),
@@ -605,10 +583,8 @@
       pastor_batismo: document.getElementById('membroPastorBatismo').value,
       igreja_anterior: document.getElementById('membroIgrejaAnterior').value,
       data_uniao_ministerio: tratarData(document.getElementById('membroDataUniao').value),
-
       conjuge: document.getElementById('membroConjuge').value,
       foto_url: document.getElementById('membroFotoUrl').value,
-      
       filhos: filhosForm,
       quantidade_filhos: filhosForm.length,
       ativo: document.getElementById('membroAtivo').checked
@@ -636,10 +612,8 @@
     await carregarMembros();
   });
 
-  // NOVA FUNÇÃO DE ATIVAR/DESATIVAR COM TRATAMENTO DE ERRO E FEEDBACK
-    async function mudarStatusMembro(event, id, nome, novoStatusBoolean) {
+  async function mudarStatusMembro(event, id, nome, novoStatusBoolean) {
     if (event) event.stopPropagation();
-
     const acao = novoStatusBoolean ? 'reativar' : 'desativar';
     if (!confirm(`Tem certeza que deseja ${acao} o membro "${nome}"?`)) return;
     
@@ -649,27 +623,183 @@
     btn.disabled = true;
 
     try {
-      // .select() força o Supabase a devolver a linha atualizada. 
-      // Se o RLS bloquear, 'data' vem vazio (array vazio).
       const { data, error } = await db.from('gerenciamento_igrejas_membros')
         .update({ ativo: novoStatusBoolean })
         .eq('id', id)
-        .select(); 
+        .select();
       
       if (error) throw error;
-
-      // Se o RLS bloqueou, o array retorna vazio
       if (!data || data.length === 0) {
         throw new Error("O banco de dados bloqueou a atualização (Verifique as Políticas de RLS).");
       }
-
-      // Se deu certo, atualiza a lista na hora
       await carregarMembros();
-      
     } catch (err) {
       alert('Erro: ' + err.message);
       btn.innerHTML = textoOriginal;
       btn.disabled = false;
+    }
+  }
+
+  // ==========================================
+  // GERAR / COPIAR / ENVIAR LINK DE EDIÇÃO
+  // ==========================================
+
+  function montarUrlEdicao(token) {
+    return `${URL_BASE_PUBLICA}membro_publico.html?token=${token}`;
+  }
+
+  async function gerarLinkEdicao(event, id, nome) {
+    if (event) event.stopPropagation();
+
+    if (!confirm(`Gerar link de edição para "${nome}"?\n\nValidade: 24 horas.\nUso único.`)) return;
+
+    const btn = event.target.closest('button');
+    const txtOriginal = btn.innerHTML;
+    btn.innerHTML = '⏳ Gerando...';
+    btn.disabled = true;
+
+    try {
+      const token = crypto.randomUUID();
+      const expira = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+      const { data, error } = await db
+        .from('gerenciamento_igrejas_membros')
+        .update({
+          edit_token: token,
+          edit_token_expires: expira,
+          edit_token_used: false,
+          edit_link_generated_at: new Date().toISOString()
+        })
+        .eq('id', id)
+        .select();
+
+      if (error) throw error;
+      if (!data || data.length === 0) throw new Error('Não foi possível salvar o token (verifique RLS).');
+
+      const url = montarUrlEdicao(token);
+
+      if (navigator.clipboard && window.isSecureContext) {
+        try {
+          await navigator.clipboard.writeText(url);
+          alert(`✅ Link gerado e copiado!\n\nValidade: 24 horas.\nUso único.\n\n${url}`);
+        } catch {
+          prompt('Copie o link abaixo:', url);
+        }
+      } else {
+        prompt('Copie o link abaixo:', url);
+      }
+
+      await carregarMembros();
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao gerar link: ' + err.message);
+    } finally {
+      btn.innerHTML = txtOriginal;
+      btn.disabled = false;
+    }
+  }
+
+  async function copiarLinkEdicao(event, token, nome) {
+    if (event) event.stopPropagation();
+    const url = montarUrlEdicao(token);
+
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(url);
+        alert(`✅ Link copiado!\n\n${url}`);
+      } catch {
+        prompt('Copie o link abaixo:', url);
+      }
+    } else {
+      prompt('Copie o link abaixo:', url);
+    }
+  }
+
+  async function enviarLinkWhatsApp(event, id, nome, telefone) {
+    if (event) event.stopPropagation();
+
+    // Se o membro já tem link ativo, reaproveita; senão gera novo
+    let m = membros.find(x => String(x.id) === String(id));
+    let token = m && m.edit_token && m.edit_token_expires &&
+                new Date(m.edit_token_expires) > new Date() &&
+                !m.edit_token_used
+                ? m.edit_token
+                : null;
+
+    if (!token) {
+      if (!confirm(`Não há link ativo para "${nome}".\n\nDeseja gerar um novo link (válido por 24h) e enviar pelo WhatsApp?`)) return;
+
+      const btn = event.target.closest('button');
+      const txtOriginal = btn.innerHTML;
+      btn.innerHTML = '⏳ Gerando...';
+      btn.disabled = true;
+
+      try {
+        token = crypto.randomUUID();
+        const expira = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+        const { data, error } = await db
+          .from('gerenciamento_igrejas_membros')
+          .update({
+            edit_token: token,
+            edit_token_expires: expira,
+            edit_token_used: false,
+            edit_link_generated_at: new Date().toISOString()
+          })
+          .eq('id', id)
+          .select();
+
+        if (error) throw error;
+        if (!data || data.length === 0) throw new Error('Falha ao salvar token.');
+
+        await carregarMembros();
+      } catch (err) {
+        alert('Erro ao gerar link: ' + err.message);
+        btn.innerHTML = txtOriginal;
+        btn.disabled = false;
+        return;
+      }
+    }
+
+    const url = montarUrlEdicao(token);
+
+    // Limpa telefone: mantém só dígitos
+    let foneLimpo = String(telefone || '').replace(/\D/g, '');
+    if (foneLimpo.length >= 10 && foneLimpo.length <= 11) {
+      foneLimpo = '55' + foneLimpo; // Brasil
+    }
+
+    const texto = `Olá, ${nome}! 👋\n\nPor favor, atualize seus dados cadastrais na igreja através do link abaixo:\n\n${url}\n\n⏰ O link é válido por 24 horas e pode ser usado apenas uma vez.`;
+
+    const textoEncoded = encodeURIComponent(texto);
+
+    // Tenta Web Share API primeiro (mobile)
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Atualizar Cadastro', text: texto });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const numeroParam = foneLimpo ? `${foneLimpo}?text=${textoEncoded}` : `?text=${textoEncoded}`;
+
+    if (isMobile) {
+      const a = document.createElement('a');
+      a.href = `whatsapp://send${foneLimpo ? `?phone=${foneLimpo}&text=${textoEncoded}` : `?text=${textoEncoded}`}`;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      setTimeout(() => {
+        window.location.href = `https://wa.me/${numeroParam}`;
+      }, 1200);
+    } else {
+      window.open(`https://wa.me/${numeroParam}`, '_blank', 'noopener,noreferrer');
     }
   }
 
