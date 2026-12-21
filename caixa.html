@@ -158,8 +158,9 @@
           <select id="tipoDetalheMov" required onchange="verificarCampoDizimista()"></select>
         </div>
 
+        <!-- Campo reaproveitado: Dízimo OU Inscrição -->
         <div class="field" id="fieldNomeDizimista" style="display: none;">
-          <label>Quem ofertou o Dízimo?</label>
+          <label id="labelNomePessoa">Quem ofertou o Dízimo?</label>
           <input type="text" id="nomeDizimista" list="listaMembros" placeholder="Digite o nome para buscar..." autocomplete="off">
           <datalist id="listaMembros"></datalist>
         </div>
@@ -363,10 +364,24 @@
     document.getElementById('tituloModalMov').textContent = `Adicionar ${tipo}`;
     document.getElementById('dataMov').value = new Date().toISOString().split('T')[0];
     const selectMotivo = document.getElementById('tipoDetalheMov');
+
     if (tipo === 'Entrada') {
-      selectMotivo.innerHTML = `<option value="" disabled selected>Selecione o motivo</option><option value="Dízimo">Dízimo</option><option value="Oferta">Oferta</option><option value="Depósito">Depósito</option><option value="Outros">Outros</option>`;
+      selectMotivo.innerHTML = `
+        <option value="" disabled selected>Selecione o motivo</option>
+        <option value="Dízimo">Dízimo</option>
+        <option value="Oferta">Oferta</option>
+        <option value="Inscrição">Inscrição</option>
+        <option value="Depósito">Depósito</option>
+        <option value="Outros">Outros</option>
+      `;
     } else {
-      selectMotivo.innerHTML = `<option value="" disabled selected>Selecione o motivo</option><option value="Aluguel">Aluguel</option><option value="Compra">Compra</option><option value="Despesa">Despesa</option><option value="Outros">Outros</option>`;
+      selectMotivo.innerHTML = `
+        <option value="" disabled selected>Selecione o motivo</option>
+        <option value="Aluguel">Aluguel</option>
+        <option value="Compra">Compra</option>
+        <option value="Despesa">Despesa</option>
+        <option value="Outros">Outros</option>
+      `;
     }
     verificarCampoDizimista();
     openModal('modalMovimentacao');
@@ -376,8 +391,23 @@
     const motivo = document.getElementById('tipoDetalheMov').value;
     const campoNome = document.getElementById('fieldNomeDizimista');
     const inputNome = document.getElementById('nomeDizimista');
-    if (motivo === 'Dízimo') { campoNome.style.display = 'block'; inputNome.required = true; }
-    else { campoNome.style.display = 'none'; inputNome.required = false; }
+    const label = document.getElementById('labelNomePessoa');
+
+    if (motivo === 'Dízimo') {
+      label.textContent = 'Quem ofertou o Dízimo?';
+      campoNome.style.display = 'block';
+      inputNome.required = true;
+      inputNome.placeholder = 'Digite o nome para buscar...';
+    } else if (motivo === 'Inscrição') {
+      label.textContent = 'Quem pagou a Inscrição?';
+      campoNome.style.display = 'block';
+      inputNome.required = true;
+      inputNome.placeholder = 'Nome de quem fez a inscrição...';
+    } else {
+      campoNome.style.display = 'none';
+      inputNome.required = false;
+      inputNome.value = '';
+    }
   }
 
   document.getElementById('formMovimentacao').addEventListener('submit', async (e) => {
@@ -395,13 +425,17 @@
     const nomeDizimista = document.getElementById('nomeDizimista').value.trim();
 
     const dataObj = new Date(dataMov + 'T00:00:00');
-    const mesNumero = String(dataObj.getMonth() + 1).padStart(2, '0'); // "01".."12"
+    const mesNumero = String(dataObj.getMonth() + 1).padStart(2, '0');
     const ano = String(dataObj.getFullYear());
 
+    const pessoaEnvolvida = (motivo === 'Dízimo' || motivo === 'Inscrição') ? nomeDizimista : null;
+
     const payloadFinanceiro = {
-      igreja_id: IGREJA_ID, tipo_movimentacao: tipo, motivo: motivo,
-      descricao: descricao || (motivo === 'Dízimo' ? nomeDizimista : null),
-      dizimista: motivo === 'Dízimo' ? nomeDizimista : null,
+      igreja_id: IGREJA_ID,
+      tipo_movimentacao: tipo,
+      motivo: motivo,
+      descricao: descricao || (pessoaEnvolvida ? `${motivo} - ${pessoaEnvolvida}` : null),
+      dizimista: pessoaEnvolvida,
       valor: Math.abs(valor),
       data: dataMov
     };
