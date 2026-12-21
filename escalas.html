@@ -385,7 +385,6 @@
   }
 
   async function carregarConfiguracoes() {
-    // Tipos de Culto
     const { data: tipos } = await db.from('gerenciamento_igrejas_tipos_culto').select('*').eq('igreja_id', IGREJA_ID).order('nome');
     if (tipos) {
       listaTiposCulto = tipos;
@@ -396,7 +395,6 @@
       renderizarListaConfig('tipos');
     }
 
-    // Funções
     const { data: funcoes } = await db.from('gerenciamento_igrejas_funcoes').select('*').eq('igreja_id', IGREJA_ID).order('nome');
     if (funcoes) {
       listaFuncoes = funcoes;
@@ -441,7 +439,6 @@
       `).join('') || '<p style="text-align:center; color:#64748b;">Nenhum tipo cadastrado.</p>';
     } else {
       const container = document.getElementById('listaFuncoes');
-      // Agrupa por categoria/área (Campo do banco é 'area' ou 'categoria')
       const grupos = {
         louvor:   { titulo: '🎵 Louvor',   itens: [] },
         danca:    { titulo: '💃 Dança',    itens: [] },
@@ -449,7 +446,6 @@
       };
       
       listaFuncoes.forEach(f => {
-        // Pega a categoria/area do banco, ou assume 'louvor' se estiver vazio
         const cat = f.categoria || f.area || 'louvor';
         if (grupos[cat]) grupos[cat].itens.push(f);
       });
@@ -480,13 +476,12 @@
     await carregarConfiguracoes();
   });
 
-    document.getElementById('formFuncao').addEventListener('submit', async (e) => {
+  document.getElementById('formFuncao').addEventListener('submit', async (e) => {
     e.preventDefault();
     const nome = document.getElementById('novaFuncao').value.trim();
     const categoria = document.getElementById('novaFuncaoCategoria').value;
     if (!nome) return;
     
-    // Envia apenas a coluna 'categoria' que acabamos de criar
     const { error } = await db.from('gerenciamento_igrejas_funcoes').insert([{ 
       igreja_id: IGREJA_ID, 
       nome: nome, 
@@ -535,8 +530,6 @@
     document.getElementById('addMembroId').value = '';
 
     const selectFuncao = document.getElementById('addMembroFuncaoSelect');
-    
-    // Filtra as funções pela categoria da seção
     const funcoesDaSecao = listaFuncoes.filter(f => {
       const cat = f.categoria || f.area || 'louvor';
       return cat === secao;
@@ -681,7 +674,7 @@
   }
 
   // ==========================================
-  // COMPARTILHAR NO WHATSAPP
+  // COMPARTILHAR NO WHATSAPP (ATUALIZADO)
   // ==========================================
   async function compartilharWhatsApp(id) {
     const e = escalas.find(x => String(x.id) === String(id));
@@ -765,7 +758,7 @@
     renderizarListasEquipe();
 
     if (id) {
-      const e = escalas.find(x => x.id === id);
+      const e = escalas.find(x => String(x.id) === String(id));
       if (e) {
         let dataInput = e.data || '';
         if (dataInput.includes('/')) dataInput = dataInput.split('/').reverse().join('-');

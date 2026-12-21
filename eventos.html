@@ -59,6 +59,7 @@
   .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
   .btn-cancel { padding: 10px 20px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; }
   .btn-save { padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
 
   .pergunta-item { display: flex; gap: 10px; margin-bottom: 10px; align-items: flex-start; background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; }
   .pergunta-item input { flex: 1; }
@@ -74,55 +75,107 @@
   input:checked + .slider:before { transform: translateX(20px); }
 
   /* =========================================
-     NOVO VISUAL DO RESUMO
+     RESUMO
      ========================================= */
   .resumo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
-  
-  .resumo-card { 
-    background: #fff; border-radius: 12px; padding: 20px; 
-    border: 1px solid #e2e8f0; text-align: center;
-    box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02), 0 2px 4px -1px rgba(0,0,0,0.02);
-    transition: transform 0.2s, box-shadow 0.2s;
-    position: relative;
-    overflow: hidden;
-  }
+  .resumo-card { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; text-align: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); transition: transform 0.2s, box-shadow 0.2s; position: relative; overflow: hidden; }
   .resumo-card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); }
-  
   .resumo-card .icone { font-size: 1.5rem; margin-bottom: 8px; display: block; opacity: 0.8; }
   .resumo-card span.label { display: block; font-size: 0.75rem; color: #64748b; text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px; margin-bottom: 8px; }
   .resumo-card strong.valor { font-size: 1.8rem; font-weight: 800; color: #1e293b; line-height: 1; }
-  
   .resumo-card .valor.roxo { color: #4f46e5; }
   .resumo-card .valor.verde { color: #10b981; }
   .resumo-card .valor.laranja { color: #f59e0b; }
 
-  .resumo-destaque {
-    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-    border-radius: 12px;
-    padding: 20px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: white;
-    box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.4);
-    margin-top: 5px;
-  }
+  .resumo-destaque { background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 12px; padding: 20px; display: flex; justify-content: space-between; align-items: center; color: white; box-shadow: 0 10px 20px -5px rgba(16, 185, 129, 0.4); margin-top: 5px; }
   .resumo-destaque .esquerda { display: flex; align-items: center; gap: 12px; }
   .resumo-destaque .esquerda span { font-size: 1.5rem; background: rgba(255,255,255,0.2); padding: 8px; border-radius: 10px; display: flex; }
   .resumo-destaque .esquerda div p { margin: 0; font-size: 0.8rem; text-transform: uppercase; opacity: 0.9; font-weight: 600; letter-spacing: 0.5px; }
   .resumo-destaque .esquerda div strong { font-size: 1rem; font-weight: 700; display: block; margin-top: 2px; }
   .resumo-destaque .direita { text-align: right; }
   .resumo-destaque .direita strong { font-size: 2rem; font-weight: 900; letter-spacing: -0.5px; }
+  .resumo-destaque.gratuito { background: #e0f2fe; color: #0369a1; box-shadow: none; border: 1px solid #bae6fd; justify-content: center; font-weight: 700; font-size: 1.1rem; }
 
-  .resumo-destaque.gratuito {
-    background: #e0f2fe;
-    color: #0369a1;
-    box-shadow: none;
-    border: 1px solid #bae6fd;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 1.1rem;
+  /* =========================================
+     MODAL DE VISUALIZAR RESPOSTAS
+     (mesmo visual da tela pública, somente leitura)
+     ========================================= */
+  .view-respostas-wrapper .header-view {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    color: white;
+    padding: 25px 20px 30px 20px;
+    border-radius: 16px 16px 0 0;
+    text-align: center;
+    position: relative;
+    flex-shrink: 0;
   }
+  .view-respostas-wrapper .header-view::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 16px;
+    background: #fff;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+  }
+  .view-respostas-wrapper .header-view h1 { font-size: 24px; margin-bottom: 5px; font-weight: 800; }
+  .view-respostas-wrapper .header-view p { font-size: 14px; opacity: 0.9; }
+
+  .view-respostas-wrapper .info-box-view {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 0 20px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .view-respostas-wrapper .info-item-view {
+    display: flex; align-items: flex-start; gap: 8px;
+    background: #f8fafc; padding: 12px; border-radius: 10px;
+    border: 1px solid #e2e8f0; font-size: 13px;
+  }
+  .view-respostas-wrapper .info-item-view.full { grid-column: 1 / -1; }
+  .view-respostas-wrapper .info-item-view strong {
+    display: block; font-size: 11px; color: var(--text-muted);
+    text-transform: uppercase; margin-bottom: 2px;
+  }
+  .view-respostas-wrapper .info-item-view span { font-weight: 600; color: #1e293b; line-height: 1.3; }
+
+  .view-respostas-wrapper .form-container-view { padding: 20px; }
+  .view-respostas-wrapper .form-group-view { margin-bottom: 18px; }
+  .view-respostas-wrapper .form-group-view label {
+    display: block; font-size: 14px; font-weight: 600;
+    color: var(--text-main); margin-bottom: 8px;
+  }
+  .view-respostas-wrapper .form-group-view input,
+  .view-respostas-wrapper .form-group-view select {
+    width: 100%; padding: 13px 14px;
+    border: 2px solid var(--border-color, #e5e7eb);
+    border-radius: 10px; font-size: 15px;
+    background-color: #f9fafb; color: #1e293b;
+  }
+  .view-respostas-wrapper .form-group-view input[disabled],
+  .view-respostas-wrapper .form-group-view select[disabled] {
+    background-color: #f1f5f9;
+    color: #475569;
+    cursor: not-allowed;
+    opacity: 0.95;
+  }
+
+  .view-respostas-wrapper .grupo-pessoas-box-view {
+    background: #f8fafc; padding: 15px; border-radius: 10px;
+    border: 1px solid #e2e8f0; margin-top: 10px;
+  }
+  .view-respostas-wrapper .grupo-pessoas-box-view input { margin-bottom: 10px; }
+  .view-respostas-wrapper .grupo-pessoas-box-view input:last-child { margin-bottom: 0; }
+
+  .view-respostas-wrapper .btn-close-view {
+    width: 100%; padding: 14px;
+    background-color: var(--primary); color: white; border: none;
+    border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer;
+    transition: background-color 0.2s;
+    margin-top: 10px;
+  }
+  .view-respostas-wrapper .btn-close-view:hover { background-color: var(--primary-hover); }
 
   @media (max-width: 768px) {
     .eventos-page { padding: 15px; }
@@ -130,6 +183,7 @@
     .form-row { grid-template-columns: 1fr; }
     .evento-card.concluido::after { font-size: 0.6rem; }
     .resumo-grid { grid-template-columns: 1fr; }
+    .view-respostas-wrapper .info-box-view { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -309,11 +363,94 @@
   </div>
 </div>
 
+<!-- MODAL DE SELECIONAR INSCRITO -->
+<div class="modal-overlay" id="modalSelecionarInscrito">
+  <div class="modal-content" style="max-width: 500px;">
+    <div class="modal-header">
+      <h2 id="tituloSelecionarInscrito">Ver Respostas</h2>
+      <button class="btn-close" onclick="closeModal('modalSelecionarInscrito')">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 15px;">
+        Selecione o inscrito para visualizar as respostas das perguntas personalizadas.
+      </p>
+      <div id="listaInscritosParaEditar" style="display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto;">
+        <p style="text-align: center; color: #64748b;">Carregando...</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE VISUALIZAR RESPOSTAS (SOMENTE LEITURA) -->
+<div class="modal-overlay" id="modalVerRespostas">
+  <div class="modal-content" style="max-width: 550px; padding: 0; border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; max-height: 90vh;">
+    <div class="view-respostas-wrapper" style="display: flex; flex-direction: column; max-height: 90vh;">
+      <div class="header-view">
+        <h1 id="edNomeTitulo">Inscrição</h1>
+        <p id="edNomeSub">Respostas do inscrito</p>
+        <button
+          type="button"
+          onclick="closeModal('modalVerRespostas')"
+          style="position: absolute; top: 12px; right: 12px; background: rgba(255,255,255,0.2); border: none; color: white; width: 34px; height: 34px; border-radius: 50%; font-size: 1.4rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center;"
+          title="Fechar"
+        >&times;</button>
+      </div>
+
+      <div style="overflow-y: auto; flex: 1;">
+        <div class="info-box-view">
+          <div class="info-item-view full">
+            <div style="font-size: 22px;">📍</div>
+            <div>
+              <strong>Local</strong>
+              <span id="edLocal">--</span>
+            </div>
+          </div>
+          <div class="info-item-view">
+            <div style="font-size: 18px;">📅</div>
+            <div>
+              <strong>Data</strong>
+              <span id="edData">--/--/----</span>
+            </div>
+          </div>
+          <div class="info-item-view">
+            <div style="font-size: 18px;">🕒</div>
+            <div>
+              <strong>Horário</strong>
+              <span id="edHora">--:--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-container-view">
+          <div class="form-group-view">
+            <label>Nome Completo</label>
+            <input type="text" id="edNomeCompleto" disabled>
+          </div>
+
+          <div class="form-group-view">
+            <label>Telefone / WhatsApp</label>
+            <input type="tel" id="edTelefone" disabled>
+          </div>
+
+          <div id="edPerguntasDinamicas"></div>
+
+          <button type="button" class="btn-close-view" onclick="closeModal('modalVerRespostas')">Fechar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
   const IGREJA_ID = window.igrejaAtualId || 2;
   let eventos = [];
+
+  let eventoVisualizacaoAtual = null;
+  let inscritoVisualizacaoAtual = null;
+  let perguntasVisualizacao = [];
+  let respostasVisualizacao = [];
 
   async function initEventos() {
     if (!window.currentUser) return;
@@ -370,6 +507,7 @@
           <div class="evento-actions">
             <button class="btn-action info" onclick="abrirResumo(${e.id})">📊 Resumo</button>
             <a href="inscritos.html?evento_id=${e.id}" class="btn-action primary">👥 Inscritos</a>
+            <button class="btn-action" onclick="abrirSelecionarInscrito(${e.id})">📝 Respostas</button>
             <button class="btn-action" onclick="copiarLinkInscricao(${e.id})">🔗 Copiar Link</button>
             ${concluido
               ? `<button class="btn-action warning" onclick="toggleConcluido(${e.id}, false)">↩️ Reabrir</button>`
@@ -408,75 +546,115 @@
   }
 
   // ==========================================
-  // GERAR RESUMO DO EVENTO
+  // RESUMO DO EVENTO
   // ==========================================
-  async function abrirResumo(eventoId) {
+  // ==========================================
+// RESUMO DO EVENTO — COM TOTAL DE PESSOAS
+// ==========================================
+async function abrirResumo(eventoId) {
     const evento = eventos.find(e => e.id === eventoId);
     if (!evento) return;
 
     const modal = document.getElementById('modalResumo');
     const corpo = document.getElementById('corpoResumo');
     document.getElementById('tituloResumo').textContent = `Resumo: ${evento.nome_evento}`;
-    
+
     corpo.innerHTML = `<p style="text-align:center; color:#64748b;">Calculando dados...</p>`;
     modal.classList.add('active');
 
     try {
-      // 1. Puxar todos os inscritos
-      const { data: inscritos } = await db
+      const { data: inscritos, error: errIns } = await db
         .from('gerencimanto_igreja_inscritos')
         .select('id, status_pagamento')
         .eq('evento_id', eventoId);
 
-      if (!inscritos) throw new Error("Erro ao buscar inscritos.");
+      if (errIns) throw errIns;
+      const listaInscritos = inscritos || [];
 
-      // 2. Puxar as perguntas para saber quais IDs são de Adultos e Crianças
       const { data: perguntas } = await db
         .from('gerenciamento_igrejas_evento_perguntas')
         .select('id, pergunta, tipo')
         .eq('evento_id', eventoId);
 
-      const idPerguntaAdultos = perguntas?.find(p => p.pergunta.toLowerCase().includes('adulto'))?.id;
-      const idPerguntaCriancas = perguntas?.find(p => p.pergunta.toLowerCase().includes('crian'))?.id;
+      const listaPerguntas = perguntas || [];
 
-      // 3. Puxar as respostas dessas perguntas
+      const idsInscritos = listaInscritos.map(i => i.id);
+      let respostas = [];
+      if (idsInscritos.length > 0) {
+        const { data: res } = await db
+          .from('gerencimanto_igreja_inscritos_respostas')
+          .select('inscrito_id, pergunta_id, resposta')
+          .in('inscrito_id', idsInscritos);
+        respostas = res || [];
+      }
+
+      const perguntaAdultos = listaPerguntas.find(p =>
+        (p.pergunta || '').toLowerCase().includes('adulto')
+      );
+      const perguntaCriancas = listaPerguntas.find(p =>
+        (p.pergunta || '').toLowerCase().includes('crian')
+      );
+
+      function extrairQtd(resposta) {
+        if (!resposta) return 0;
+        const txt = String(resposta).trim();
+        if (/^\d+([.,]\d+)?$/.test(txt)) return Math.round(parseFloat(txt.replace(',', '.'))) || 0;
+        if (txt.includes(',')) {
+          const partes = txt.split(',').map(s => s.trim()).filter(Boolean);
+          return partes.length;
+        }
+        const m = txt.match(/(\d+)/);
+        if (m) return parseInt(m[1], 10) || 0;
+        return txt.length > 0 ? 1 : 0;
+      }
+
       let totalAdultos = 0;
       let totalCriancas = 0;
 
-      if (idPerguntaAdultos || idPerguntaCriancas) {
-        const { data: respostas } = await db
-          .from('gerencimanto_igreja_inscritos_respostas')
-          .select('pergunta_id, resposta')
-          .in('pergunta_id', [idPerguntaAdultos, idPerguntaCriancas]);
+      if (perguntaAdultos) {
+        respostas
+          .filter(r => r.pergunta_id === perguntaAdultos.id)
+          .forEach(r => { totalAdultos += extrairQtd(r.resposta); });
+      }
+      if (perguntaCriancas) {
+        respostas
+          .filter(r => r.pergunta_id === perguntaCriancas.id)
+          .forEach(r => { totalCriancas += extrairQtd(r.resposta); });
+      }
 
-        if (respostas) {
-          respostas.forEach(r => {
-            if (r.pergunta_id === idPerguntaAdultos) {
-              const qtd = r.resposta.includes(',') ? r.resposta.split(',').length : (parseInt(r.resposta) || 0);
-              totalAdultos += qtd;
-            }
-            if (r.pergunta_id === idPerguntaCriancas) {
-              const qtd = r.resposta.includes(',') ? r.resposta.split(',').length : (parseInt(r.resposta) || 0);
-              totalCriancas += qtd;
-            }
-          });
+      if (totalAdultos === 0 && totalCriancas === 0) {
+        const perguntaGrupo = listaPerguntas.find(p => p.tipo === 'grupo_pessoas');
+        if (perguntaGrupo) {
+          respostas
+            .filter(r => r.pergunta_id === perguntaGrupo.id)
+            .forEach(r => { totalAdultos += extrairQtd(r.resposta); });
         }
       }
 
-      // 4. Calcular Valor Arrecadado (Apenas quem está como 'Pago')
-      const inscritosPagos = inscritos.filter(i => i.status_pagamento === 'Pago').length;
-      const valorInscricao = evento.valor ? Number(evento.valor) : 0;
+      // ==========================================
+      // TOTAL DE PESSOAS = ADULTOS + CRIANÇAS
+      // ==========================================
+      const totalPessoas = totalAdultos + totalCriancas;
+
+      const normalizarStatus = (s) => String(s || '').trim().toLowerCase();
+      const inscritosPagos = listaInscritos.filter(i => {
+        const st = normalizarStatus(i.status_pagamento);
+        return st === 'pago' || st === 'confirmado' || st === 'recebido';
+      }).length;
+
+      const valorInscricao = Number(String(evento.valor || '0').replace(',', '.')) || 0;
       const valorArrecadado = inscritosPagos * valorInscricao;
 
-      // 5. Montar o HTML do modal
-      const valorFormatado = valorArrecadado.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+      const valorFormatado = valorArrecadado.toLocaleString('pt-BR', {
+        style: 'currency', currency: 'BRL'
+      });
 
       corpo.innerHTML = `
         <div class="resumo-grid">
           <div class="resumo-card">
             <span class="icone">👥</span>
             <span class="label">Total de Inscritos</span>
-            <strong class="valor">${inscritos.length}</strong>
+            <strong class="valor">${listaInscritos.length}</strong>
           </div>
           <div class="resumo-card">
             <span class="icone">✅</span>
@@ -495,6 +673,14 @@
             <span class="icone">👶</span>
             <span class="label">Total de Crianças</span>
             <strong class="valor laranja">${totalCriancas}</strong>
+          </div>
+        </div>
+
+        <div class="resumo-grid" style="grid-template-columns: 1fr;">
+          <div class="resumo-card" style="border: 2px solid #4f46e5; background: #eef2ff;">
+            <span class="icone">👨‍👩‍👧‍👦</span>
+            <span class="label" style="color: #4338ca;">Total de Pessoas (Adultos + Crianças)</span>
+            <strong class="valor" style="color: #4f46e5;">${totalPessoas}</strong>
           </div>
         </div>
 
@@ -525,7 +711,205 @@
   }
 
   // ==========================================
-  // CONTROLE DE PERGUNTAS
+  // SELECIONAR INSCRITO PARA VER RESPOSTAS
+  // ==========================================
+  async function abrirSelecionarInscrito(eventoId) {
+    const evento = eventos.find(e => String(e.id) === String(eventoId));
+    if (!evento) return;
+
+    eventoVisualizacaoAtual = evento;
+    document.getElementById('tituloSelecionarInscrito').textContent = `Respostas: ${evento.nome_evento}`;
+
+    const listaDiv = document.getElementById('listaInscritosParaEditar');
+    listaDiv.innerHTML = '<p style="text-align: center; color: #64748b;">Carregando inscritos...</p>';
+
+    openModal('modalSelecionarInscrito');
+
+    const { data: inscritos, error } = await db
+      .from('gerencimanto_igreja_inscritos')
+      .select('id, nome_completo, telefone, status_pagamento')
+      .eq('evento_id', eventoId)
+      .order('nome_completo');
+
+    if (error) {
+      listaDiv.innerHTML = `<p style="text-align: center; color: #ef4444;">Erro ao carregar: ${error.message}</p>`;
+      return;
+    }
+
+    if (!inscritos || inscritos.length === 0) {
+      listaDiv.innerHTML = '<p style="text-align: center; color: #64748b;">Nenhum inscrito neste evento ainda.</p>';
+      return;
+    }
+
+    listaDiv.innerHTML = inscritos.map(i => `
+      <button
+        type="button"
+        onclick="abrirVerRespostas(${eventoId}, ${i.id})"
+        style="width:100%; text-align:left; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:14px 16px; cursor:pointer; font-family:inherit; transition:0.2s;"
+        onmouseover="this.style.background='#eef2ff'; this.style.borderColor='#c7d2fe';"
+        onmouseout="this.style.background='#f8fafc'; this.style.borderColor='#e2e8f0';"
+      >
+        <div style="font-weight:700; color:#1e293b; font-size:0.95rem; margin-bottom:4px;">${escapeHtml(i.nome_completo)}</div>
+        <div style="font-size:0.8rem; color:#64748b;">
+          ${i.telefone ? '📞 ' + escapeHtml(i.telefone) : 'Sem telefone'} • Status: ${escapeHtml(i.status_pagamento || 'Pendente')}
+        </div>
+      </button>
+    `).join('');
+  }
+
+  // ==========================================
+  // VISUALIZAR RESPOSTAS (SOMENTE LEITURA)
+  // ==========================================
+  async function abrirVerRespostas(eventoId, inscritoId) {
+    const evento = eventos.find(e => String(e.id) === String(eventoId));
+    if (!evento) return;
+
+    eventoVisualizacaoAtual = evento;
+    inscritoVisualizacaoAtual = null;
+    perguntasVisualizacao = [];
+    respostasVisualizacao = [];
+
+    closeModal('modalSelecionarInscrito');
+
+    // Cabeçalho
+    document.getElementById('edNomeTitulo').textContent = evento.nome_evento;
+    document.getElementById('edNomeSub').textContent = 'Respostas do inscrito';
+    document.getElementById('edLocal').textContent = evento.local_evento || '—';
+
+    const dataFormatada = new Date(evento.data_evento + 'T00:00:00')
+      .toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+    document.getElementById('edData').textContent = dataFormatada;
+    document.getElementById('edHora').textContent = (evento.hora_evento || '').substring(0, 5);
+
+    document.getElementById('edPerguntasDinamicas').innerHTML =
+      '<p style="text-align:center; color:#64748b;">Carregando...</p>';
+
+    openModal('modalVerRespostas');
+
+    try {
+      // 1. Inscrito
+      const { data: inscrito, error: errIns } = await db
+        .from('gerencimanto_igreja_inscritos')
+        .select('*')
+        .eq('id', inscritoId)
+        .single();
+
+      if (errIns || !inscrito) throw new Error('Inscrito não encontrado.');
+      inscritoVisualizacaoAtual = inscrito;
+
+      document.getElementById('edNomeCompleto').value = inscrito.nome_completo || '';
+      document.getElementById('edTelefone').value = inscrito.telefone || '';
+
+      // 2. Perguntas
+      const { data: perguntas } = await db
+        .from('gerenciamento_igrejas_evento_perguntas')
+        .select('*')
+        .eq('evento_id', eventoId)
+        .order('id');
+
+      perguntasVisualizacao = perguntas || [];
+
+      // 3. Respostas do inscrito
+      const { data: respostas } = await db
+        .from('gerencimanto_igreja_inscritos_respostas')
+        .select('*')
+        .eq('inscrito_id', inscritoId);
+
+      respostasVisualizacao = respostas || [];
+
+      renderizarPerguntasVisualizacao();
+
+    } catch (err) {
+      console.error(err);
+      document.getElementById('edPerguntasDinamicas').innerHTML =
+        `<p style="text-align:center; color:#ef4444;">Erro: ${err.message}</p>`;
+    }
+  }
+
+  function renderizarPerguntasVisualizacao() {
+    const container = document.getElementById('edPerguntasDinamicas');
+
+    if (perguntasVisualizacao.length === 0) {
+      container.innerHTML = '<p style="text-align:center; color:#64748b; font-size:0.9rem;">Este evento não possui perguntas personalizadas.</p>';
+      return;
+    }
+
+    let html = '';
+
+    perguntasVisualizacao.forEach(p => {
+      const perguntaId = p.id;
+      const texto = p.pergunta;
+      const tipo = p.tipo || 'texto';
+      const opcoes = p.opcoes ? p.opcoes.split(',').map(o => o.trim()) : [];
+      const perguntaCondicional = p.pergunta_condicional;
+
+      const respostaAtual = respostasVisualizacao.find(r => r.pergunta_id === perguntaId)?.resposta || '';
+
+      html += `<div class="form-group-view pergunta-grupo-view" data-id="${perguntaId}" data-texto="${texto.toLowerCase()}">`;
+      html += `<label>${escapeHtml(texto)}</label>`;
+
+      if (tipo === 'select') {
+        html += `
+          <select disabled>
+            <option value="" disabled ${!respostaAtual ? 'selected' : ''}>—</option>
+            ${opcoes.map(op => `<option value="${escapeHtml(op)}" ${respostaAtual === op ? 'selected' : ''}>${escapeHtml(op)}</option>`).join('')}
+          </select>
+        `;
+      } else if (tipo === 'numero') {
+        html += `<input type="text" disabled value="${escapeHtml(respostaAtual || '—')}">`;
+      } else if (tipo === 'sim_nao_condicional') {
+        let valorSelect = respostaAtual;
+        let valorExtra = '';
+        if (respostaAtual.startsWith('Sim - ')) {
+          valorSelect = 'Sim';
+          valorExtra = respostaAtual.replace('Sim - ', '');
+        }
+        html += `
+          <select disabled>
+            <option value="" disabled ${!valorSelect ? 'selected' : ''}>—</option>
+            <option value="Não" ${valorSelect === 'Não' ? 'selected' : ''}>Não</option>
+            <option value="Sim" ${valorSelect === 'Sim' ? 'selected' : ''}>Sim</option>
+          </select>
+        `;
+        if (valorSelect === 'Sim') {
+          html += `
+            <div style="margin-top: 10px;">
+              <label style="font-size: 0.85rem; color: #475569;">${escapeHtml(perguntaCondicional || 'Especifique')}</label>
+              <input type="text" disabled value="${escapeHtml(valorExtra || '—')}">
+            </div>
+          `;
+        }
+      } else if (tipo === 'grupo_pessoas') {
+        let nomes = [];
+        let qtd = 0;
+
+        if (respostaAtual && respostaAtual !== '0') {
+          nomes = respostaAtual.split(',').map(n => n.trim()).filter(Boolean);
+          qtd = nomes.length;
+        }
+
+        html += `<input type="text" disabled value="${qtd}">`;
+
+        if (qtd > 0) {
+          html += `
+            <div class="grupo-pessoas-box-view">
+              <p style="font-size: 0.75rem; color: #64748b; margin-bottom: 10px;">Nomes das pessoas:</p>
+              ${nomes.map((n, idx) => `<input type="text" disabled value="${escapeHtml(n)}" placeholder="Nome da pessoa ${idx + 1}">`).join('')}
+            </div>
+          `;
+        }
+      } else {
+        html += `<input type="text" disabled value="${escapeHtml(respostaAtual || '—')}">`;
+      }
+
+      html += `</div>`;
+    });
+
+    container.innerHTML = html;
+  }
+
+  // ==========================================
+  // CONTROLE DE PERGUNTAS (CADASTRO DO EVENTO)
   // ==========================================
   function toggleOpcoesPergunta() {
     const tipo = document.getElementById('novaPerguntaTipo').value;
@@ -604,7 +988,6 @@
   async function salvarPerguntas(eventoId) {
     const itens = document.querySelectorAll('.pergunta-item');
 
-    // 1) Busca as perguntas já existentes no banco
     const { data: existentes } = await db
       .from('gerenciamento_igrejas_evento_perguntas')
       .select('id')
@@ -612,7 +995,6 @@
 
     const idsExistentes = (existentes || []).map(p => p.id);
 
-    // 2) Coleta os dados da tela
     const perguntasTela = [];
     itens.forEach(item => {
       const pergunta = item.querySelector('.input-pergunta').value.trim();
@@ -633,7 +1015,6 @@
       }
     });
 
-    // 3) Atualiza as perguntas que já existem (mantém o ID → mantém as respostas)
     const paraAtualizar = perguntasTela.filter(p => p.id);
     for (const p of paraAtualizar) {
       await db
@@ -647,7 +1028,6 @@
         .eq('id', p.id);
     }
 
-    // 4) Insere as novas perguntas (sem id)
     const paraInserir = perguntasTela
       .filter(p => !p.id)
       .map(p => ({
@@ -662,7 +1042,6 @@
       await db.from('gerenciamento_igrejas_evento_perguntas').insert(paraInserir);
     }
 
-    // 5) Só apaga as perguntas que o usuário removeu explicitamente da tela
     const idsMantidos = perguntasTela.filter(p => p.id).map(p => p.id);
     const idsParaRemover = idsExistentes.filter(id => !idsMantidos.includes(id));
 
@@ -790,6 +1169,14 @@
     } else {
       prompt('Copie o link abaixo:', url);
     }
+  }
+
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
   }
 
   function openModal(id) { document.getElementById(id).classList.add('active'); }

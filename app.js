@@ -123,7 +123,6 @@ async function initLogin() {
       return;
     }
 
-    // REDIRECIONAMENTO PADRONIZADO PARA HOME
     window.location.href = "home.html"; 
   });
 }
@@ -175,13 +174,12 @@ async function requireAuth() {
     window.menuSistema = [];
   }
 
-  // BLOQUEIO DINÂMICO DE PÁGINAS
   const paginaAtual = document.body.dataset.page;
   
   if (paginaAtual && paginaAtual !== 'login' && paginaAtual !== 'home') {
     if (window.userPermissions && !window.userPermissions.includes(paginaAtual)) {
       alert("Você não tem permissão para acessar esta página.");
-      window.location.replace("home.html"); // <-- AQUI ESTAVA O PROBLEMA (mandava para agenda)
+      window.location.replace("home.html");
       return false;
     }
   }
@@ -189,13 +187,11 @@ async function requireAuth() {
   const userNameElement = document.getElementById("userName");
   if (userNameElement) userNameElement.textContent = currentUser.email;
 
-  // ADICIONE ESTA LINHA AQUI
   if (document.body.dataset.page !== 'login') {
     iniciarSistemaDeNotificacoes();
   }
 
   return true;
-
 }
 
 async function logout() {
@@ -221,16 +217,14 @@ function injetarBotaoMobile() {
 // SISTEMA DE NOTIFICAÇÃO DE ANIVERSARIANTES
 // ==========================================
 
-// Pede permissão ao usuário para enviar notificações
 async function pedirPermissaoNotificacao() {
-  if (!("Notification" in window)) return; // Navegador não suporta
+  if (!("Notification" in window)) return;
   
   if (Notification.permission === "default") {
     await Notification.requestPermission();
   }
 }
 
-// Verifica quem faz aniversário hoje e dispara a notificação
 async function verificarAniversariantesHoje() {
   if (!window.igrejaAtualId || Notification.permission !== "granted") return;
 
@@ -238,26 +232,22 @@ async function verificarAniversariantesHoje() {
   const diaHoje = String(hoje.getDate()).padStart(2, '0');
   const mesHoje = String(hoje.getMonth() + 1).padStart(2, '0');
   
-  // Busca membros ativos
   const { data: membros } = await db
     .from('gerenciamento_igrejas_membros')
     .select('nome, sobrenome, data_nascimento')
     .eq('igreja_id', window.igrejaAtualId)
-    .eq('ativo', 'Sim');
+    .eq('ativo', true);
 
   if (!membros || membros.length === 0) return;
 
-  // Filtra quem faz aniversário hoje (aceita YYYY-MM-DD e DD/MM/YYYY)
   const aniversariantes = membros.filter(m => {
     if (!m.data_nascimento) return false;
     const data = m.data_nascimento;
     
-    // Se estiver no formato YYYY-MM-DD
     if (data.includes('-')) {
       const [ano, mes, dia] = data.split('-');
       return mes === mesHoje && dia === diaHoje;
     }
-    // Se estiver no formato DD/MM/YYYY
     if (data.includes('/')) {
       const [dia, mes, ano] = data.split('/');
       return mes.padStart(2, '0') === mesHoje && dia.padStart(2, '0') === diaHoje;
@@ -269,22 +259,58 @@ async function verificarAniversariantesHoje() {
     const nomes = aniversariantes.map(m => `${m.nome} ${m.sobrenome || ''}`.trim()).join(', ');
     const titulo = aniversariantes.length === 1 ? "🎉 Feliz Aniversário!" : "🎉 Aniversariantes de Hoje!";
     
-    // Dispara a notificação nativa do celular/computador
     new Notification(titulo, {
       body: aniversariantes.length === 1 
         ? `Hoje é o aniversário de ${nomes}. Não esqueça de parabenizar!`
         : `Hoje temos ${aniversariantes.length} aniversariantes: ${nomes}`,
-      icon: "logo.png", // Certifique-se que a logo.png existe na raiz
-      tag: "aniversario-hoje" // Evita que a notificação se repita mil vezes
+      icon: "logo.png",
+      tag: "aniversario-hoje"
     });
   }
 }
 
-// Chama a verificação de aniversariantes
 async function iniciarSistemaDeNotificacoes() {
   await pedirPermissaoNotificacao();
-  // Verifica logo ao abrir
   await verificarAniversariantesHoje();
+}
+
+// ==========================================
+// VERIFICAÇÃO DE PÁGINA PÚBLICA NO BANCO
+// ==========================================
+
+/**
+ * Consulta a tabela gerenciamento_igrejas_menu para saber se
+ * a página atual está marcada como pública (publica = true).
+ * Usa sessionStorage como cache para evitar consultas repetidas.
+ */
+async function isPaginaPublica(page) {
+  if (!page) return false;
+
+  const cacheKey = `publica_${page}`;
+  const cached = sessionStorage.getItem(cacheKey);
+  if (cached !== null) return cached === 'true';
+
+  try {
+    const { data, error } = await db
+      .from('gerenciamento_igrejas_menu')
+      .select('id')
+      .eq('link', page)
+      .eq('publica', true)
+      .eq('visivel', true)
+      .limit(1);
+
+    if (error) {
+      console.error('Erro ao verificar página pública:', error);
+      return false;
+    }
+
+    const result = data && data.length > 0;
+    sessionStorage.setItem(cacheKey, result ? 'true' : 'false');
+    return result;
+  } catch (err) {
+    console.error('Erro inesperado ao verificar página pública:', err);
+    return false;
+  }
 }
 
 document.addEventListener("DOMContentLoaded", async function () {
@@ -300,13 +326,10 @@ document.addEventListener("DOMContentLoaded", async function () {
     return;
   }
 
-  const paginasPublicas = [
-    "inscricao_evento", 
-    "escala_publica"
-  ];
-
-  if (paginasPublicas.includes(page)) {
-    return;
+  // Verifica no banco se a página é pública
+  const publica = await isPaginaPublica(page);
+  if (publica) {
+    return; // libera o acesso sem login
   }
 
   if (page) {

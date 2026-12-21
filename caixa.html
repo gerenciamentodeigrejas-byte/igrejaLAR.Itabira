@@ -268,13 +268,12 @@
     }
   }
 
-    async function carregarTransacoes() {
+  async function carregarTransacoes() {
     let todas = [];
     let pagina = 0;
     const limite = 1000;
     let continuar = true;
 
-    // Enquanto o banco retornar 1000 itens, ele busca a próxima página
     while (continuar) {
       const inicio = pagina * limite;
       const fim = inicio + limite - 1;
@@ -284,7 +283,7 @@
         .select('*')
         .eq('igreja_id', IGREJA_ID)
         .order('data', { ascending: false })
-        .range(inicio, fim); // Faz a paginação
+        .range(inicio, fim);
 
       if (error) {
         console.error('Erro ao buscar transações:', error);
@@ -295,7 +294,6 @@
         todas = todas.concat(data);
         pagina++;
         
-        // Se a página veio com menos de 1000, é porque chegou no fim.
         if (data.length < limite) {
           continuar = false;
         }
@@ -309,13 +307,12 @@
     renderizarLista();
   }
 
-    function calcularSaldo() {
+  function calcularSaldo() {
     let totalEntradas = 0;
     let totalSaidas = 0;
 
-    // Percorre cada transação para separar entradas de saídas
     transacoes.forEach(t => {
-      const valor = Math.abs(Number(t.valor)); // Garante que o valor seja positivo
+      const valor = Math.abs(Number(t.valor));
       
       if (t.tipo_movimentacao === 'Entrada') {
         totalEntradas += valor;
@@ -324,9 +321,7 @@
       }
     });
 
-    // O saldo final é Entradas - Saídas
     const saldoFinal = totalEntradas - totalSaidas;
-    
     document.getElementById('saldoAtual').textContent = formatarDinheiro(saldoFinal);
   }
 
@@ -397,24 +392,50 @@
     const motivo = document.getElementById('tipoDetalheMov').value;
     const descricao = document.getElementById('descMov').value;
     const dataMov = document.getElementById('dataMov').value;
-    const nomeDizimista = document.getElementById('nomeDizimista').value;
+    const nomeDizimista = document.getElementById('nomeDizimista').value.trim();
 
     const dataObj = new Date(dataMov + 'T00:00:00');
-    const mesNumero = String(dataObj.getMonth() + 1);
+    const mesNumero = String(dataObj.getMonth() + 1).padStart(2, '0'); // "01".."12"
     const ano = String(dataObj.getFullYear());
 
     const payloadFinanceiro = {
       igreja_id: IGREJA_ID, tipo_movimentacao: tipo, motivo: motivo,
       descricao: descricao || (motivo === 'Dízimo' ? nomeDizimista : null),
-      dizimista: motivo === 'Dízimo' ? nomeDizimista : null, valor: Math.abs(valor), data: dataMov
+      dizimista: motivo === 'Dízimo' ? nomeDizimista : null,
+      valor: Math.abs(valor),
+      data: dataMov
     };
 
     const { error: errorFin } = await db.from('gerenciamento_igrejas_financeiro').insert([payloadFinanceiro]);
 
-    if (!errorFin && motivo === 'Dízimo' && nomeDizimista) {
-      const { data: existente } = await db.from('gerenciamento_igrejas_dizimo').select('id').eq('igreja_id', IGREJA_ID).eq('nome', nomeDizimista).eq('mes', mesNumero).eq('ano', ano);
-      if (!existente || existente.length === 0) {
-        await db.from('gerenciamento_igrejas_dizimo').insert([{ igreja_id: IGREJA_ID, nome: nomeDizimista, mes: mesNumero, ano: ano, data: dataMov }]);
+    if (errorFin) {
+      console.error('Erro ao salvar financeiro:', errorFin);
+      alert('Erro ao salvar movimentação: ' + errorFin.message);
+      btn.textContent = 'Salvar Movimentação';
+      btn.disabled = false;
+      return;
+    }
+
+    // ===== SALVAR DÍZIMO SEM DUPLICAR (upsert atômico) =====
+    if (motivo === 'Dízimo' && nomeDizimista) {
+      const { error: errDiz } = await db
+        .from('gerenciamento_igrejas_dizimo')
+        .upsert(
+          [{
+            igreja_id: IGREJA_ID,
+            nome: nomeDizimista,
+            mes: mesNumero,
+            ano,
+            data: dataMov
+          }],
+          {
+            onConflict: 'igreja_id,nome,mes,ano',
+            ignoreDuplicates: true
+          }
+        );
+
+      if (errDiz && errDiz.code !== '23505') {
+        console.error('Erro ao salvar dízimo:', errDiz);
       }
     }
 
@@ -447,7 +468,7 @@
   }
 
   // ==========================================
-  // FUNÇÕES DE IMPORTAÇÃO DE CSV (LÓGICA INFALÍVEL)
+  // FUNÇÕES DE IMPORTAÇÃO DE CSV
   // ==========================================
   let dadosCSV = [];
 
@@ -487,19 +508,15 @@
     let ignorados = 0;
 
     for (const linha of dadosCSV) {
-      // 1. Pegar o valor
       let valorOriginalStr = String(linha.Valor || linha['Valor (R$)'] || '0').trim();
       let valorLimpoStr = valorOriginalStr.replace('R$', '').replace(/\./g, '').replace(',', '.').trim();
       
-      // Usamos Math.abs para ter certeza absoluta de que é positivo (ex: 45.92)
       const valor = Math.abs(parseFloat(valorLimpoStr));
       
       if (isNaN(valor) || valor === 0) continue;
 
-      // 2. A MÁGICA: Lê a coluna "Movimentação" para definir se é Saída ou Entrada
       const movText = String(linha.Movimentação || linha.Tipo || '').toLowerCase();
       
-      // Se tiver a palavra 'débito', 'saída' ou 'saque', é Saída. Se não, é Entrada.
       const isSaida = movText.includes('débito') || movText.includes('saída') || movText.includes('saque');
       const tipoMov = isSaida ? 'Saída' : 'Entrada';
       
@@ -529,7 +546,6 @@
         continue;
       }
 
-      // 3. Salva no banco (Tipo correto e valor sempre positivo)
       const payload = {
         igreja_id: IGREJA_ID,
         tipo_movimentacao: tipoMov,

@@ -410,7 +410,7 @@
   let relatorios = [];
   let relatoriosFiltrados = [];
   let listaMembros = [];
-  let dizimistasForm = []; // Array que guarda os dados do modal enquanto edita
+  let dizimistasForm = [];
 
   const MESES = [
     'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -420,7 +420,6 @@
   async function initRelatorios() {
     if (!window.currentUser) return;
 
-    // Pega a data atual e formata como YYYY-MM para o input type="month"
     const hoje = new Date();
     const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
     document.getElementById('filtroMes').value = `${hoje.getFullYear()}-${mesAtual}`;
@@ -489,15 +488,15 @@
 
   function renderizarRelatorios() {
     const container = document.getElementById('listaRelatorios');
-    const filtroMes = document.getElementById('filtroMes').value; // Ex: "2025-09"
+    const filtroMes = document.getElementById('filtroMes').value;
     const busca = (document.getElementById('buscaRelatorio').value || '').toLowerCase().trim();
     const resumo = document.getElementById('resumoRelatorios');
 
     relatoriosFiltrados = relatorios.filter(r => {
       if (filtroMes) {
         const dataStr = r.data || '';
-        const dataFormatada = dataStr.substring(0, 7); // Pega o "2025-09"
-        
+        const dataFormatada = dataStr.substring(0, 7);
+
         const rMes = r.mes ? String(r.mes).padStart(2, '0') : dataStr.split('-')[1];
         const rAno = r.ano ? String(r.ano) : dataStr.split('-')[0];
         const mesAnoBanco = `${rAno}-${rMes}`;
@@ -604,12 +603,10 @@
       return;
     }
 
-    // Adiciona ao array temporário na tela
     dizimistasForm.push({ nome, membro_id: membroId, valor });
     renderizarDizimistasForm();
     atualizarTotalDizimo();
 
-    // Limpa os campos de adição
     select.value = '';
     inputLivre.value = '';
     inputLivre.style.display = 'none';
@@ -652,7 +649,6 @@
       el.innerHTML = `Total dos dizimistas: <strong>${formatarMoeda(total)}</strong>`;
     }
 
-    // Se houver dizimistas na lista, preenche o valor do dízimo automaticamente
     if (dizimistasForm.length > 0) {
       document.getElementById('relValorDizimo').value = total.toFixed(2);
     }
@@ -693,10 +689,6 @@
         document.getElementById('relDescricaoSaida').value = r.descricao_saida || '';
         atualizarMesAno();
         atualizarValorTotal();
-        
-        // Nota: se ele está editando, os nomes antigos continuam na coluna 'dizimistas' do relatório.
-        // Se você quiser que o modal carregue os nomes antigos para edição, precisaria buscar na tabela dizimistaMensal.
-        // Mas a arquitetura atual mantém o histórico no banco separado.
       }
     } else {
       document.getElementById('relData').value = new Date().toISOString().split('T')[0];
@@ -718,7 +710,7 @@
 
   document.getElementById('relData').addEventListener('change', atualizarMesAno);
 
-    // ===== SALVAR RELATÓRIO =====
+  // ===== SALVAR RELATÓRIO =====
   document.getElementById('formRelatorio').addEventListener('submit', async (e) => {
     e.preventDefault();
 
@@ -747,7 +739,6 @@
       descricao_saida: document.getElementById('relDescricaoSaida').value.trim() || null,
       dizimistas: nomesDizimistas || null,
       updated_at: new Date().toISOString()
-      // REMOVIDO 'mes', 'ano' e 'valor_total' (o banco calcula sozinho)
     };
 
     let error;
@@ -768,28 +759,35 @@
 
     // ===== SALVAR DIZIMISTAS NA TABELA CORRETA =====
     if (dizimistasForm.length > 0) {
-      // Extrai o mês e ano corretamente para a tabela de dízimos
       const dataObj = new Date(dataStr + 'T12:00:00');
-      const mesStr = String(dataObj.getMonth() + 1).padStart(2, '0'); // "12"
-      const anoStr = String(dataObj.getFullYear()); // "2026"
-      
-      for (const d of dizimistasForm) {
-        const { data: existente, error: errBusca } = await db
-          .from('gerenciamento_igrejas_dizimo')
-          .select('id')
-          .eq('igreja_id', IGREJA_ID)
-          .eq('nome', d.nome)
-          .eq('mes', mesStr)
-          .eq('ano', anoStr);
+      const mesStr = String(dataObj.getMonth() + 1).padStart(2, '0');
+      const anoStr = String(dataObj.getFullYear());
 
-        if (!errBusca && (!existente || existente.length === 0)) {
-          await db.from('gerenciamento_igrejas_dizimo').insert([{
-            igreja_id: IGREJA_ID,
-            nome: d.nome,
-            mes: mesStr,
-            ano: anoStr,
-            data: dataStr
-          }]);
+      // Evita nomes repetidos dentro do próprio formulário
+      const nomesUnicos = [...new Set(
+        dizimistasForm.map(d => String(d.nome || '').trim()).filter(Boolean)
+      )];
+
+      for (const nome of nomesUnicos) {
+        // Upsert atômico: se já existir (igreja_id, nome, mes, ano), ignora sem duplicar
+        const { error: errUpsert } = await db
+          .from('gerenciamento_igrejas_dizimo')
+          .upsert(
+            [{
+              igreja_id: IGREJA_ID,
+              nome,
+              mes: mesStr,
+              ano: anoStr,
+              data: dataStr
+            }],
+            {
+              onConflict: 'igreja_id,nome,mes,ano',
+              ignoreDuplicates: true
+            }
+          );
+
+        if (errUpsert && errUpsert.code !== '23505') {
+          console.error('Erro ao salvar dizimista:', nome, errUpsert);
         }
       }
     }
@@ -804,7 +802,6 @@
   async function excluirRelatorio(id) {
     if (!confirm('Tem certeza que deseja excluir este relatório?')) return;
 
-    // Remove apenas o relatório financeiro. O histórico de dizimistas permanece salvo.
     const { error } = await db
       .from('gerenciamento_igrejas_relatorio_financeiro')
       .delete()

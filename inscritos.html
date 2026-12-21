@@ -7,7 +7,16 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="app.js"></script>
     <style>
-        :root { --primary-color: #4f46e5; --bg-color: #f3f4f6; --card-bg: #ffffff; --text-main: #1f2937; --text-muted: #6b7280; --border-color: #e5e7eb; }
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --success-color: #10b981;
+        }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
         body { background-color: var(--bg-color); padding: 20px; display: flex; justify-content: center; }
         .container { width: 100%; max-width: 1000px; }
@@ -46,36 +55,344 @@
 
         .loading, .empty { text-align: center; padding: 40px; color: var(--text-muted); font-size: 15px; }
 
-        /* MODAL */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(2px); }
+        /* =========================================
+           MODAL DE RESPOSTAS (VISUALIZAÇÃO)
+           ========================================= */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(2px); padding: 20px; }
         .modal-overlay.active { display: flex; }
-        .modal-content { background: #fff; border-radius: 12px; width: 100%; max-width: 550px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
-        .modal-header { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #fff; z-index: 10; }
+        .modal-content { background: #fff; border-radius: 16px; width: 100%; max-width: 600px; max-height: 90vh; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .modal-header { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; background: #fff; z-index: 10; }
         .modal-header h2 { font-size: 1.2rem; color: var(--text-main); margin: 0; }
-        .btn-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); }
-        .modal-body { padding: 20px; }
-        
-        .resposta-item { margin-bottom: 15px; padding-bottom: 15px; border-bottom: 1px dashed var(--border-color); }
-        .resposta-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-        .resposta-pergunta { font-size: 0.85rem; font-weight: 700; color: var(--text-muted); margin-bottom: 5px; text-transform: uppercase; }
-        .resposta-texto { font-size: 0.95rem; color: var(--text-main); font-weight: 500; background: #f8fafc; padding: 10px; border-radius: 6px; }
+        .btn-close { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .btn-close:hover { background: #f1f5f9; color: #1e293b; }
+        .modal-body { padding: 20px; overflow-y: auto; flex: 1; }
 
-        /* Formulário de Edição */
-        .field { margin-bottom: 15px; }
-        .field label { display: block; font-size: 0.85rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
-        .field input, .field select { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; background: #f9fafb; color: #1e293b; box-sizing: border-box; }
-        .field input:focus, .field select:focus { outline: none; border-color: var(--primary-color); background: #fff; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
-        
-        /* MODIFICAÇÃO AQUI: Margem nos inputs de nomes */
-        .grupo-pessoas-box { background: #f8fafc; padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0; margin-top: 10px; }
-        .grupo-pessoas-box input { margin-bottom: 12px; } /* Espaçamento entre os nomes */
-        .grupo-pessoas-box input:last-child { margin-bottom: 0; }
+        /* -------- CARDS DE RESPOSTA -------- */
+        .respostas-lista {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
 
-        .btn-save { width: 100%; padding: 14px; background: var(--primary-color); color: white; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 10px; font-size: 1rem; }
-        .btn-save:hover { background: #4338ca; }
-        .btn-save:disabled { background: #94a3b8; cursor: not-allowed; }
+        .resposta-card {
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px 18px;
+            position: relative;
+            transition: 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.02);
+        }
+        .resposta-card:hover {
+            border-color: #c7d2fe;
+            box-shadow: 0 6px 14px rgba(79,70,229,0.08);
+            transform: translateY(-1px);
+        }
 
-        @media (max-width: 600px) { .header { flex-direction: column; align-items: flex-start; } .toolbar { flex-direction: column; align-items: stretch; } th { font-size: 11px; padding: 10px; } td { font-size: 13px; padding: 10px; } }
+        .resposta-card-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .resposta-card-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: #eef2ff;
+            color: #4338ca;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .resposta-card-question {
+            font-size: 0.75rem;
+            font-weight: 800;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            line-height: 1.3;
+        }
+        .resposta-card-body {
+            padding-left: 44px;
+            color: var(--text-main);
+            font-size: 0.98rem;
+            line-height: 1.5;
+        }
+
+        /* Badge de "Não informado" / "Não" */
+        .badge-vazio {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #f1f5f9;
+            color: #64748b;
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-style: italic;
+        }
+
+        /* Badge de Sim/Não */
+        .badge-sim {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #d1fae5;
+            color: #065f46;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+        .badge-nao {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 0.82rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        /* Pill para select */
+        .pill-resposta {
+            display: inline-block;
+            background: #eef2ff;
+            color: #3730a3;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.88rem;
+            font-weight: 600;
+        }
+
+        /* Lista numerada (grupo_pessoas) */
+        .lista-pessoas {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 4px;
+        }
+        .lista-pessoas li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .lista-pessoas .num-pessoa {
+            width: 22px;
+            height: 22px;
+            background: #4f46e5;
+            color: white;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        /* Detalhe da condicional */
+        .detalhe-condicional {
+            margin-top: 8px;
+            padding: 10px 12px;
+            background: #f0fdf4;
+            border-left: 3px solid #10b981;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            color: #065f46;
+            font-weight: 500;
+        }
+        .detalhe-condicional strong {
+            display: block;
+            font-size: 0.72rem;
+            color: #047857;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 3px;
+        }
+
+        .respostas-vazio {
+            text-align: center;
+            padding: 40px 20px;
+            color: #64748b;
+            font-size: 0.95rem;
+        }
+        .respostas-vazio .icon-empty {
+            font-size: 2.5rem;
+            opacity: 0.4;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        /* =========================================
+           MODAL DE EDIÇÃO — MESMO VISUAL DA INSCRIÇÃO
+           ========================================= */
+        .modal-edicao-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.6); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(2px); padding: 20px; }
+        .modal-edicao-overlay.active { display: flex; }
+
+        .modal-edicao-content {
+            background-color: #fff;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 550px;
+            max-height: 92vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+
+        .edit-wrapper { display: flex; flex-direction: column; max-height: 92vh; }
+
+        .header-edit {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 30px 20px 35px 20px;
+            text-align: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+        .header-edit::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 18px;
+            background: #fff;
+            border-top-left-radius: 18px;
+            border-top-right-radius: 18px;
+        }
+        .header-edit h1 { font-size: 24px; margin-bottom: 5px; font-weight: 800; letter-spacing: -0.5px; }
+        .header-edit p { font-size: 14px; opacity: 0.9; font-weight: 500; }
+        .header-edit .btn-fechar-edit {
+            position: absolute;
+            top: 12px; right: 12px;
+            background: rgba(255,255,255,0.2);
+            border: none; color: white;
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            font-size: 1.4rem; line-height: 1;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .header-edit .btn-fechar-edit:hover { background: rgba(255,255,255,0.35); }
+
+        .scroll-area-edit { overflow-y: auto; flex: 1; }
+
+        .info-box-edit {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 0 20px 20px 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .info-item-edit {
+            display: flex; align-items: flex-start; gap: 8px;
+            background: #f8fafc; padding: 12px;
+            border-radius: 10px; border: 1px solid #e2e8f0;
+            font-size: 13px;
+        }
+        .info-item-edit.full { grid-column: 1 / -1; }
+        .info-item-edit strong {
+            display: block; font-size: 11px; color: var(--text-muted);
+            text-transform: uppercase; margin-bottom: 2px;
+        }
+        .info-item-edit span { font-weight: 600; color: #1e293b; line-height: 1.3; }
+
+        .form-container-edit { padding: 20px; }
+        .form-group-edit { margin-bottom: 18px; }
+        .form-group-edit label {
+            display: block; font-size: 14px; font-weight: 600;
+            color: var(--text-main); margin-bottom: 8px;
+        }
+        .form-group-edit input,
+        .form-group-edit select {
+            width: 100%; padding: 13px 14px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px; font-size: 15px;
+            transition: all 0.2s; outline: none; background-color: #f9fafb;
+            color: #1f2937;
+        }
+        .form-group-edit input:focus,
+        .form-group-edit select:focus {
+            border-color: var(--primary-color);
+            background-color: white;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+        }
+
+        .grupo-pessoas-box-edit {
+            background: #f8fafc; padding: 15px;
+            border-radius: 10px; border: 1px solid #e2e8f0;
+            margin-top: 10px;
+        }
+        .grupo-pessoas-box-edit input { margin-bottom: 10px; }
+        .grupo-pessoas-box-edit input:last-child { margin-bottom: 0; }
+
+        .btn-submit-edit {
+            width: 100%; padding: 16px;
+            background-color: var(--primary-color);
+            color: white; border: none; border-radius: 10px;
+            font-size: 16px; font-weight: 700; cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            margin-top: 10px;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+        .btn-submit-edit:hover { background-color: var(--primary-hover); transform: translateY(-2px); }
+        .btn-submit-edit:disabled { background-color: #9ca3af; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .btn-cancel-edit {
+            width: 100%;
+            padding: 14px;
+            margin-top: 10px;
+            background-color: #ffffff;
+            color: #475569;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-sizing: border-box;
+        }
+        .btn-cancel-edit:hover {
+            background-color: #f1f5f9;
+            border-color: #cbd5e1;
+            color: #1e293b;
+            transform: translateY(-1px);
+        }
+        .btn-cancel-edit:active {
+            transform: translateY(0);
+            background-color: #e2e8f0;
+        }
+        .btn-cancel-edit .icone-cancel {
+            font-size: 1rem;
+            line-height: 1;
+        }
+
+        @media (max-width: 600px) {
+            .header { flex-direction: column; align-items: flex-start; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            th { font-size: 11px; padding: 10px; }
+            td { font-size: 13px; padding: 10px; }
+            .info-box-edit { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
@@ -128,33 +445,66 @@
         </div>
     </div>
 
-    <!-- MODAL DE EDIÇÃO -->
-    <div class="modal-overlay" id="modalEdicao">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2 id="tituloEdicao">Editar Inscrito</h2>
-                <button class="btn-close" onclick="closeModal('modalEdicao')">&times;</button>
-            </div>
-            <div class="modal-body">
-                <form id="formEdicao">
-                    <input type="hidden" id="editInscritoId">
-                    
-                    <div class="field">
-                        <label>Nome Completo *</label>
-                        <input type="text" id="editNome" required>
+    <!-- MODAL DE EDIÇÃO — MESMO VISUAL DA INSCRIÇÃO -->
+    <div class="modal-edicao-overlay" id="modalEdicao">
+        <div class="modal-edicao-content">
+            <div class="edit-wrapper">
+                <div class="header-edit">
+                    <h1 id="edNomeTitulo">Inscrição</h1>
+                    <p id="edNomeSub">Editando respostas</p>
+                    <button type="button" class="btn-fechar-edit" onclick="closeModal('modalEdicao')">&times;</button>
+                </div>
+
+                <div class="scroll-area-edit">
+                    <div class="info-box-edit">
+                        <div class="info-item-edit full">
+                            <div style="font-size: 22px;">📍</div>
+                            <div>
+                                <strong>Local</strong>
+                                <span id="edLocal">--</span>
+                            </div>
+                        </div>
+                        <div class="info-item-edit">
+                            <div style="font-size: 18px;">📅</div>
+                            <div>
+                                <strong>Data</strong>
+                                <span id="edData">--/--/----</span>
+                            </div>
+                        </div>
+                        <div class="info-item-edit">
+                            <div style="font-size: 18px;">🕒</div>
+                            <div>
+                                <strong>Horário</strong>
+                                <span id="edHora">--:--</span>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="field">
-                        <label>Telefone *</label>
-                        <input type="tel" id="editTelefone" required>
-                    </div>
+                    <div class="form-container-edit">
+                        <form id="formEdicao">
+                            <input type="hidden" id="editInscritoId">
 
-                    <div id="editPerguntas" style="margin-top: 25px; border-top: 1px dashed var(--border-color); padding-top: 20px;">
-                        <!-- Perguntas dinâmicas via JS -->
-                    </div>
+                            <div class="form-group-edit">
+                                <label>Nome Completo *</label>
+                                <input type="text" id="editNome" required>
+                            </div>
 
-                    <button type="submit" class="btn-save" id="btnSalvarEdicao">Salvar Alterações</button>
-                </form>
+                            <div class="form-group-edit">
+                                <label>Telefone / WhatsApp *</label>
+                                <input type="tel" id="editTelefone" required placeholder="(00) 00000-0000">
+                            </div>
+
+                            <div id="editPerguntas">
+                                <!-- Perguntas dinâmicas via JS -->
+                            </div>
+
+                            <button type="submit" class="btn-submit-edit" id="btnSalvarEdicao">Salvar Alterações</button>
+                            <button type="button" class="btn-cancel-edit" onclick="closeModal('modalEdicao')">
+                                <span class="icone-cancel">✕</span> Cancelar
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -170,6 +520,7 @@
         }
 
         let listaInscritos = [];
+        let eventoAtual = null;
         const urlParams = new URLSearchParams(window.location.search);
         const ID_EVENTO = urlParams.get('evento_id'); 
 
@@ -194,8 +545,14 @@
 
                 listaInscritos = data || [];
                 
-                const { data: evData } = await supabaseClient.from('gerenciamento_igrejas_evento').select('nome_evento').eq('id', ID_EVENTO).single();
+                const { data: evData } = await supabaseClient
+                    .from('gerenciamento_igrejas_evento')
+                    .select('*')
+                    .eq('id', ID_EVENTO)
+                    .single();
+
                 if (evData) {
+                    eventoAtual = evData;
                     document.getElementById('tituloEvento').textContent = `Inscritos: ${evData.nome_evento}`;
                     document.getElementById('subtituloEvento').textContent = `Gerenciamento de inscrições e pagamentos`;
                 }
@@ -290,7 +647,7 @@
         }
 
         // ==========================================
-        // VISUALIZAR RESPOSTAS
+        // VISUALIZAR RESPOSTAS (NOVO VISUAL)
         // ==========================================
         async function abrirRespostas(inscritoId, nome) {
             const modal = document.getElementById('modalRespostas');
@@ -306,49 +663,146 @@
                     .select(`
                         resposta,
                         pergunta_id,
-                        gerenciamento_igrejas_evento_perguntas ( pergunta, tipo )
+                        gerenciamento_igrejas_evento_perguntas ( pergunta, tipo, pergunta_condicional )
                     `)
                     .eq('inscrito_id', inscritoId);
 
                 if (error) throw error;
 
                 if (!data || data.length === 0) {
-                    corpo.innerHTML = `<p style="text-align:center; color:#64748b;">Este inscrito não respondeu nenhuma pergunta personalizada.</p>`;
+                    corpo.innerHTML = `
+                        <div class="respostas-vazio">
+                            <span class="icon-empty">📭</span>
+                            Este inscrito não respondeu nenhuma pergunta personalizada.
+                        </div>
+                    `;
                     return;
                 }
 
-                corpo.innerHTML = data.map(r => {
-                    const perguntaTexto = r.gerenciamento_igrejas_evento_perguntas ? r.gerenciamento_igrejas_evento_perguntas.pergunta : 'Pergunta removida';
-                    const tipo = r.gerenciamento_igrejas_evento_perguntas ? r.gerenciamento_igrejas_evento_perguntas.tipo : 'texto';
-                    let resposta = r.resposta || '';
+                // ==========================================
+                // ORDENAÇÃO: adultos primeiro, depois crianças, depois o resto
+                // ==========================================
+                function pesoPergunta(item) {
+                    const texto = (item.gerenciamento_igrejas_evento_perguntas?.pergunta || '').toLowerCase();
+                    const tipo = item.gerenciamento_igrejas_evento_perguntas?.tipo || 'texto';
+
+                    // 1) Adultos / grupo_pessoas com "adulto" → prioridade máxima
+                    if (texto.includes('adulto')) return 1;
+                    // 2) Crianças → prioridade 2
+                    if (texto.includes('crian')) return 2;
+                    // 3) Outros grupos de pessoas → prioridade 3
+                    if (tipo === 'grupo_pessoas') return 3;
+                    // 4) Demais perguntas → prioridade 4
+                    return 4;
+                }
+
+                // Preserva a ordem original como critério de desempate
+                const dataOrdenada = [...data].sort((a, b) => {
+                    const pa = pesoPergunta(a);
+                    const pb = pesoPergunta(b);
+                    if (pa !== pb) return pa - pb;
+                    return (a.pergunta_id || 0) - (b.pergunta_id || 0);
+                });
+
+                const iconesTipo = {
+                    texto: '✍️',
+                    numero: '🔢',
+                    select: '📋',
+                    grupo_pessoas: '👥',
+                    sim_nao_condicional: '❓'
+                };
+
+                const cardsHtml = dataOrdenada.map(r => {
+                    const perguntaTexto = r.gerenciamento_igrejas_evento_perguntas?.pergunta || 'Pergunta removida';
+                    const tipo = r.gerenciamento_igrejas_evento_perguntas?.tipo || 'texto';
+                    const perguntaCondicional = r.gerenciamento_igrejas_evento_perguntas?.pergunta_condicional;
+                    let resposta = (r.resposta || '').trim();
+
+                    const icone = iconesTipo[tipo] || '💬';
 
                     let htmlResposta = '';
 
-                    if (resposta.trim() === 'Não' || resposta.trim() === '0') {
-                        htmlResposta = `<span style="color: #64748b; font-style: italic;">${resposta}</span>`;
-                    } 
-                    else if (tipo === 'grupo_pessoas' || resposta.includes(',')) {
+                    if (!resposta) {
+                        htmlResposta = `<span class="badge-vazio">Não informado</span>`;
+                    }
+                    else if (tipo === 'sim_nao_condicional') {
+                        const isSim = resposta.startsWith('Sim');
+                        if (isSim) {
+                            const detalhe = resposta.replace('Sim - ', '').trim();
+                            htmlResposta = `<span class="badge-sim">✓ Sim</span>`;
+                            if (detalhe) {
+                                htmlResposta += `
+                                    <div class="detalhe-condicional">
+                                        <strong>${perguntaCondicional || 'Detalhe'}</strong>
+                                        ${detalhe}
+                                    </div>
+                                `;
+                            }
+                        } else {
+                            htmlResposta = `<span class="badge-nao">✕ Não</span>`;
+                        }
+                    }
+                    else if (tipo === 'grupo_pessoas' || (resposta.includes(',') && tipo !== 'texto')) {
                         const nomes = resposta.split(',').map(n => n.trim()).filter(n => n);
                         
                         if (nomes.length > 1) {
-                            htmlResposta = `<ul style="list-style-type: decimal; margin-left: 20px; color: var(--text-main); font-weight: 500;">
-                                ${nomes.map(nome => `<li style="padding: 2px 0;">${nome}</li>`).join('')}
-                            </ul>`;
+                            htmlResposta = `
+                                <ul class="lista-pessoas">
+                                    ${nomes.map((nomePessoa, idx) => `
+                                        <li>
+                                            <span class="num-pessoa">${idx + 1}</span>
+                                            ${nomePessoa}
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            `;
+                        } else if (nomes.length === 1) {
+                            htmlResposta = `<span>${nomes[0]}</span>`;
                         } else {
-                            htmlResposta = `<span>${nomes[0] || resposta}</span>`;
+                            htmlResposta = `<span class="badge-vazio">Não informado</span>`;
                         }
-                    } 
+                    }
+                    else if (tipo === 'texto' && resposta.includes(',')) {
+                        const partes = resposta.split(',').map(n => n.trim()).filter(n => n);
+                        if (partes.length > 1) {
+                            htmlResposta = `
+                                <ul class="lista-pessoas">
+                                    ${partes.map((p, idx) => `
+                                        <li>
+                                            <span class="num-pessoa">${idx + 1}</span>
+                                            ${p}
+                                        </li>
+                                    `).join('')}
+                                </ul>
+                            `;
+                        } else {
+                            htmlResposta = `<span>${resposta}</span>`;
+                        }
+                    }
+                    else if (tipo === 'select') {
+                        htmlResposta = `<span class="pill-resposta">${resposta}</span>`;
+                    }
+                    else if (resposta === 'Não' || resposta === '0') {
+                        htmlResposta = `<span class="badge-vazio">${resposta}</span>`;
+                    }
                     else {
                         htmlResposta = `<span>${resposta}</span>`;
                     }
 
                     return `
-                        <div class="resposta-item">
-                            <div class="resposta-pergunta">${perguntaTexto}</div>
-                            <div class="resposta-texto">${htmlResposta}</div>
+                        <div class="resposta-card">
+                            <div class="resposta-card-head">
+                                <div class="resposta-card-icon">${icone}</div>
+                                <div class="resposta-card-question">${perguntaTexto}</div>
+                            </div>
+                            <div class="resposta-card-body">
+                                ${htmlResposta}
+                            </div>
                         </div>
                     `;
                 }).join('');
+
+                corpo.innerHTML = `<div class="respostas-lista">${cardsHtml}</div>`;
 
             } catch (err) {
                 console.error("Erro ao buscar respostas:", err);
@@ -366,22 +820,30 @@
             document.getElementById('editInscritoId').value = inscritoId;
             document.getElementById('editNome').value = inscrito.nome_completo || '';
             document.getElementById('editTelefone').value = inscrito.telefone || '';
-            document.getElementById('tituloEdicao').textContent = `Editar: ${inscrito.nome_completo}`;
-            
+
+            if (eventoAtual) {
+                document.getElementById('edNomeTitulo').textContent = eventoAtual.nome_evento || 'Inscrição';
+                document.getElementById('edNomeSub').textContent = 'Editando respostas';
+                document.getElementById('edLocal').textContent = eventoAtual.local_evento || '—';
+
+                const dataFormatada = new Date(eventoAtual.data_evento + 'T00:00:00')
+                    .toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+                document.getElementById('edData').textContent = dataFormatada;
+                document.getElementById('edHora').textContent = (eventoAtual.hora_evento || '').substring(0, 5);
+            }
+
             const containerPerguntas = document.getElementById('editPerguntas');
             containerPerguntas.innerHTML = `<p style="text-align:center; color:#64748b;">Carregando perguntas...</p>`;
 
             document.getElementById('modalEdicao').classList.add('active');
 
             try {
-                // Puxar as perguntas do evento
                 const { data: perguntasEvento } = await supabaseClient
                     .from('gerenciamento_igrejas_evento_perguntas')
                     .select('*')
                     .eq('evento_id', ID_EVENTO)
                     .order('id');
 
-                // Puxar as respostas atuais do inscrito
                 const { data: respostasAtuais } = await supabaseClient
                     .from('gerencimanto_igreja_inscritos_respostas')
                     .select('*')
@@ -401,11 +863,10 @@
                     const opcoes = p.opcoes ? p.opcoes.split(',').map(o => o.trim()) : [];
                     const perguntaCondicional = p.pergunta_condicional;
                     
-                    // Acha a resposta atual para essa pergunta
                     const respostaObj = respostasAtuais.find(r => r.pergunta_id === perguntaId);
                     const respostaAtual = respostaObj ? respostaObj.resposta : '';
 
-                    htmlForm += `<div class="field pergunta-grupo-edit" data-id="${perguntaId}" data-texto="${texto.toLowerCase()}" data-resposta-id="${respostaObj ? respostaObj.id : ''}">`;
+                    htmlForm += `<div class="form-group-edit pergunta-grupo-edit" data-id="${perguntaId}" data-texto="${texto.toLowerCase()}" data-resposta-id="${respostaObj ? respostaObj.id : ''}">`;
                     htmlForm += `<label>${texto}</label>`;
 
                     if (tipo === 'select') {
@@ -429,7 +890,7 @@
                                 <option value="Sim" ${isSim ? 'selected' : ''}>Sim</option>
                             </select>
                             <div class="campo-condicional-edit" style="display: ${isSim ? 'block' : 'none'}; margin-top: 10px;">
-                                <label style="font-size: 0.8rem; color: #475569;">${perguntaCondicional || 'Especifique'}</label>
+                                <label style="font-size: 0.85rem; color: #475569;">${perguntaCondicional || 'Especifique'}</label>
                                 <input type="text" class="input-condicional-edit" value="${detalhe}" placeholder="Sua resposta...">
                             </div>
                         `;
@@ -478,9 +939,6 @@
             }
         }
 
-        // =======================================================
-        // A MÁGICA AQUI: Mantém os nomes antigos ao mudar a quantidade
-        // =======================================================
         function gerarNomesGrupoEdit(inputQtd) {
             const qtd = parseInt(inputQtd.value) || 0;
             const grupo = inputQtd.closest('.pergunta-grupo-edit');
@@ -490,7 +948,6 @@
             
             const nomePrincipal = document.getElementById('editNome').value.trim();
 
-            // Pega os nomes que já estão na tela atualmente
             const inputsExistentes = containerNomes.querySelectorAll('.input-nome-edit');
             const nomesAtuais = Array.from(inputsExistentes).map(input => input.value);
 
@@ -503,11 +960,9 @@
                 for (let i = 1; i <= qtd; i++) {
                     let valorParaInserir = '';
 
-                    // Se já existia um nome nessa posição, mantém ele
                     if (i <= nomesAtuais.length) {
                         valorParaInserir = nomesAtuais[i - 1];
                     } else if (i === 1 && ehGrupoAdultos) {
-                        // Se for o primeiro campo, for novo e for grupo de adultos, puxa o nome principal
                         valorParaInserir = nomePrincipal;
                     }
 
@@ -532,7 +987,6 @@
             const novoTelefone = document.getElementById('editTelefone').value.trim();
 
             try {
-                // 1. Atualiza dados principais do inscrito
                 const { error: errorInscrito } = await supabaseClient
                     .from('gerencimanto_igreja_inscritos')
                     .update({ nome_completo: novoNome, telefone: novoTelefone })
@@ -540,7 +994,6 @@
 
                 if (errorInscrito) throw errorInscrito;
 
-                // 2. Atualiza as respostas
                 const grupos = document.querySelectorAll('.pergunta-grupo-edit');
 
                 for (const grupo of grupos) {
@@ -561,9 +1014,9 @@
                         const nomes = Array.from(nomesInputs).map(input => input.value.trim()).filter(n => n);
                         
                         if (nomes.length === 0 && respostaFinal === '0') {
-                                respostaFinal = '0';
+                            respostaFinal = '0';
                         } else {
-                                respostaFinal = nomes.join(', ');
+                            respostaFinal = nomes.join(', ');
                         }
                     }
 
