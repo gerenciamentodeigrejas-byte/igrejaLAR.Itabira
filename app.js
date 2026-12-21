@@ -316,6 +316,7 @@ async function isPaginaPublica(page) {
 document.addEventListener("DOMContentLoaded", async function () {
   const page = document.body.dataset.page;
 
+  // Tela de login
   if (page === "login" || $("loginForm")) {
     const { data: { session } } = await db.auth.getSession();
     if (session) {
@@ -328,8 +329,60 @@ document.addEventListener("DOMContentLoaded", async function () {
 
   // Verifica no banco se a página é pública
   const publica = await isPaginaPublica(page);
+
   if (publica) {
-    return; // libera o acesso sem login
+    // Mesmo sendo pública, se houver sessão ativa, carrega o menu normalmente
+    const { data: { session } } = await db.auth.getSession();
+    if (session) {
+      currentUser = session.user;
+      window.currentUser = currentUser;
+
+      // Carrega vínculo/igreja/permissões/menu sem bloquear por permissão
+      try {
+        const { data: vinculo } = await db
+          .from('gerenciamento_igrejas_usuarios')
+          .select('igreja_id, cargo_id')
+          .eq('user_id', currentUser.id)
+          .single();
+
+        if (vinculo) {
+          window.igrejaAtualId = vinculo.igreja_id;
+
+          if (vinculo.cargo_id) {
+            const { data: cargo } = await db
+              .from('gerenciamento_igrejas_cargos')
+              .select('permissoes')
+              .eq('id', vinculo.cargo_id)
+              .single();
+            if (cargo) window.userPermissions = cargo.permissoes || [];
+          }
+
+          const { data: menuDb } = await db
+            .from('gerenciamento_igrejas_menu')
+            .select('*')
+            .eq('igreja_id', window.igrejaAtualId)
+            .eq('visivel', true)
+            .order('ordem');
+
+          window.menuSistema = menuDb || [];
+        } else {
+          window.igrejaAtualId = 2;
+          window.userPermissions = ['home'];
+          window.menuSistema = [];
+        }
+      } catch (err) {
+        console.error("Erro ao buscar dados:", err);
+        window.igrejaAtualId = 2;
+        window.userPermissions = ['home'];
+        window.menuSistema = [];
+      }
+
+      await loadMenu();
+      if (page !== "home") {
+        injetarBotaoMobile();
+      }
+    }
+    return; // libera acesso sem login
   }
 
   if (page) {

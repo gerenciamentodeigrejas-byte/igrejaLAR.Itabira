@@ -21,6 +21,8 @@
   .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
   .btn-primary { background: var(--primary); color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
   .btn-primary:hover { background: var(--primary-hover); }
+  .btn-outline { background: #fff; color: var(--text-main); padding: 10px 20px; border: 1px solid var(--border); border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
+  .btn-outline:hover { background: #f1f5f9; }
 
   .filter-bar { display: flex; gap: 15px; align-items: center; background: #fff; padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); flex-wrap: wrap; }
   .filter-bar input[type="date"], .filter-bar input[type="month"], .filter-bar input[type="text"] { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; outline: none; }
@@ -42,11 +44,13 @@
   
   .badge-sim { background: #d1fae5; color: #065f46; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: bold; }
 
-  .visitante-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); }
+  .visitante-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap; }
   .btn-icon { flex: 1; min-width: 80px; padding: 8px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 0.85rem; }
   .btn-icon:hover { background: #f1f5f9; }
   .btn-icon.danger { color: var(--red); border-color: #fee2e2; }
   .btn-icon.danger:hover { background: #fee2e2; }
+  .btn-icon.success { color: var(--green); border-color: #d1fae5; background: #f0fdf4; }
+  .btn-icon.success:hover { background: #d1fae5; }
 
   .empty-state { grid-column: 1 / -1; text-align: center; padding: 50px 20px; color: var(--text-muted); background: #fff; border-radius: 12px; border: 1px dashed var(--border); }
   .empty-state .icone { font-size: 3rem; margin-bottom: 10px; }
@@ -68,6 +72,24 @@
   .btn-cancel { padding: 10px 20px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; }
   .btn-save { padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
 
+  /* RELATÓRIO */
+  .relatorio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+  .relatorio-card { background: #fff; border-radius: 12px; padding: 18px; border: 1px solid var(--border); text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
+  .relatorio-card .icone { font-size: 1.6rem; display: block; margin-bottom: 6px; }
+  .relatorio-card .label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .relatorio-card .valor { font-size: 1.9rem; font-weight: 800; color: var(--text-main); line-height: 1; }
+  .relatorio-card .valor.roxo { color: #4f46e5; }
+  .relatorio-card .valor.azul { color: #0284c7; }
+  .relatorio-card .valor.rosa { color: #db2777; }
+  .relatorio-card .valor.verde { color: #10b981; }
+  .relatorio-card .valor.laranja { color: #f59e0b; }
+
+  .relatorio-lista { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 15px 18px; margin-bottom: 15px; }
+  .relatorio-lista h4 { margin: 0 0 10px 0; font-size: 0.85rem; text-transform: uppercase; color: var(--primary); letter-spacing: 0.5px; }
+  .relatorio-linha { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; font-size: 0.9rem; }
+  .relatorio-linha:last-child { border-bottom: none; }
+  .relatorio-linha strong { color: var(--text-main); }
+
   @media (max-width: 768px) {
     .visitantes-page { padding: 15px; }
     .page-header { display: none; }
@@ -78,6 +100,7 @@
     .visitante-card { padding: 16px; }
     .visitante-info .linha { flex-direction: column; gap: 2px; }
     .visitante-info .linha span:last-child { text-align: left; }
+    .relatorio-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -94,7 +117,10 @@
           <h1>🙋 Visitantes</h1>
           <div class="user-info" id="userName" style="display: none;">Carregando...</div>
         </div>
-        <button class="btn-primary" onclick="abrirModalVisitante()">+ Novo Visitante</button>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <button class="btn-outline" onclick="abrirModalRelatorio()">📊 Relatório</button>
+          <button class="btn-primary" onclick="abrirModalVisitante()">+ Novo Visitante</button>
+        </div>
       </div>
 
       <div class="filter-bar">
@@ -190,7 +216,6 @@
           </div>
         </div>
 
-        <!-- DECISÕES ESPIRITUAIS (Oculto no cadastro, visível na edição) -->
         <div class="form-section" id="secaoDecisoes" style="background: #fdf4ff; border-color: #f0abfc; display: none;">
           <h3 style="color: #c026d3; border-bottom-color: #f0abfc;">Decisões (Opcional)</h3>
           <div class="form-row checkboxes">
@@ -218,6 +243,48 @@
   </div>
 </div>
 
+<!-- MODAL DE RELATÓRIO -->
+<div class="modal-overlay" id="modalRelatorioVisitantes">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2>📊 Relatório de Visitantes</h2>
+      <button class="btn-close" onclick="closeModal('modalRelatorioVisitantes')">&times;</button>
+    </div>
+    <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+      <div class="form-section">
+        <h3>Filtro do Relatório</h3>
+        <div class="form-row triple">
+          <div class="field">
+            <label>Período</label>
+            <select id="relPeriodo" onchange="atualizarCampoRelatorio()">
+              <option value="dia">Dia</option>
+              <option value="mes" selected>Mês</option>
+              <option value="ano">Ano</option>
+            </select>
+          </div>
+          <div class="field" id="campoRelDia" style="display: none;">
+            <label>Data</label>
+            <input type="date" id="relDataDia">
+          </div>
+          <div class="field" id="campoRelMes">
+            <label>Mês/Ano</label>
+            <input type="month" id="relDataMes">
+          </div>
+          <div class="field" id="campoRelAno" style="display: none;">
+            <label>Ano</label>
+            <input type="number" id="relDataAno" min="2000" max="2100">
+          </div>
+        </div>
+        <button type="button" class="btn-save" style="width: 100%;" onclick="gerarRelatorioVisitantes()">Gerar Relatório</button>
+      </div>
+
+      <div id="resultadoRelatorio" style="display: none;">
+        <!-- Preenchido via JS -->
+      </div>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
@@ -226,8 +293,6 @@
   let visitantesFiltrados = [];
 
   async function initVisitantes() {
-
-    // Pega a data de hoje e coloca no filtro
     const hoje = new Date();
     const diaAtual = String(hoje.getDate()).padStart(2, '0');
     const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
@@ -267,26 +332,43 @@
 
   function formatarData(dataStr) {
     if (!dataStr) return '';
-    if (dataStr.includes('-')) {
+
+    // Já está em YYYY-MM-DD
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dataStr)) {
       const [ano, mes, dia] = dataStr.split('-');
       return `${dia}/${mes}/${ano}`;
     }
+
+    // Está em DD/MM/YYYY (ou D/M/YYYY)
+    if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dataStr)) {
+      const [dia, mes, ano] = dataStr.split('/');
+      return `${dia.padStart(2,'0')}/${mes.padStart(2,'0')}/${ano}`;
+    }
+
     return dataStr;
+  }
+
+  function normalizarDataParaInput(dataStr) {
+    if (!dataStr) return '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(dataStr)) return dataStr;
+    if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dataStr)) {
+      const [dia, mes, ano] = dataStr.split('/');
+      return `${ano}-${mes.padStart(2,'0')}-${dia.padStart(2,'0')}`;
+    }
+    return '';
   }
 
   function renderizarVisitantes() {
     const container = document.getElementById('listaVisitantes');
-    const filtroDia = document.getElementById('filtroDia').value; // Pega "YYYY-MM-DD"
+    const filtroDia = document.getElementById('filtroDia').value;
     const busca = (document.getElementById('buscaVisitante').value || '').toLowerCase().trim();
     const resumo = document.getElementById('resumoVisitantes');
 
     visitantesFiltrados = visitantes.filter(v => {
-      // Filtra pela data exata (Dia)
       if (filtroDia && v.data_visita) {
         if (v.data_visita !== filtroDia) return false;
       }
       
-      // Filtra por busca
       if (busca) {
         const nome = (v.nome || '').toLowerCase();
         const tel = (v.telefone || '').toLowerCase();
@@ -296,7 +378,6 @@
       return true;
     });
 
-    // Resumo
     const total = visitantesFiltrados.length;
     resumo.textContent = `${total} visitante(s) em ${formatarData(filtroDia)}`;
 
@@ -338,6 +419,7 @@
           </div>
 
           <div class="visitante-actions">
+            <button class="btn-icon success" onclick="tornarMembro(${v.id})" title="Tornar Membro">🙌 Tornar Membro</button>
             <button class="btn-icon" onclick="abrirModalVisitante(${v.id})">✏️ Editar</button>
             <button class="btn-icon danger" onclick="excluirVisitante(${v.id})">🗑️ Excluir</button>
           </div>
@@ -371,7 +453,7 @@
         document.getElementById('visTelefone').value = v.telefone || '';
         document.getElementById('visRedeSocial').value = v.rede_social || '';
         document.getElementById('visEndereco').value = v.endereco || '';
-        document.getElementById('visDataVisita').value = v.data_visita || '';
+        document.getElementById('visDataVisita').value = normalizarDataParaInput(v.data_visita);
         document.getElementById('visVeioAConvite').value = v.veio_a_convite || '';
         document.getElementById('visPertenceIgreja').value = v.pertence_a_qual_igreja || '';
         document.getElementById('visMelhorDataCelula').value = v.melhor_data_celula || '';
@@ -447,6 +529,191 @@
     }
     await carregarVisitantes();
   }
+
+  // ==========================================
+  // TORNAR VISITANTE EM MEMBRO
+  // ==========================================
+  async function tornarMembro(id) {
+    const v = visitantes.find(x => String(x.id) === String(id));
+    if (!v) return;
+
+    const nomeCompleto = v.nome || 'Sem nome';
+    if (!confirm(`Deseja transformar "${nomeCompleto}" em membro da igreja?\n\nOs dados do visitante serão copiados para o cadastro de membros e o visitante será removido desta lista.`)) return;
+
+    // Separa nome e sobrenome (se houver)
+    let nomeParte = v.nome || '';
+    let sobrenomeParte = '';
+
+    const partes = nomeParte.trim().split(/\s+/);
+    if (partes.length > 1) {
+      nomeParte = partes[0];
+      sobrenomeParte = partes.slice(1).join(' ');
+    }
+
+    const payloadMembro = {
+      igreja_id: IGREJA_ID,
+      nome: nomeParte,
+      sobrenome: sobrenomeParte || null,
+      telefone: v.telefone || null,
+      sexo: v.sexo || null,
+      rede_social: v.rede_social || null,
+      enderecoCompleto: v.endereco || null,
+      // Campos extras que você queira copiar
+      cargo_exercido: 'Membro',
+      ativo: true,
+      data_nascimento: null
+    };
+
+    try {
+      // 1) Insere como membro
+      const { error: errInsert } = await db
+        .from('gerenciamento_igrejas_membros')
+        .insert([payloadMembro]);
+
+      if (errInsert) throw errInsert;
+
+      // 2) Remove da tabela de visitantes
+      const { error: errDelete } = await db
+        .from('gerenciamento_igrejas_visitantes')
+        .delete()
+        .eq('id', id);
+
+      if (errDelete) throw errDelete;
+
+      alert(`✅ "${nomeCompleto}" agora é membro da igreja!`);
+      await carregarVisitantes();
+
+    } catch (err) {
+      console.error('Erro ao tornar membro:', err);
+      alert('Erro ao tornar membro: ' + err.message);
+    }
+  }
+
+  // ==========================================
+  // RELATÓRIO DE VISITANTES
+  // ==========================================
+  function abrirModalRelatorio() {
+    const hoje = new Date();
+    const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
+    const diaAtual = String(hoje.getDate()).padStart(2, '0');
+
+    document.getElementById('relDataDia').value = `${hoje.getFullYear()}-${mesAtual}-${diaAtual}`;
+    document.getElementById('relDataMes').value = `${hoje.getFullYear()}-${mesAtual}`;
+    document.getElementById('relDataAno').value = hoje.getFullYear();
+
+    document.getElementById('relPeriodo').value = 'mes';
+    atualizarCampoRelatorio();
+
+    document.getElementById('resultadoRelatorio').style.display = 'none';
+    openModal('modalRelatorioVisitantes');
+  }
+
+  function atualizarCampoRelatorio() {
+    const periodo = document.getElementById('relPeriodo').value;
+    document.getElementById('campoRelDia').style.display = periodo === 'dia' ? 'block' : 'none';
+    document.getElementById('campoRelMes').style.display = periodo === 'mes' ? 'block' : 'none';
+    document.getElementById('campoRelAno').style.display = periodo === 'ano' ? 'block' : 'none';
+  }
+
+  function gerarRelatorioVisitantes() {
+    const periodo = document.getElementById('relPeriodo').value;
+    let filtrados = [];
+    let tituloPeriodo = '';
+
+    if (periodo === 'dia') {
+      const dia = document.getElementById('relDataDia').value;
+      if (!dia) return alert('Selecione uma data.');
+      filtrados = visitantes.filter(v => v.data_visita === dia);
+      tituloPeriodo = `Dia ${formatarData(dia)}`;
+    } else if (periodo === 'mes') {
+      const mes = document.getElementById('relDataMes').value;
+      if (!mes) return alert('Selecione um mês.');
+      filtrados = visitantes.filter(v => (v.data_visita || '').startsWith(mes));
+      const [ano, mesNum] = mes.split('-');
+      tituloPeriodo = `${MESES[parseInt(mesNum, 10) - 1]} de ${ano}`;
+    } else if (periodo === 'ano') {
+      const ano = document.getElementById('relDataAno').value;
+      if (!ano) return alert('Informe o ano.');
+      filtrados = visitantes.filter(v => (v.data_visita || '').startsWith(ano));
+      tituloPeriodo = `Ano ${ano}`;
+    }
+
+    const total = filtrados.length;
+    const homens = filtrados.filter(v => v.sexo === 'Masculino').length;
+    const mulheres = filtrados.filter(v => v.sexo === 'Feminino').length;
+    const semSexo = total - homens - mulheres;
+
+    const aceitaram = filtrados.filter(v => v.aceitar_jesus === 'Sim').length;
+    const reconciliaram = filtrados.filter(v => v.reconciliar_deus === 'Sim').length;
+    const novaCelula = filtrados.filter(v => v.iniciar_celula === 'Sim').length;
+    const ministerio = filtrados.filter(v => v.unir_ministerio === 'Sim').length;
+
+    // Visitantes por convite (quem mais convidou)
+    const convites = {};
+    filtrados.forEach(v => {
+      if (v.veio_a_convite) {
+        const key = v.veio_a_convite.trim();
+        convites[key] = (convites[key] || 0) + 1;
+      }
+    });
+    const convitesOrdenados = Object.entries(convites).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+    const container = document.getElementById('resultadoRelatorio');
+    container.style.display = 'block';
+    container.innerHTML = `
+      <div style="text-align:center; margin-bottom: 15px;">
+        <strong style="color: #4f46e5; font-size: 1.05rem;">Relatório: ${tituloPeriodo}</strong>
+      </div>
+
+      <div class="relatorio-grid">
+        <div class="relatorio-card">
+          <span class="icone">👥</span>
+          <span class="label">Total de Visitantes</span>
+          <span class="valor roxo">${total}</span>
+        </div>
+        <div class="relatorio-card">
+          <span class="icone">👨</span>
+          <span class="label">Homens</span>
+          <span class="valor azul">${homens}</span>
+        </div>
+        <div class="relatorio-card">
+          <span class="icone">👩</span>
+          <span class="label">Mulheres</span>
+          <span class="valor rosa">${mulheres}</span>
+        </div>
+        <div class="relatorio-card">
+          <span class="icone">❓</span>
+          <span class="label">Sem Sexo Informado</span>
+          <span class="valor laranja">${semSexo}</span>
+        </div>
+      </div>
+
+      <div class="relatorio-lista">
+        <h4>Decisões Espirituais</h4>
+        <div class="relatorio-linha"><span>✝️ Aceitaram Jesus</span><strong>${aceitaram}</strong></div>
+        <div class="relatorio-linha"><span>🤝 Reconciliaram com Deus</span><strong>${reconciliaram}</strong></div>
+        <div class="relatorio-linha"><span>🏠 Desejam iniciar célula</span><strong>${novaCelula}</strong></div>
+        <div class="relatorio-linha"><span>🙋 Querem unir ao ministério</span><strong>${ministerio}</strong></div>
+      </div>
+
+      ${convitesOrdenados.length > 0 ? `
+        <div class="relatorio-lista">
+          <h4>Top 5 Quem Mais Convidou</h4>
+          ${convitesOrdenados.map(([nome, qtd]) => `
+            <div class="relatorio-linha">
+              <span>${escapeHtml(nome)}</span>
+              <strong>${qtd} convidado(s)</strong>
+            </div>
+          `).join('')}
+        </div>
+      ` : ''}
+    `;
+  }
+
+  const MESES = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  ];
 
   function openModal(id) { document.getElementById(id).classList.add('active'); }
   function closeModal(id) { document.getElementById(id).classList.remove('active'); }
