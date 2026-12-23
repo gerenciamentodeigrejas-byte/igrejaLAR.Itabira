@@ -223,23 +223,23 @@
   ];
 
   async function initAniversariantes() {
-    if (!window.currentUser) return;
-
+    // ✅ Sem guard de login — carrega sempre
     const hoje = new Date();
     const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
-    document.getElementById('filtroMes').value = `${hoje.getFullYear()}-${mesAtual}`;
+    const campoMes = document.getElementById('filtroMes');
+    if (campoMes) campoMes.value = `${hoje.getFullYear()}-${mesAtual}`;
 
     await carregarMembros();
     aplicarFiltro();
   }
 
   async function carregarMembros() {
-    // ⚠️ Ajuste o nome da coluna de nascimento se no seu banco for diferente:
-    //    data_nascimento | nascimento | dt_nascimento | dataNascimento
+    // ✅ Só membros ativos (ativo = true)
     const { data, error } = await db
       .from('gerenciamento_igrejas_membros')
-      .select('id, nome, sobrenome, data_nascimento, telefone')
+      .select('id, nome, sobrenome, data_nascimento, telefone, ativo')
       .eq('igreja_id', IGREJA_ID)
+      .eq('ativo', true)                 // ✅ filtro de ativos
       .order('nome');
 
     if (error) {
@@ -253,7 +253,8 @@
       return;
     }
 
-    todosMembros = data || [];
+    // ✅ Garantia extra: filtra ativo no JS também (caso o banco tenha NULL/false)
+    todosMembros = (data || []).filter(m => m.ativo === true);
   }
 
   function extrairMesDia(dataStr) {
@@ -303,7 +304,7 @@
         if (!d) return null;
         return { ...m, ...d };
       })
-      .filter(m => m && m.mes === mesFiltro)
+      .filter(m => m && m.mes === mesFiltro && m.ativo === true)  // ✅ garante ativo
       .sort((a, b) => a.dia - b.dia);
 
     resumo.textContent = `${MESES[mesFiltro - 1]} ${anoFiltro} · ${aniversariantesFiltrados.length} aniversariante(s)`;
@@ -347,15 +348,8 @@
   window.carregarAniversariantes = aplicarFiltro;
 
   document.addEventListener('DOMContentLoaded', () => {
-    let tentativas = 0;
-    const verificar = setInterval(() => {
-      tentativas++;
-      if (window.currentUser) {
-        clearInterval(verificar);
-        initAniversariantes();
-      }
-      if (tentativas > 25) clearInterval(verificar);
-    }, 200);
+    // ✅ Inicializa direto — não espera currentUser
+    initAniversariantes();
   });
 </script>
 </body>
