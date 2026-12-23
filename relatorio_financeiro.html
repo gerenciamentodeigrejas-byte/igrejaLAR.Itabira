@@ -576,6 +576,17 @@
     }
   }
 
+  // Mostra/esconde o input de nome livre conforme seleção
+  document.getElementById('addDizimistaMembro')?.addEventListener('change', function () {
+    const inputLivre = document.getElementById('addDizimistaNomeLivre');
+    if (this.value === '__livre__') {
+      inputLivre.style.display = 'block';
+    } else {
+      inputLivre.style.display = 'none';
+      inputLivre.value = '';
+    }
+  });
+
   function confirmarAddDizimista() {
     const select = document.getElementById('addDizimistaMembro');
     const inputLivre = document.getElementById('addDizimistaNomeLivre');
@@ -600,6 +611,16 @@
       membroId = m.id;
     } else {
       alert('Selecione um membro ou escolha "Outro".');
+      return;
+    }
+
+    // Evita duplicar o mesmo membro no formulário (por ID) ou mesmo nome livre
+    const jaExiste = dizimistasForm.some(d =>
+      (membroId != null && String(d.membro_id) === String(membroId)) ||
+      (membroId == null && (d.nome || '').toLowerCase() === nome.toLowerCase())
+    );
+    if (jaExiste) {
+      alert('Esse dizimista já foi adicionado. Remova-o antes de adicionar novamente.');
       return;
     }
 
@@ -678,6 +699,11 @@
     renderizarDizimistasForm();
     atualizarTotalDizimo();
 
+    // Esconde o input livre e limpa a linha de adicionar
+    const inputLivre = document.getElementById('addDizimistaNomeLivre');
+    if (inputLivre) { inputLivre.style.display = 'none'; inputLivre.value = ''; }
+    document.getElementById('linhaAddDizimista')?.classList.remove('visivel');
+
     if (id) {
       const r = relatorios.find(x => String(x.id) === String(id));
       if (r) {
@@ -721,8 +747,8 @@
     const id = document.getElementById('relatorioId').value;
     const dataStr = document.getElementById('relData').value;
 
-    const numeroOuZero = (id) => {
-      const v = document.getElementById(id).value;
+    const numeroOuZero = (idCampo) => {
+      const v = document.getElementById(idCampo).value;
       const n = Number(v);
       return isNaN(n) ? 0 : n;
     };
@@ -757,37 +783,77 @@
       return;
     }
 
-    // ===== SALVAR DIZIMISTAS NA TABELA CORRETA =====
+    // ===== SALVAR DIZIMISTAS NA TABELA CORRETA (com membro_id e onConflict por ID) =====
     if (dizimistasForm.length > 0) {
       const dataObj = new Date(dataStr + 'T12:00:00');
       const mesStr = String(dataObj.getMonth() + 1).padStart(2, '0');
       const anoStr = String(dataObj.getFullYear());
 
-      // Evita nomes repetidos dentro do próprio formulário
-      const nomesUnicos = [...new Set(
-        dizimistasForm.map(d => String(d.nome || '').trim()).filter(Boolean)
-      )];
+      // Deduplica por membro_id (quando houver) ou por nome (quando livre)
+      const vistos = new Set();
+      const itensUnicos = [];
+      for (const d of dizimistasForm) {
+        const chave = d.membro_id != null
+          ? `id:${d.membro_id}`
+          : `nome:${String(d.nome || '').trim().toLowerCase()}`;
+        if (vistos.has(chave)) continue;
+        vistos.add(chave);
+        itensUnicos.push(d);
+      }
 
-      for (const nome of nomesUnicos) {
-        // Upsert atômico: se já existir (igreja_id, nome, mes, ano), ignora sem duplicar
-        const { error: errUpsert } = await db
-          .from('gerenciamento_igrejas_dizimo')
-          .upsert(
-            [{
-              igreja_id: IGREJA_ID,
-              nome,
-              mes: mesStr,
-              ano: anoStr,
-              data: dataStr
-            }],
-            {
-              onConflict: 'igreja_id,nome,mes,ano',
-              ignoreDuplicates: true
+      for (const d of itensUnicos) {
+        const nome = String(d.nome || '').trim();
+        if (!nome) continue;
+
+        if (d.membro_id != null) {
+          // ✅ Membro selecionado → upsert com o novo índice (igreja_id, membro_id, mes, ano)
+          const { error: errUpsert } = await db
+            .from('gerenciamento_igrejas_dizimo')
+            .upsert(
+              [{
+                igreja_id: IGREJA_ID,
+                nome,
+                membro_id: d.membro_id,
+                mes: mesStr,
+                ano: anoStr,
+                data: dataStr
+              }],
+              {
+                onConflict: 'igreja_id,membro_id,mes,ano',
+                ignoreDuplicates: true
+              }
+            );
+
+          if (errUpsert && errUpsert.code !== '23505') {
+            console.error('Erro ao salvar dizimista (membro):', nome, errUpsert);
+          }
+        } else {
+          // ✅ Nome livre (sem membro_id) → insert simples (não há índice único para conflitar)
+          const { data: existe } = await db
+            .from('gerenciamento_igrejas_dizimo')
+            .select('id')
+            .eq('igreja_id', IGREJA_ID)
+            .eq('nome', nome)
+            .eq('mes', mesStr)
+            .eq('ano', anoStr)
+            .limit(1);
+
+          if (!existe || existe.length === 0) {
+            const { error: errInsert } = await db
+              .from('gerenciamento_igrejas_dizimo')
+              .insert([{
+                igreja_id: IGREJA_ID,
+                nome,
+                membro_id: null,
+                mes: mesStr,
+                ano: anoStr,
+                data: dataStr
+              }]);
+
+            if (errInsert) {
+              console.error('Erro ao salvar dizimista (livre):', nome, errInsert);
             }
-          );
-
-        if (errUpsert && errUpsert.code !== '23505') {
-          console.error('Erro ao salvar dizimista:', nome, errUpsert);
+          }
         }
       }
     }

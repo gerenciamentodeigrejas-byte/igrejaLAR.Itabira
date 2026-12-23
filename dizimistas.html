@@ -15,7 +15,7 @@
   .dizimistas-page { padding: 20px; max-width: 1100px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
   .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
-  
+
   .filter-bar { display: flex; gap: 15px; align-items: center; background: #fff; padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); flex-wrap: wrap; }
   .filter-bar input[type="number"], .filter-bar input[type="text"] { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; outline: none; }
   .filter-bar input[type="text"] { flex: 1; min-width: 200px; }
@@ -32,7 +32,7 @@
   .resumo-nome { margin: 0; font-size: 1.15rem; color: var(--text-main); }
   .badge-fidelidade { font-size: 0.75rem; font-weight: 800; padding: 4px 10px; border-radius: 12px; background: #fef3c7; color: #92400e; white-space: nowrap; }
   .badge-fidelidade.ano-todo { background: #dcfce7; color: #166534; }
-  
+
   .meses-tags { display: flex; flex-wrap: wrap; gap: 5px; }
   .mes-tag { font-size: 0.7rem; font-weight: 600; padding: 2px 6px; border-radius: 4px; background: #f1f5f9; color: #475569; }
   .mes-tag.pago { background: #d1fae5; color: #065f46; }
@@ -93,7 +93,7 @@
         <span style="font-weight: 600; color: #475569;">Filtrar Mês:</span>
         <input type="month" id="filtroMes" onchange="renderizarMes()">
       </div>
-      
+
       <div class="dizimistas-grid" id="listaDizimistas">
         <div class="empty-state">
           <div class="icone">⏳</div>
@@ -110,26 +110,63 @@
 <script>
   const IGREJA_ID = window.igrejaAtualId || 2;
   const MESES_NOMES = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-  
-  let todosDizimistas = []; // Guarda os dados do ano selecionado
-  let resumoPorPessoa = {}; // Objeto que agrupa por nome
+
+  let todosDizimistas = [];
+  let resumoPorPessoa = {};
+  let listaMembros = [];          // ✅ membros da igreja (para resolver nomes atuais)
+  let membrosById = {};           // ✅ mapa id → membro
 
   async function initDizimistas() {
     if (!window.currentUser) return;
 
     const hoje = new Date();
     document.getElementById('filtroAno').value = hoje.getFullYear();
-    
+
     const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
     document.getElementById('filtroMes').value = `${hoje.getFullYear()}-${mesAtual}`;
 
-    await carregarDizimistas();
+    await Promise.all([carregarMembros(), carregarDizimistas()]);
+  }
+
+  // ✅ Carrega membros para resolver o nome atual pelo membro_id
+  async function carregarMembros() {
+    const { data, error } = await db
+      .from('gerenciamento_igrejas_membros')
+      .select('id, nome, sobrenome')
+      .eq('igreja_id', IGREJA_ID)
+      .order('nome');
+
+    if (error) {
+      console.error('Erro ao carregar membros:', error);
+      return;
+    }
+
+    listaMembros = data || [];
+    membrosById = {};
+    listaMembros.forEach(m => {
+      membrosById[m.id] = m;
+    });
+  }
+
+  function nomeDoMembro(m) {
+    if (!m) return '';
+    return m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
+  }
+
+  // ✅ Resolve o nome a exibir: se tem membro_id, pega o nome ATUAL do membro;
+  //    senão, cai no nome salvo no dízimo (nome livre).
+  function nomeExibicao(registro) {
+    if (registro.membro_id != null) {
+      const m = membrosById[registro.membro_id];
+      if (m) return nomeDoMembro(m);
+    }
+    return (registro.nome || 'Sem nome').trim();
   }
 
   async function carregarDizimistas() {
     const ano = document.getElementById('filtroAno').value;
     const containerResumo = document.getElementById('resumoAnual');
-    
+
     containerResumo.innerHTML = `<div class="empty-state"><div class="icone">⏳</div><p>Calculando resumo de ${ano}...</p></div>`;
 
     // ==========================================
@@ -160,7 +197,7 @@
       if (data && data.length > 0) {
         todas = todas.concat(data);
         pagina++;
-        
+
         if (data.length < limite) {
           continuar = false;
         }
@@ -170,24 +207,38 @@
     }
 
     todosDizimistas = todas;
-    
-    // Processa os dados para o resumo
+
     processarResumoAnual();
     renderizarMes();
   }
 
+  // ✅ Agrupa por membro_id (quando existe) ou por nome (nome livre)
   function processarResumoAnual() {
     resumoPorPessoa = {};
 
     todosDizimistas.forEach(d => {
-      const nome = (d.nome || 'Sem nome').trim();
-      const mes = parseInt(d.mes); // 1 a 12
+      // Chave de agrupamento: id do membro se existir; senão, nome em minúsculas
+      const chave = d.membro_id != null
+        ? `id:${d.membro_id}`
+        : `nome:${(d.nome || 'sem nome').trim().toLowerCase()}`;
 
-      if (!resumoPorPessoa[nome]) {
-        resumoPorPessoa[nome] = { nome, meses: new Set() };
+      const nome = nomeExibicao(d);
+      const mes = parseInt(d.mes);
+
+      if (!resumoPorPessoa[chave]) {
+        resumoPorPessoa[chave] = {
+          chave,
+          membro_id: d.membro_id ?? null,
+          nome,
+          meses: new Set(),
+        };
+      } else {
+        // Atualiza o nome (caso o membro tenha sido renomeado)
+        if (d.membro_id != null) resumoPorPessoa[chave].nome = nome;
       }
+
       if (mes >= 1 && mes <= 12) {
-        resumoPorPessoa[nome].meses.add(mes);
+        resumoPorPessoa[chave].meses.add(mes);
       }
     });
 
@@ -198,15 +249,13 @@
     const container = document.getElementById('resumoAnual');
     const busca = (document.getElementById('buscaDizimista').value || '').toLowerCase().trim();
     const resumo = document.getElementById('resumoDizimistas');
-    
+
     let listaPessoas = Object.values(resumoPorPessoa);
 
-    // Filtra pela busca
     if (busca) {
       listaPessoas = listaPessoas.filter(p => p.nome.toLowerCase().includes(busca));
     }
 
-    // Ordena: Quem tem mais meses primeiro, depois por nome
     listaPessoas.sort((a, b) => {
       if (b.meses.size !== a.meses.size) {
         return b.meses.size - a.meses.size;
@@ -224,8 +273,7 @@
     container.innerHTML = listaPessoas.map(p => {
       const qtdMeses = p.meses.size;
       const isAnoTodo = qtdMeses === 12;
-      
-      // Monta o badge
+
       let badgeHtml = '';
       if (isAnoTodo) {
         badgeHtml = `<span class="badge-fidelidade ano-todo">⭐ Dizimou o Ano Todo!</span>`;
@@ -233,7 +281,6 @@
         badgeHtml = `<span class="badge-fidelidade">🔥 ${qtdMeses} ${qtdMeses === 1 ? 'mês' : 'meses'}</span>`;
       }
 
-      // Monta as tags dos meses (Jan, Fev, etc)
       const tagsMeses = MESES_NOMES.map((nomeMes, index) => {
         const numMes = index + 1;
         const pagou = p.meses.has(numMes);
@@ -267,43 +314,44 @@
       return;
     }
 
-    const [anoFiltro, mesFiltro] = filtroMes.split('-'); 
+    const [anoFiltro, mesFiltro] = filtroMes.split('-');
 
-    // Filtra os dizimistas apenas daquele mês
     let filtrados = todosDizimistas.filter(d => {
       let mesReg = d.mes ? String(d.mes).padStart(2, '0') : '';
       let anoReg = d.ano ? String(d.ano) : '';
-      
+
       if ((!mesReg || !anoReg) && d.data && d.data.includes('-')) {
         const partes = d.data.split('-');
         anoReg = partes[0];
         mesReg = partes[1];
       }
-      
-      // Tem que ser do mês/ano selecionado
+
       if (mesReg !== mesFiltro || anoReg !== anoFiltro) return false;
 
-      // Filtro de busca por nome
       if (busca) {
-        const nome = (d.nome || '').toLowerCase();
+        const nome = nomeExibicao(d).toLowerCase();
         if (!nome.includes(busca)) return false;
       }
 
       return true;
     });
 
-    // Remove duplicatas do mesmo mês
+    // ✅ Remove duplicatas do mesmo mês por membro_id (quando houver) ou por nome
     const registrosUnicos = [];
-    const nomesAdicionados = new Set();
+    const vistos = new Set();
     filtrados.forEach(d => {
-      const nomeMinusculo = (d.nome || '').toLowerCase();
-      if (!nomesAdicionados.has(nomeMinusculo)) {
-        nomesAdicionados.add(nomeMinusculo);
+      const chave = d.membro_id != null
+        ? `id:${d.membro_id}`
+        : `nome:${(d.nome || '').toLowerCase()}`;
+      if (!vistos.has(chave)) {
+        vistos.add(chave);
         registrosUnicos.push(d);
       }
     });
 
-    registrosUnicos.sort((a, b) => (a.nome || '').toLowerCase().localeCompare((b.nome || '').toLowerCase()));
+    registrosUnicos.sort((a, b) =>
+      nomeExibicao(a).toLowerCase().localeCompare(nomeExibicao(b).toLowerCase())
+    );
 
     if (registrosUnicos.length === 0) {
       container.innerHTML = `<div class="empty-state"><div class="icone">💵</div><p>Nenhum dizimista registrado neste mês.</p></div>`;
@@ -312,13 +360,12 @@
 
     container.innerHTML = registrosUnicos.map(d => `
       <div class="dizimista-card">
-        <h3 class="dizimista-nome">${escapeHtml(d.nome || 'Sem nome')}</h3>
+        <h3 class="dizimista-nome">${escapeHtml(nomeExibicao(d))}</h3>
         ${d.data ? `<span class="dizimista-data">📅 ${formatarData(d.data)}</span>` : ''}
       </div>
     `).join('');
   }
 
-  // Função chamada quando digita na busca (atualiza as duas listas)
   function filtrarDizimistas() {
     renderizarResumoAnual();
     renderizarMes();

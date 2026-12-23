@@ -84,7 +84,7 @@
 
 <div class="app">
   <div id="menu"></div>
-  
+
   <div class="header-mobile-caixa" style="display: none; position: fixed; top: 0; width: 100%; background: #1e293b; padding: 15px; z-index: 100;">
     <button style="background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer;" onclick="window.location.href='home.html'">←</button>
     <span style="color: white; font-weight: 600; margin-left: 10px;">Caixa</span>
@@ -92,7 +92,7 @@
 
   <main class="main">
     <div class="caixa-page">
-      
+
       <div class="page-header desktop-title">
         <h1>Controle de Caixa</h1>
         <div class="user-info" id="userName" style="background: #fff; padding: 8px 15px; border-radius: 20px; border: 1px solid #e2e8f0; font-weight: 600; color: #64748b;">Carregando...</div>
@@ -142,12 +142,12 @@
     <div class="modal-body">
       <form id="formMovimentacao">
         <input type="hidden" id="tipoMov" value="Entrada">
-        
+
         <div class="field">
           <label>Valor da Transação</label>
           <input type="number" step="0.01" id="valorMov" required placeholder="0,00">
         </div>
-        
+
         <div class="field">
           <label>Data</label>
           <input type="date" id="dataMov" required>
@@ -158,11 +158,12 @@
           <select id="tipoDetalheMov" required onchange="verificarCampoDizimista()"></select>
         </div>
 
-        <!-- Campo reaproveitado: Dízimo OU Inscrição -->
+        <!-- ✅ CAMPO REAPROVEITADO: Dízimo OU Inscrição — agora DROPDOWN -->
         <div class="field" id="fieldNomeDizimista" style="display: none;">
           <label id="labelNomePessoa">Quem ofertou o Dízimo?</label>
-          <input type="text" id="nomeDizimista" list="listaMembros" placeholder="Digite o nome para buscar..." autocomplete="off">
-          <datalist id="listaMembros"></datalist>
+          <select id="membroSelect" required>
+            <option value="">Selecione o membro...</option>
+          </select>
         </div>
 
         <div class="field">
@@ -183,9 +184,9 @@
       <h2>Detalhes da Transação</h2>
       <button class="btn-close-modal" onclick="closeModal('modalDetalhesMov')">&times;</button>
     </div>
-    
+
     <div class="modal-det-body">
-      
+
       <div class="det-card">
         <div class="det-label">💰 Valor da Transação</div>
         <p class="det-valor" id="detValor">R$ 0,00</p>
@@ -225,7 +226,7 @@
       <p style="font-size: 0.9rem; color: #64748b; margin-bottom: 20px;">
         Selecione o arquivo CSV. O sistema vai ler a coluna de <strong>Movimentação</strong> (Crédito/Débito) para definir o tipo, e converterá o valor para positivo automaticamente.
       </p>
-      
+
       <div class="field">
         <label>Arquivo CSV</label>
         <input type="file" id="fileCSV" accept=".csv" style="padding: 10px; border: 1px dashed var(--border); background: #f8fafc;">
@@ -254,19 +255,36 @@
 
   async function initCaixa() {
     if (!window.currentUser) return;
-    await carregarMembros(); 
+    await carregarMembros();
     await carregarTransacoes();
   }
 
   async function carregarMembros() {
-    const { data } = await db.from('gerenciamento_igrejas_membros').select('id, nome, sobrenome').eq('igreja_id', IGREJA_ID).order('nome');
-    if (data) {
-      listaMembros = data;
-      document.getElementById('listaMembros').innerHTML = listaMembros.map(m => {
-        const nomeCompleto = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
-        return `<option value="${nomeCompleto}">`;
-      }).join('');
+    const { data, error } = await db
+      .from('gerenciamento_igrejas_membros')
+      .select('id, nome, sobrenome')
+      .eq('igreja_id', IGREJA_ID)
+      .order('nome');
+
+    if (error) {
+      console.error('Erro ao carregar membros:', error);
+      return;
     }
+
+    listaMembros = data || [];
+
+    // ✅ Preenche o <select> com id como value
+    const select = document.getElementById('membroSelect');
+    if (!select) return;
+
+    select.innerHTML = '<option value="">Selecione o membro...</option>';
+    listaMembros.forEach(m => {
+      const nomeCompleto = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = nomeCompleto;
+      select.appendChild(opt);
+    });
   }
 
   async function carregarTransacoes() {
@@ -294,7 +312,7 @@
       if (data && data.length > 0) {
         todas = todas.concat(data);
         pagina++;
-        
+
         if (data.length < limite) {
           continuar = false;
         }
@@ -314,7 +332,7 @@
 
     transacoes.forEach(t => {
       const valor = Math.abs(Number(t.valor));
-      
+
       if (t.tipo_movimentacao === 'Entrada') {
         totalEntradas += valor;
       } else if (t.tipo_movimentacao === 'Saída') {
@@ -363,6 +381,11 @@
     document.getElementById('tipoMov').value = tipo;
     document.getElementById('tituloModalMov').textContent = `Adicionar ${tipo}`;
     document.getElementById('dataMov').value = new Date().toISOString().split('T')[0];
+
+    // ✅ Reseta o select de membro
+    const selectMembro = document.getElementById('membroSelect');
+    if (selectMembro) selectMembro.value = '';
+
     const selectMotivo = document.getElementById('tipoDetalheMov');
 
     if (tipo === 'Entrada') {
@@ -390,30 +413,30 @@
   function verificarCampoDizimista() {
     const motivo = document.getElementById('tipoDetalheMov').value;
     const campoNome = document.getElementById('fieldNomeDizimista');
-    const inputNome = document.getElementById('nomeDizimista');
+    const select = document.getElementById('membroSelect');
     const label = document.getElementById('labelNomePessoa');
 
     if (motivo === 'Dízimo') {
       label.textContent = 'Quem ofertou o Dízimo?';
       campoNome.style.display = 'block';
-      inputNome.required = true;
-      inputNome.placeholder = 'Digite o nome para buscar...';
+      select.required = true;
+      select.value = '';
     } else if (motivo === 'Inscrição') {
       label.textContent = 'Quem pagou a Inscrição?';
       campoNome.style.display = 'block';
-      inputNome.required = true;
-      inputNome.placeholder = 'Nome de quem fez a inscrição...';
+      select.required = true;
+      select.value = '';
     } else {
       campoNome.style.display = 'none';
-      inputNome.required = false;
-      inputNome.value = '';
+      select.required = false;
+      select.value = '';
     }
   }
 
   document.getElementById('formMovimentacao').addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('btnSalvarMov');
-    if (btn.disabled) return; 
+    if (btn.disabled) return;
     btn.textContent = 'Salvando...';
     btn.disabled = true;
 
@@ -422,13 +445,33 @@
     const motivo = document.getElementById('tipoDetalheMov').value;
     const descricao = document.getElementById('descMov').value;
     const dataMov = document.getElementById('dataMov').value;
-    const nomeDizimista = document.getElementById('nomeDizimista').value.trim();
+
+    // ✅ Pega o ID do membro selecionado
+    const membroIdStr = document.getElementById('membroSelect').value;
+    const membroId = membroIdStr ? parseInt(membroIdStr, 10) : null;
+
+    // Nome do membro (para descrição automática / compatibilidade)
+    let nomeMembro = null;
+    if (membroId) {
+      const membro = listaMembros.find(m => m.id === membroId);
+      if (membro) {
+        nomeMembro = membro.sobrenome ? `${membro.nome} ${membro.sobrenome}` : membro.nome;
+      }
+    }
 
     const dataObj = new Date(dataMov + 'T00:00:00');
     const mesNumero = String(dataObj.getMonth() + 1).padStart(2, '0');
     const ano = String(dataObj.getFullYear());
 
-    const pessoaEnvolvida = (motivo === 'Dízimo' || motivo === 'Inscrição') ? nomeDizimista : null;
+    // Validação: Dízimo/Inscrição exigem membro
+    if ((motivo === 'Dízimo' || motivo === 'Inscrição') && !membroId) {
+      alert('Selecione o membro no dropdown.');
+      btn.textContent = 'Salvar Movimentação';
+      btn.disabled = false;
+      return;
+    }
+
+    const pessoaEnvolvida = (motivo === 'Dízimo' || motivo === 'Inscrição') ? nomeMembro : null;
 
     const payloadFinanceiro = {
       igreja_id: IGREJA_ID,
@@ -436,6 +479,7 @@
       motivo: motivo,
       descricao: descricao || (pessoaEnvolvida ? `${motivo} - ${pessoaEnvolvida}` : null),
       dizimista: pessoaEnvolvida,
+      membro_id: membroId,   // ✅ grava o ID
       valor: Math.abs(valor),
       data: dataMov
     };
@@ -450,20 +494,21 @@
       return;
     }
 
-    // ===== SALVAR DÍZIMO SEM DUPLICAR (upsert atômico) =====
-    if (motivo === 'Dízimo' && nomeDizimista) {
+    // ===== SALVAR DÍZIMO (upsert) — agora com membro_id e onConflict por ID =====
+    if (motivo === 'Dízimo' && membroId && nomeMembro) {
       const { error: errDiz } = await db
         .from('gerenciamento_igrejas_dizimo')
         .upsert(
           [{
             igreja_id: IGREJA_ID,
-            nome: nomeDizimista,
+            nome: nomeMembro,
+            membro_id: membroId,   // ✅ grava o ID
             mes: mesNumero,
             ano,
             data: dataMov
           }],
           {
-            onConflict: 'igreja_id,nome,mes,ano',
+            onConflict: 'igreja_id,membro_id,mes,ano',   // ✅ novo índice
             ignoreDuplicates: true
           }
         );
@@ -482,20 +527,29 @@
   function abrirDetalhes(id) {
     const t = transacoes.find(item => String(item.id) === String(id));
     if (!t) return;
-    
+
     document.getElementById('detData').textContent = formatarData(t.data);
     document.getElementById('detTipo').textContent = t.motivo || t.tipo_movimentacao;
-    document.getElementById('detDesc').textContent = t.descricao || t.dizimista || 'Sem descrição';
-    
+
+    // ✅ Mostra o nome atual do membro (se tiver membro_id); senão, cai no dizimista/descrição
+    let descricaoDet = t.descricao;
+    if (!descricaoDet && t.membro_id) {
+      const membro = listaMembros.find(m => m.id === t.membro_id);
+      if (membro) {
+        descricaoDet = membro.sobrenome ? `${membro.nome} ${membro.sobrenome}` : membro.nome;
+      }
+    }
+    document.getElementById('detDesc').textContent = descricaoDet || t.dizimista || 'Sem descrição';
+
     const isEntrada = t.tipo_movimentacao === 'Entrada';
     const sinal = isEntrada ? '+' : '-';
     const elValor = document.getElementById('detValor');
     elValor.textContent = sinal + ' ' + formatarDinheiro(Math.abs(Number(t.valor)));
     elValor.className = 'det-valor ' + (isEntrada ? 'entrada' : 'saida');
-    
+
     const agora = new Date();
     document.getElementById('detGeradoEm').textContent = agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', {hour: '2-digit', minute:'2-digit'});
-    
+
     const modal = document.getElementById('modalDetalhesMov');
     modal.style.display = 'flex';
     setTimeout(() => modal.classList.add('active'), 10);
@@ -544,16 +598,16 @@
     for (const linha of dadosCSV) {
       let valorOriginalStr = String(linha.Valor || linha['Valor (R$)'] || '0').trim();
       let valorLimpoStr = valorOriginalStr.replace('R$', '').replace(/\./g, '').replace(',', '.').trim();
-      
+
       const valor = Math.abs(parseFloat(valorLimpoStr));
-      
+
       if (isNaN(valor) || valor === 0) continue;
 
       const movText = String(linha.Movimentação || linha.Tipo || '').toLowerCase();
-      
+
       const isSaida = movText.includes('débito') || movText.includes('saída') || movText.includes('saque');
       const tipoMov = isSaida ? 'Saída' : 'Entrada';
-      
+
       const descricao = linha['Destino'] || linha['Origem'] || linha['Descrição'] || 'Importado do Banco';
       const motivo = tipoMov === 'Entrada' ? 'Outros' : 'Despesa';
 
@@ -599,15 +653,15 @@
     await carregarTransacoes();
   }
 
-  function openModal(id) { 
+  function openModal(id) {
     const modal = document.getElementById(id);
-    modal.style.display = 'flex'; 
+    modal.style.display = 'flex';
     setTimeout(() => modal.classList.add('active'), 10);
   }
 
-  function closeModal(id) { 
+  function closeModal(id) {
     const modal = document.getElementById(id);
-    modal.classList.remove('active'); 
+    modal.classList.remove('active');
     setTimeout(() => modal.style.display = 'none', 200);
   }
 
