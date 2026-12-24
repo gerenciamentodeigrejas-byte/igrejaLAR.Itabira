@@ -19,11 +19,12 @@
   .escalas-page { padding: 20px; max-width: 1100px; margin: 0 auto; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
   .page-header h1 { font-size: 1.8rem; color: var(--text-main); margin: 0; }
-  
+
   .filter-bar { display: flex; gap: 15px; align-items: center; background: #fff; padding: 15px 20px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 25px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); flex-wrap: wrap; }
   .filter-bar input[type="month"] { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; outline: none; }
+  .filter-bar select { padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; outline: none; background: #fff; color: var(--text-main); }
   .filter-bar .resumo { margin-left: auto; background: #e0e7ff; color: #3730a3; padding: 8px 14px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; }
-  
+
   .btn-primary { background: var(--primary); color: #fff; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
   .btn-primary:hover { background: var(--primary-hover); }
   .btn-outline { background: #fff; color: var(--text-main); padding: 10px 20px; border: 1px solid var(--border); border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 8px; }
@@ -40,17 +41,15 @@
     padding: 3px 8px; border-radius: 10px; letter-spacing: 0.5px;
   }
   .escala-card.concluida h3 { text-decoration: line-through; color: var(--text-muted); }
-  
+
   .escala-header h3 { margin: 0 0 5px 0; font-size: 1.2rem; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; }
   .escala-tipo { font-size: 0.75rem; background: #e0e7ff; color: #3730a3; padding: 4px 10px; border-radius: 12px; font-weight: 700; text-transform: uppercase; }
-  
-  .escala-data { font-size: 0.9rem; font-weight: 600; color: var(--primary); display: flex; align-items: center; gap: 5px; margin-bottom: 10px; }
-  
+
   .escala-equipe { display: flex; flex-direction: column; gap: 8px; font-size: 0.85rem; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 15px; }
   .membro-escala { display: flex; flex-direction: column; }
   .membro-escala strong { color: var(--text-main); font-size: 0.8rem; margin-bottom: 2px; text-transform: uppercase; }
   .membro-escala span { font-size: 0.85rem; color: var(--text-main); }
-  
+
   .escala-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 15px; border-top: 1px solid var(--border); flex-wrap: wrap; }
   .btn-icon { flex: 1; min-width: 80px; padding: 8px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 0.85rem; }
   .btn-icon:hover { background: #f1f5f9; }
@@ -66,18 +65,18 @@
   .modal-content.large { max-width: 800px; }
   .form-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
   .form-section h3 { font-size: 0.95rem; color: var(--primary); margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #e2e8f0; padding-bottom: 10px; }
-  
+
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
   .form-row.single { grid-template-columns: 1fr; }
   .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
-  
+
   .field label { display: block; font-size: 0.8rem; font-weight: 600; color: #475569; margin-bottom: 5px; }
   .field input, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; box-sizing: border-box; }
   .field input:focus, .field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
 
   .equipe-box { background: #fff; border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; margin-bottom: 15px; }
   .equipe-box-label { display: block; font-size: 0.9rem; font-weight: 700; color: var(--primary); margin-bottom: 10px; }
-  
+
   .toggle-group { display: flex; gap: 10px; margin-bottom: 10px; }
   .toggle-btn { flex: 1; padding: 8px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; font-weight: 600; font-size: 0.8rem; color: var(--text-muted); cursor: pointer; transition: 0.2s; }
   .toggle-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
@@ -88,7 +87,7 @@
 
   .btn-add-equipe { width: 100%; padding: 10px; border: 1px dashed var(--primary); background: #f0fdf4; color: var(--primary); border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 5px; font-size: 0.9rem; }
   .btn-add-equipe:hover { background: #e0e7ff; }
-  
+
   .lista-membros-add { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
   .item-add-membro { display: flex; justify-content: space-between; align-items: center; background: #f8fafc; padding: 10px; border-radius: 6px; border: 1px solid #e2e8f0; font-size: 0.9rem; }
   .item-add-membro span { font-weight: 600; color: var(--text-main); }
@@ -98,7 +97,7 @@
   .tabs-config { display: flex; gap: 10px; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
   .tab-config { padding: 10px 15px; background: none; border: none; border-bottom: 3px solid transparent; font-weight: 600; color: var(--text-muted); cursor: pointer; }
   .tab-config.active { color: var(--primary); border-bottom-color: var(--primary); }
-  
+
   .tipo-item { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid var(--border); }
   .tipo-item:last-child { border-bottom: none; }
 
@@ -117,7 +116,7 @@
 
 <div class="app">
   <div id="menu"></div>
-  
+
   <div class="header-mobile-caixa" style="display: none; position: fixed; top: 0; width: 100%; background: #1e293b; padding: 15px; z-index: 100;">
     <button style="background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer;" onclick="window.location.href='home.html'">←</button>
     <span style="color: white; font-weight: 600; margin-left: 10px;">Escalas</span>
@@ -125,7 +124,7 @@
 
   <main class="main">
     <div class="escalas-page">
-      
+
       <div class="page-header">
         <div>
           <h1>Escalas de Culto</h1>
@@ -140,6 +139,12 @@
       <div class="filter-bar">
         <span style="font-weight: 600; color: #475569;">Filtrar por mês:</span>
         <input type="month" id="filtroMes" onchange="carregarEscalas()">
+        <span style="font-weight: 600; color: #475569;">Status:</span>
+        <select id="filtroStatus" onchange="renderizarListaPrincipal()">
+          <option value="todos">Todas</option>
+          <option value="pendentes">Pendentes</option>
+          <option value="concluidas">Concluídas</option>
+        </select>
         <span class="resumo" id="resumoEscalas">Carregando...</span>
       </div>
 
@@ -158,11 +163,11 @@
       <h2 id="modalEscalaTitle">Cadastrar Escala</h2>
       <button class="btn-close" onclick="closeModal('modalEscala')">&times;</button>
     </div>
-    
+
     <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
       <form id="formEscala">
         <input type="hidden" id="escalaId">
-        
+
         <div class="form-section">
           <h3>Informações do Culto</h3>
           <div class="form-row triple">
@@ -183,7 +188,7 @@
 
         <div class="form-section">
           <h3>Equipe de Trabalho</h3>
-          
+
           <div class="equipe-box">
             <span class="equipe-box-label">Abertura</span>
             <div class="toggle-group">
@@ -304,7 +309,7 @@
       <button class="btn-close" onclick="closeModal('modalConfig')">&times;</button>
     </div>
     <div class="modal-body">
-      
+
       <div class="tabs-config">
         <button class="tab-config active" id="tabTiposCulto" onclick="mudarAbaConfig('tipos')">Tipos de Culto</button>
         <button class="tab-config" id="tabFuncoes" onclick="mudarAbaConfig('funcoes')">Funções da Equipe</button>
@@ -343,20 +348,19 @@
   let listaMembros = [];
   let listaTiposCulto = [];
   let listaFuncoes = [];
-  
+
   const tiposSelecionados = { abertura: 'membro', ofertorio: 'membro', palavra: 'membro' };
-  
+
   let equipeLouvor = [];
   let equipeDanca = [];
   let equipeObreiros = [];
   let secaoAtualAdd = '';
 
   async function initEscalas() {
-    
     const hoje = new Date();
     const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
     document.getElementById('filtroMes').value = `${hoje.getFullYear()}-${mesAtual}`;
-    
+
     await carregarMembros();
     await carregarConfiguracoes();
     await carregarEscalas();
@@ -370,7 +374,7 @@
 
     if (data) {
       listaMembros = data;
-      const htmlOpcoes = '<option value="">Selecione um membro...</option>' + 
+      const htmlOpcoes = '<option value="">Selecione um membro...</option>' +
         listaMembros.map(m => {
           const nomeCompleto = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
           return `<option value="${m.id}">${nomeCompleto}</option>`;
@@ -388,7 +392,7 @@
     if (tipos) {
       listaTiposCulto = tipos;
       const selectCulto = document.getElementById('escalaTipoCulto');
-      selectCulto.innerHTML = listaTiposCulto.length > 0 
+      selectCulto.innerHTML = listaTiposCulto.length > 0
         ? listaTiposCulto.map(t => `<option value="${t.nome}">${t.nome}</option>`).join('')
         : '<option value="">Nenhum tipo cadastrado</option>';
       renderizarListaConfig('tipos');
@@ -443,7 +447,7 @@
         danca:    { titulo: '💃 Dança',    itens: [] },
         obreiros: { titulo: '🙏 Obreiros', itens: [] }
       };
-      
+
       listaFuncoes.forEach(f => {
         const cat = f.categoria || f.area || 'louvor';
         if (grupos[cat]) grupos[cat].itens.push(f);
@@ -480,18 +484,18 @@
     const nome = document.getElementById('novaFuncao').value.trim();
     const categoria = document.getElementById('novaFuncaoCategoria').value;
     if (!nome) return;
-    
-    const { error } = await db.from('gerenciamento_igrejas_funcoes').insert([{ 
-      igreja_id: IGREJA_ID, 
-      nome: nome, 
-      categoria: categoria 
+
+    const { error } = await db.from('gerenciamento_igrejas_funcoes').insert([{
+      igreja_id: IGREJA_ID,
+      nome: nome,
+      categoria: categoria
     }]);
-    
-    if(error) {
-        alert("Erro ao adicionar: " + error.message);
-        return;
+
+    if (error) {
+      alert("Erro ao adicionar: " + error.message);
+      return;
     }
-    
+
     document.getElementById('novaFuncao').value = '';
     await carregarConfiguracoes();
   });
@@ -616,30 +620,44 @@
   function renderizarListaPrincipal() {
     const container = document.getElementById('listaEscalas');
     const resumo = document.getElementById('resumoEscalas');
-    
-    if (escalas.length === 0) {
-      container.innerHTML = '<p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Nenhuma escala encontrada para este mês.</p>';
+    const filtroStatus = document.getElementById('filtroStatus')?.value || 'todos';
+
+    // ✅ Filtro de status (Todas / Pendentes / Concluídas)
+    let escalasFiltradas = escalas.filter(e => {
+      if (filtroStatus === 'concluidas') return e.concluido === true;
+      if (filtroStatus === 'pendentes') return e.concluido !== true;
+      return true;
+    });
+
+    if (escalasFiltradas.length === 0) {
+      const msg = filtroStatus === 'concluidas'
+        ? 'Nenhuma escala concluída neste mês.'
+        : filtroStatus === 'pendentes'
+          ? 'Nenhuma escala pendente neste mês.'
+          : 'Nenhuma escala encontrada para este mês.';
+      container.innerHTML = `<p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">${msg}</p>`;
       if (resumo) resumo.textContent = '0 escalas';
       return;
     }
 
-    escalas.sort((a, b) => new Date(a.data) - new Date(b.data));
+    escalasFiltradas.sort((a, b) => new Date(a.data) - new Date(b.data));
 
     if (resumo) {
-      const total = escalas.length;
-      const concluidas = escalas.filter(e => e.concluido).length;
-      resumo.textContent = `${total} escala(s) · ${concluidas} concluída(s)`;
+      const total = escalasFiltradas.length;
+      const concluidas = escalasFiltradas.filter(e => e.concluido).length;
+      const pendentes = total - concluidas;
+      resumo.textContent = `${total} escala(s) · ${pendentes} pendente(s) · ${concluidas} concluída(s)`;
     }
 
-    container.innerHTML = escalas.map(e => {
+    container.innerHTML = escalasFiltradas.map(e => {
       let dataFormatada = e.data || '';
       if (dataFormatada.includes('-')) {
         dataFormatada = dataFormatada.split('-').reverse().slice(0, 2).join('/');
       }
-      
+
       const horario = e.horario || '19:30';
       const concluida = !!e.concluido;
-      
+
       let equipeHtml = '';
       if (e.nomeabertura) equipeHtml += `<div class="membro-escala"><strong>Abertura:</strong> <span>${e.nomeabertura}</span></div>`;
       if (e.nomeofertorio) equipeHtml += `<div class="membro-escala"><strong>Ofertório:</strong> <span>${e.nomeofertorio}</span></div>`;
@@ -654,11 +672,11 @@
             <span class="escala-tipo">${e.tipoculto || 'Culto'}</span>
             <h3>${dataFormatada} às ${horario}</h3>
           </div>
-          
+
           <div class="escala-equipe">
             ${equipeHtml || '<span style="grid-column: 1 / -1;">Nenhum obreiro escalado.</span>'}
           </div>
-          
+
           <div class="escala-actions">
             <button class="btn-icon" onclick="abrirModalEscala(${e.id})">✏️ Editar</button>
             ${concluida
@@ -673,11 +691,14 @@
   }
 
   // ==========================================
-  // COMPARTILHAR NO WHATSAPP (ATUALIZADO)
+  // COMPARTILHAR NO WHATSAPP (CORRIGIDO)
   // ==========================================
   async function compartilharWhatsApp(id) {
     const e = escalas.find(x => String(x.id) === String(id));
-    if (!e) return;
+    if (!e) {
+      alert('Escala não encontrada.');
+      return;
+    }
 
     let dataFormatada = e.data || '';
     if (dataFormatada.includes('-')) {
@@ -697,36 +718,31 @@
     if (e.obreiros) texto += `🙏 *Obreiros:* ${e.obreiros}\n`;
     texto += `\n_Que Deus abençoe a todos!_`;
 
-    // 1) Tenta Web Share API (nativo no mobile)
-    if (navigator.share) {
+    const textoEncoded = encodeURIComponent(texto);
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+    // 1) Mobile: tenta Web Share API (menu nativo)
+    if (isMobile && navigator.share) {
       try {
         await navigator.share({ title: 'Escala de Culto', text: texto });
         return;
       } catch (err) {
-        // usuário cancelou ou não suportado → segue para fallback
+        // AbortError = usuário cancelou → não faz fallback
         if (err && err.name === 'AbortError') return;
+        // NotAllowedError / outros → cai no fallback wa.me
       }
     }
 
-    // 2) Fallback: deep link + wa.me
-    const textoEncoded = encodeURIComponent(texto);
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    // 2) Fallback universal: https://wa.me/ (NUNCA whatsapp://)
+    const waUrl = `https://wa.me/?text=${textoEncoded}`;
 
-    if (isMobile) {
-      const a = document.createElement('a');
-      a.href = `whatsapp://send?text=${textoEncoded}`;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-
-      setTimeout(() => {
-        window.location.href = `https://wa.me/?text=${textoEncoded}`;
-      }, 1200);
-    } else {
-      window.open(`https://wa.me/?text=${textoEncoded}`, '_blank', 'noopener,noreferrer');
-    }
+    const a = document.createElement('a');
+    a.href = waUrl;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   }
 
   async function toggleConcluido(id, novoEstado) {
@@ -750,7 +766,7 @@
     mudarTipo('abertura', 'membro');
     mudarTipo('ofertorio', 'membro');
     mudarTipo('palavra', 'membro');
-    
+
     equipeLouvor = [];
     equipeDanca = [];
     equipeObreiros = [];
@@ -762,16 +778,16 @@
         let dataInput = e.data || '';
         if (dataInput.includes('/')) dataInput = dataInput.split('/').reverse().join('-');
         document.getElementById('escalaData').value = dataInput;
-        
+
         document.getElementById('escalaHorario').value = e.horario || '19:30';
-        
+
         const selectTipo = document.getElementById('escalaTipoCulto');
         if (e.tipoculto) {
           let existe = Array.from(selectTipo.options).some(opt => opt.value === e.tipoculto);
           if (!existe) selectTipo.innerHTML += `<option value="${e.tipoculto}">${e.tipoculto}</option>`;
           selectTipo.value = e.tipoculto;
         }
-        
+
         const configurarSecao = (secao, nomeSalvo) => {
           if (!nomeSalvo) return;
           const membroEncontrado = listaMembros.find(m => {
@@ -793,7 +809,7 @@
         configurarSecao('palavra', e.nomeministrante);
 
         document.getElementById('escalaTipoMinistrante').value = e.tipoministrante || 'Pastor';
-        
+
         const parseEquipe = (stringSalva) => {
           if (!stringSalva) return [];
           return stringSalva.split(',').map(item => {
@@ -811,22 +827,22 @@
     } else {
       document.getElementById('escalaData').value = new Date().toISOString().split('T')[0];
     }
-    
+
     openModal('modalEscala');
   }
 
   document.getElementById('formEscala').addEventListener('submit', async (e) => {
     e.preventDefault();
-    
+
     const btn = document.getElementById('btnSalvarEscala');
     btn.textContent = 'Salvando...';
     btn.disabled = true;
 
     const id = document.getElementById('escalaId').value;
     const dataStr = document.getElementById('escalaData').value;
-    
-    const dataObj = new Date(dataStr + 'T12:00:00'); 
-    const dataTimestampCorreto = dataObj.toISOString(); 
+
+    const dataObj = new Date(dataStr + 'T12:00:00');
+    const dataTimestampCorreto = dataObj.toISOString();
 
     const obterNomeFinal = (secao) => {
       if (tiposSelecionados[secao] === 'membro') {
@@ -848,12 +864,12 @@
       datatimestamp: dataTimestampCorreto,
       horario: document.getElementById('escalaHorario').value,
       tipoculto: document.getElementById('escalaTipoCulto').value,
-      
+
       nomeabertura: obterNomeFinal('abertura'),
       nomeofertorio: obterNomeFinal('ofertorio'),
       nomeministrante: obterNomeFinal('palavra'),
       tipoministrante: document.getElementById('escalaTipoMinistrante').value,
-      
+
       louvor: formatarEquipeParaSalvar(equipeLouvor),
       danca: formatarEquipeParaSalvar(equipeDanca),
       obreiros: formatarEquipeParaSalvar(equipeObreiros)

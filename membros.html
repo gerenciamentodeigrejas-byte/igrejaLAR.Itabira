@@ -718,7 +718,7 @@
   async function enviarLinkWhatsApp(event, id, nome, telefone) {
     if (event) event.stopPropagation();
 
-    // Se o membro já tem link ativo, reaproveita; senão gera novo
+    // Reaproveita link ativo ou gera novo
     let m = membros.find(x => String(x.id) === String(id));
     let token = m && m.edit_token && m.edit_token_expires &&
                 new Date(m.edit_token_expires) > new Date() &&
@@ -762,45 +762,43 @@
     }
 
     const url = montarUrlEdicao(token);
-
-    // Limpa telefone: mantém só dígitos
-    let foneLimpo = String(telefone || '').replace(/\D/g, '');
-    if (foneLimpo.length >= 10 && foneLimpo.length <= 11) {
-      foneLimpo = '55' + foneLimpo; // Brasil
-    }
-
     const texto = `Olá, ${nome}! 👋\n\nPor favor, atualize seus dados cadastrais na igreja através do link abaixo:\n\n${url}\n\n⏰ O link é válido por 24 horas e pode ser usado apenas uma vez.`;
 
-    const textoEncoded = encodeURIComponent(texto);
+    // Normaliza telefone (só dígitos, com DDI 55 se for Brasil)
+    let foneLimpo = String(telefone || '').replace(/\D/g, '');
+    if (foneLimpo.length >= 10 && foneLimpo.length <= 11) {
+      foneLimpo = '55' + foneLimpo;
+    }
 
-    // Tenta Web Share API primeiro (mobile)
-    if (navigator.share) {
+    const textoEncoded = encodeURIComponent(texto);
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
+    // 1) Mobile: tenta Web Share API (menu nativo do celular)
+    if (isMobile && navigator.share) {
       try {
         await navigator.share({ title: 'Atualizar Cadastro', text: texto });
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;
+        // NotAllowedError / outros → cai no fallback wa.me
       }
     }
 
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    const numeroParam = foneLimpo ? `${foneLimpo}?text=${textoEncoded}` : `?text=${textoEncoded}`;
+    // 2) Fallback universal: https://wa.me/<numero>?text=...  (NUNCA whatsapp://)
+    //    - Com número: abre a conversa direto com o membro
+    //    - Sem número: abre o WhatsApp para escolher o contato
+    const waUrl = foneLimpo
+      ? `https://wa.me/${foneLimpo}?text=${textoEncoded}`
+      : `https://wa.me/?text=${textoEncoded}`;
 
-    if (isMobile) {
-      const a = document.createElement('a');
-      a.href = `whatsapp://send${foneLimpo ? `?phone=${foneLimpo}&text=${textoEncoded}` : `?text=${textoEncoded}`}`;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-
-      setTimeout(() => {
-        window.location.href = `https://wa.me/${numeroParam}`;
-      }, 1200);
-    } else {
-      window.open(`https://wa.me/${numeroParam}`, '_blank', 'noopener,noreferrer');
-    }
+    // Usa <a>.click() (não é bloqueado como popup)
+    const a = document.createElement('a');
+    a.href = waUrl;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   }
 
   function openModal(id) { document.getElementById(id).classList.add('active'); }
