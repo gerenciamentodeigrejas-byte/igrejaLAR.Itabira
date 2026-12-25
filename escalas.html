@@ -690,15 +690,12 @@
     }).join('');
   }
 
-  // ==========================================
-  // COMPARTILHAR NO WHATSAPP (CORRIGIDO)
+    // ==========================================
+  // COMPARTILHAR WHATSAPP (REPLICADO DO PÚBLICO)
   // ==========================================
   async function compartilharWhatsApp(id) {
     const e = escalas.find(x => String(x.id) === String(id));
-    if (!e) {
-      alert('Escala não encontrada.');
-      return;
-    }
+    if (!e) return;
 
     let dataFormatada = e.data || '';
     if (dataFormatada.includes('-')) {
@@ -718,31 +715,33 @@
     if (e.obreiros) texto += `🙏 *Obreiros:* ${e.obreiros}\n`;
     texto += `\n_Que Deus abençoe a todos!_`;
 
-    const textoEncoded = encodeURIComponent(texto);
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-
-    // 1) Mobile: tenta Web Share API (menu nativo)
-    if (isMobile && navigator.share) {
+    if (navigator.share) {
       try {
         await navigator.share({ title: 'Escala de Culto', text: texto });
         return;
       } catch (err) {
-        // AbortError = usuário cancelou → não faz fallback
         if (err && err.name === 'AbortError') return;
-        // NotAllowedError / outros → cai no fallback wa.me
       }
     }
 
-    // 2) Fallback universal: https://wa.me/ (NUNCA whatsapp://)
-    const waUrl = `https://wa.me/?text=${textoEncoded}`;
+    const textoEncoded = encodeURIComponent(texto);
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-    const a = document.createElement('a');
-    a.href = waUrl;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    if (isMobile) {
+      const a = document.createElement('a');
+      a.href = `whatsapp://send?text=${textoEncoded}`;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      setTimeout(() => {
+        window.location.href = `https://wa.me/?text=${textoEncoded}`;
+      }, 1200);
+    } else {
+      window.open(`https://wa.me/?text=${textoEncoded}`, '_blank', 'noopener,noreferrer');
+    }
   }
 
   async function toggleConcluido(id, novoEstado) {

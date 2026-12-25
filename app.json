@@ -3,7 +3,7 @@
   "appName": "Gestao Igreja",
   "url": "https://gerenciamentodeigrejas-byte.github.io/igrejaLAR.Itabira/",
   "packageId": "com.seuapp.gestaoigreja",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "mode": "standalone",
   "orientation": "default",
   "minSdkVersion": 24,
