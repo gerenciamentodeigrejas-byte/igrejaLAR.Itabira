@@ -715,7 +715,7 @@
     }
   }
 
-  async function enviarLinkWhatsApp(event, id, nome, telefone) {
+    async function enviarLinkWhatsApp(event, id, nome, telefone) {
     if (event) event.stopPropagation();
 
     // Reaproveita link ativo ou gera novo
@@ -770,35 +770,37 @@
       foneLimpo = '55' + foneLimpo;
     }
 
-    const textoEncoded = encodeURIComponent(texto);
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-
     // 1) Mobile: tenta Web Share API (menu nativo do celular)
-    if (isMobile && navigator.share) {
+    if (navigator.share) {
       try {
         await navigator.share({ title: 'Atualizar Cadastro', text: texto });
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;
-        // NotAllowedError / outros → cai no fallback wa.me
       }
     }
 
-    // 2) Fallback universal: https://wa.me/<numero>?text=...  (NUNCA whatsapp://)
-    //    - Com número: abre a conversa direto com o membro
-    //    - Sem número: abre o WhatsApp para escolher o contato
-    const waUrl = foneLimpo
-      ? `https://wa.me/${foneLimpo}?text=${textoEncoded}`
-      : `https://wa.me/?text=${textoEncoded}`;
+    const textoEncoded = encodeURIComponent(texto);
+    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-    // Usa <a>.click() (não é bloqueado como popup)
-    const a = document.createElement('a');
-    a.href = waUrl;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
+    if (isMobile) {
+      const a = document.createElement('a');
+      a.href = `whatsapp://send?text=${textoEncoded}`;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      setTimeout(() => {
+        window.location.href = `https://wa.me/${foneLimpo}?text=${textoEncoded}`;
+      }, 1200);
+    } else {
+      const waUrl = foneLimpo
+        ? `https://wa.me/${foneLimpo}?text=${textoEncoded}`
+        : `https://wa.me/?text=${textoEncoded}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
   }
 
   function openModal(id) { document.getElementById(id).classList.add('active'); }
