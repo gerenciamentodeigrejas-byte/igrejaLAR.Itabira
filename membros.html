@@ -715,7 +715,7 @@
     }
   }
 
-    async function enviarLinkWhatsApp(event, id, nome, telefone) {
+  async function enviarLinkWhatsApp(event, id, nome, telefone) {
     if (event) event.stopPropagation();
 
     // Reaproveita link ativo ou gera novo
@@ -781,26 +781,39 @@
     }
 
     const textoEncoded = encodeURIComponent(texto);
+    const isAndroid = /Android/i.test(navigator.userAgent);
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-    if (isMobile) {
-      const a = document.createElement('a');
-      a.href = `whatsapp://send?text=${textoEncoded}`;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+    if (isAndroid) {
+      // No APK (WebView), whatsapp:// falha. Use intent:// que o Android resolve direto.
+      const intentUrl = `intent://send?text=${textoEncoded}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
+      window.location.href = intentUrl;
 
+      // Fallback caso o intent não funcione: abre o wa.me
       setTimeout(() => {
-        window.location.href = `https://wa.me/${foneLimpo}?text=${textoEncoded}`;
-      }, 1200);
-    } else {
-      const waUrl = foneLimpo
-        ? `https://wa.me/${foneLimpo}?text=${textoEncoded}`
-        : `https://wa.me/?text=${textoEncoded}`;
-      window.open(waUrl, '_blank', 'noopener,noreferrer');
+        window.location.href = foneLimpo
+          ? `https://wa.me/${foneLimpo}?text=${textoEncoded}`
+          : `https://wa.me/?text=${textoEncoded}`;
+      }, 1500);
+      return;
     }
+
+    if (isMobile) {
+      // iOS
+      window.location.href = `whatsapp://send?text=${textoEncoded}`;
+      setTimeout(() => {
+        window.location.href = foneLimpo
+          ? `https://wa.me/${foneLimpo}?text=${textoEncoded}`
+          : `https://wa.me/?text=${textoEncoded}`;
+      }, 1200);
+      return;
+    }
+
+    // Desktop
+    const waUrl = foneLimpo
+      ? `https://wa.me/${foneLimpo}?text=${textoEncoded}`
+      : `https://wa.me/?text=${textoEncoded}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
   }
 
   function openModal(id) { document.getElementById(id).classList.add('active'); }

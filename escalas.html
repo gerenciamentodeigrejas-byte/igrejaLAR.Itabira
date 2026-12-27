@@ -725,24 +725,33 @@
     }
 
     const textoEncoded = encodeURIComponent(texto);
+    const isAndroid = /Android/i.test(navigator.userAgent);
     const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
-    if (isMobile) {
-      const a = document.createElement('a');
-      a.href = `whatsapp://send?text=${textoEncoded}`;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
+    if (isAndroid) {
+      // No APK (WebView), whatsapp:// falha. Use intent:// que o Android resolve direto.
+      const intentUrl = `intent://send?text=${textoEncoded}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
+      window.location.href = intentUrl;
 
+      // Fallback caso o intent não funcione: abre o wa.me no navegador externo
+      setTimeout(() => {
+        window.open(`https://wa.me/?text=${textoEncoded}`, '_system');
+      }, 1500);
+      return;
+    }
+
+    if (isMobile) {
+     // iOS
+      window.location.href = `whatsapp://send?text=${textoEncoded}`;
       setTimeout(() => {
         window.location.href = `https://wa.me/?text=${textoEncoded}`;
       }, 1200);
-    } else {
-      window.open(`https://wa.me/?text=${textoEncoded}`, '_blank', 'noopener,noreferrer');
+      return;
     }
-  }
+
+    // Desktop
+    window.open(`https://wa.me/?text=${textoEncoded}`, '_blank', 'noopener,noreferrer');
+    }
 
   async function toggleConcluido(id, novoEstado) {
     const { error } = await db
