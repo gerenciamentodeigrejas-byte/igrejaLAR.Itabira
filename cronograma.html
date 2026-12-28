@@ -173,6 +173,11 @@
   .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
   .empty-state .icon { font-size: 3rem; margin-bottom: 10px; opacity: 0.5; }
 
+  /* Oculta o botão flutuante que o app.js injeta em páginas públicas */
+  #menu, .header-mobile-caixa, .fab-menu, .menu-toggle {
+    display: none !important;
+  }
+
   @media (max-width: 600px) {
     .header h1 { font-size: 1.5rem; }
     .card-header { flex-direction: column; }
@@ -217,7 +222,6 @@
       try {
         if (typeof db === 'undefined') throw new Error("O banco de dados ainda não carregou.");
 
-        // 1. Buscar Cultos Futuros
         const { data: cultos } = await db
           .from('gerenciamento_igrejas_escala')
           .select('*')
@@ -225,7 +229,6 @@
           .gte('data', hoje)
           .order('data', { ascending: true });
 
-        // 2. Buscar Eventos Futuros
         const { data: eventos } = await db
           .from('gerenciamento_igrejas_evento')
           .select('*')
@@ -236,7 +239,6 @@
 
         let itensFormatados = [];
 
-        // Formata os cultos
         if (cultos) {
           itensFormatados = itensFormatados.concat(cultos.map(c => {
             let dataFormatada = c.data;
@@ -246,7 +248,6 @@
             }
             const diaSemana = new Date(c.data + 'T00:00:00').toLocaleDateString('pt-BR', { weekday: 'long' });
             
-            // Formata os obreiros (apenas texto simples)
             const obreirosTexto = c.obreiros ? c.obreiros.replace(/,/g, ', ') : '';
 
             return {
@@ -268,7 +269,6 @@
           }));
         }
 
-        // Formata os eventos
         if (eventos) {
           itensFormatados = itensFormatados.concat(eventos.map(e => {
             const dataObj = new Date(e.data_evento + 'T00:00:00');
@@ -296,7 +296,6 @@
           }));
         }
 
-        // Ordena tudo pela data
         itensFormatados.sort((a, b) => new Date(a.dataOriginal) - new Date(b.dataOriginal));
         window.todosItens = itensFormatados;
 
