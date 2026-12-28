@@ -615,7 +615,7 @@
     document.getElementById('campoRelAno').style.display = periodo === 'ano' ? 'block' : 'none';
   }
 
-  function gerarRelatorioVisitantes() {
+    function gerarRelatorioVisitantes() {
     const periodo = document.getElementById('relPeriodo').value;
     let filtrados = [];
     let tituloPeriodo = '';
@@ -643,10 +643,10 @@
     const mulheres = filtrados.filter(v => v.sexo === 'Feminino').length;
     const semSexo = total - homens - mulheres;
 
-    const aceitaram = filtrados.filter(v => v.aceitar_jesus === 'Sim').length;
-    const reconciliaram = filtrados.filter(v => v.reconciliar_deus === 'Sim').length;
-    const novaCelula = filtrados.filter(v => v.iniciar_celula === 'Sim').length;
-    const ministerio = filtrados.filter(v => v.unir_ministerio === 'Sim').length;
+    const aceitaramList = filtrados.filter(v => v.aceitar_jesus === 'Sim');
+    const reconciliaramList = filtrados.filter(v => v.reconciliar_deus === 'Sim');
+    const novaCelulaList = filtrados.filter(v => v.iniciar_celula === 'Sim');
+    const ministerioList = filtrados.filter(v => v.unir_ministerio === 'Sim');
 
     // Visitantes por convite (quem mais convidou)
     const convites = {};
@@ -657,6 +657,15 @@
       }
     });
     const convitesOrdenados = Object.entries(convites).sort((a, b) => b[1] - a[1]).slice(0, 5);
+
+    const renderListaNomes = (lista, mensagemVazia) => {
+      if (lista.length === 0) {
+        return `<p style="font-size:0.8rem; color:#94a3b8; margin:6px 0 0 0;">${mensagemVazia}</p>`;
+      }
+      return `<div style="margin-top:6px; display:flex; flex-direction:column; gap:4px;">
+        ${lista.map(v => `<span style="font-size:0.85rem; color:var(--text-main);">• ${escapeHtml(v.nome || 'Sem nome')}</span>`).join('')}
+      </div>`;
+    };
 
     const container = document.getElementById('resultadoRelatorio');
     container.style.display = 'block';
@@ -690,10 +699,30 @@
 
       <div class="relatorio-lista">
         <h4>Decisões Espirituais</h4>
-        <div class="relatorio-linha"><span>✝️ Aceitaram Jesus</span><strong>${aceitaram}</strong></div>
-        <div class="relatorio-linha"><span>🤝 Reconciliaram com Deus</span><strong>${reconciliaram}</strong></div>
-        <div class="relatorio-linha"><span>🏠 Desejam iniciar célula</span><strong>${novaCelula}</strong></div>
-        <div class="relatorio-linha"><span>🙋 Querem unir ao ministério</span><strong>${ministerio}</strong></div>
+        <div class="relatorio-linha" style="flex-direction:column; align-items:flex-start;">
+          <div style="display:flex; justify-content:space-between; width:100%;">
+            <span>✝️ Aceitaram Jesus</span><strong>${aceitaramList.length}</strong>
+          </div>
+          ${renderListaNomes(aceitaramList, 'Nenhum registro.')}
+        </div>
+        <div class="relatorio-linha" style="flex-direction:column; align-items:flex-start;">
+          <div style="display:flex; justify-content:space-between; width:100%;">
+            <span>🤝 Reconciliaram com Deus</span><strong>${reconciliaramList.length}</strong>
+          </div>
+          ${renderListaNomes(reconciliaramList, 'Nenhum registro.')}
+        </div>
+        <div class="relatorio-linha" style="flex-direction:column; align-items:flex-start;">
+          <div style="display:flex; justify-content:space-between; width:100%;">
+            <span>🏠 Desejam iniciar célula</span><strong>${novaCelulaList.length}</strong>
+          </div>
+          ${renderListaNomes(novaCelulaList, 'Nenhum registro.')}
+        </div>
+        <div class="relatorio-linha" style="flex-direction:column; align-items:flex-start;">
+          <div style="display:flex; justify-content:space-between; width:100%;">
+            <span>🙋 Querem unir ao ministério</span><strong>${ministerioList.length}</strong>
+          </div>
+          ${renderListaNomes(ministerioList, 'Nenhum registro.')}
+        </div>
       </div>
 
       ${convitesOrdenados.length > 0 ? `
@@ -707,6 +736,19 @@
           `).join('')}
         </div>
       ` : ''}
+
+      <div class="relatorio-lista">
+        <h4>Todos os Visitantes do Período</h4>
+        ${filtrados.length === 0
+          ? '<p style="font-size:0.8rem; color:#94a3b8;">Nenhum visitante no período.</p>'
+          : filtrados.map(v => `
+              <div class="relatorio-linha">
+                <span>${escapeHtml(v.nome || 'Sem nome')}</span>
+                <strong>${v.data_visita ? formatarData(v.data_visita) : '—'}</strong>
+              </div>
+            `).join('')
+        }
+      </div>
     `;
   }
 
