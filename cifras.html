@@ -39,14 +39,37 @@
 
   /* Visualizador de Cifra */
   .modal-overlay { background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
-  .cifra-viewer { background: #fff; width: 100%; max-width: 900px; height: 100vh; overflow-y: auto; padding: 30px; font-family: 'Courier New', Courier, monospace; position: relative; }
+  .cifra-viewer { background: #fff; width: 100%; max-width: 900px; height: 100vh; overflow-y: auto; padding: 30px; font-family: 'Courier New', Courier, monospace; position: relative; scroll-behavior: smooth; }
   
-  .viewer-header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 10; }
+  .viewer-header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-start; z-index: 10; flex-wrap: wrap; gap: 10px; }
   .viewer-header h2 { margin: 0; font-family: -apple-system, sans-serif; color: var(--text-main); font-size: 1.5rem; }
   .viewer-meta { font-family: -apple-system, sans-serif; color: var(--text-muted); font-size: 0.9rem; margin-top: 5px; }
   
+  .viewer-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .btn-close-viewer { background: #fee2e2; color: #ef4444; border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
   
+  /* Controles de rolagem automática */
+  .btn-autoscroll {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #eef2ff; color: var(--primary); border: 1px solid #c7d2fe;
+    padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: 0.9rem;
+    cursor: pointer; transition: 0.2s;
+  }
+  .btn-autoscroll:hover { background: #e0e7ff; }
+  .btn-autoscroll.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .speed-control {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 2px;
+  }
+  .speed-control button {
+    background: none; border: none; width: 28px; height: 32px; font-size: 1.1rem;
+    font-weight: bold; color: var(--text-muted); cursor: pointer; border-radius: 6px;
+  }
+  .speed-control button:hover { background: #e2e8f0; color: var(--text-main); }
+  .speed-control span {
+    font-size: 0.8rem; font-weight: 700; color: var(--text-main); min-width: 36px; text-align: center;
+  }
+
   .cifra-conteudo { white-space: pre-wrap; line-height: 1.5; font-size: 1rem; color: #333; padding-bottom: 50px; }
   
   /* Formatação dos acordes e seções */
@@ -78,6 +101,8 @@
     .cifra-viewer { padding: 20px; }
     .modal-footer { flex-direction: column-reverse; }
     .btn-cancel, .btn-save { width: 100%; justify-content: center; }
+    .viewer-header { flex-direction: column; align-items: stretch; }
+    .viewer-controls { justify-content: space-between; }
   }
 </style>
 </head>
@@ -117,7 +142,7 @@
 
 <!-- MODAL DE VISUALIZAÇÃO DA CIFRA -->
 <div class="modal-overlay" id="modalVisualizar">
-  <div class="cifra-viewer">
+  <div class="cifra-viewer" id="cifraViewer">
     <div class="viewer-header">
       <div>
         <h2 id="viewTitulo">Nome da Música</h2>
@@ -125,7 +150,15 @@
           Levita: <span id="viewLevita"></span> • Tom: <strong id="viewTom"></strong> • BPM: <span id="viewBpm"></span>
         </div>
       </div>
-      <button class="btn-close-viewer" onclick="closeModal('modalVisualizar')">Fechar</button>
+      <div class="viewer-controls">
+        <button class="btn-autoscroll" id="btnAutoScroll" onclick="toggleAutoScroll()">▶️ Rolagem Auto</button>
+        <div class="speed-control" title="Velocidade da rolagem">
+          <button type="button" onclick="ajustarVelocidade(-10)">−</button>
+          <span id="velocidadeLabel">50</span>
+          <button type="button" onclick="ajustarVelocidade(10)">+</button>
+        </div>
+        <button class="btn-close-viewer" onclick="fecharVisualizar()">Fechar</button>
+      </div>
     </div>
     
     <div class="cifra-conteudo" id="viewConteudo"></div>
@@ -196,8 +229,13 @@
 
   const TABELA = 'gerenciamento_igrejas_notasMusicais';
 
+  // ===== Estado da rolagem automática =====
+  let autoScrollAtivo = false;
+  let autoScrollInterval = null;
+  let velocidadeAutoScroll = 50; // pixels por segundo (ajustável)
+  let pausaPorInteracao = false;
+
   async function initCifras() {
-    if (!window.currentUser) return;
     await carregarCifras();
   }
 
@@ -361,7 +399,95 @@
     );
 
     document.getElementById('viewConteudo').innerHTML = texto || 'Nenhuma cifra cadastrada.';
+
+    // Reseta a rolagem automática ao abrir
+    pararAutoScroll();
+    document.getElementById('cifraViewer').scrollTop = 0;
+    document.getElementById('velocidadeLabel').textContent = velocidadeAutoScroll;
+
     openModal('modalVisualizar');
+
+    // Adiciona listener para pausar se o usuário rolar manualmente
+    const viewer = document.getElementById('cifraViewer');
+    viewer.addEventListener('wheel', pausarPorInteracaoManual, { passive: true });
+    viewer.addEventListener('touchstart', pausarPorInteracaoManual, { passive: true });
+  }
+
+  // ===== Controle de rolagem automática =====
+  function toggleAutoScroll() {
+    if (autoScrollAtivo) {
+      pararAutoScroll();
+    } else {
+      iniciarAutoScroll();
+    }
+  }
+
+  function iniciarAutoScroll() {
+    const viewer = document.getElementById('cifraViewer');
+    // Se chegou ao fim, volta pro topo
+    if (viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 2) {
+      viewer.scrollTop = 0;
+    }
+
+    autoScrollAtivo = true;
+    pausaPorInteracao = false;
+    const btn = document.getElementById('btnAutoScroll');
+    btn.classList.add('active');
+    btn.textContent = '⏸️ Pausar';
+
+    let lastTime = performance.now();
+
+    clearInterval(autoScrollInterval);
+    autoScrollInterval = setInterval(() => {
+      if (!autoScrollAtivo || pausaPorInteracao) {
+        lastTime = performance.now();
+        return;
+      }
+      const now = performance.now();
+      const delta = (now - lastTime) / 1000; // segundos
+      lastTime = now;
+
+      const passo = velocidadeAutoScroll * delta;
+      viewer.scrollTop += passo;
+
+      // Se chegou ao final, para
+      if (viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 1) {
+        pararAutoScroll();
+      }
+    }, 30); // ~33fps
+  }
+
+  function pararAutoScroll() {
+    autoScrollAtivo = false;
+    pausaPorInteracao = false;
+    clearInterval(autoScrollInterval);
+    autoScrollInterval = null;
+    const btn = document.getElementById('btnAutoScroll');
+    if (btn) {
+      btn.classList.remove('active');
+      btn.textContent = '▶️ Rolagem Auto';
+    }
+  }
+
+  function pausarPorInteracaoManual() {
+    if (autoScrollAtivo) {
+      pausaPorInteracao = true;
+      // Retoma após 1,5s sem interação
+      clearTimeout(window._retomarScrollTimer);
+      window._retomarScrollTimer = setTimeout(() => {
+        pausaPorInteracao = false;
+      }, 1500);
+    }
+  }
+
+  function ajustarVelocidade(delta) {
+    velocidadeAutoScroll = Math.max(10, Math.min(300, velocidadeAutoScroll + delta));
+    document.getElementById('velocidadeLabel').textContent = velocidadeAutoScroll;
+  }
+
+  function fecharVisualizar() {
+    pararAutoScroll();
+    closeModal('modalVisualizar');
   }
 
   // ==========================================
@@ -445,15 +571,19 @@
   function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
   document.addEventListener('DOMContentLoaded', () => {
-    let t = 0;
-    const v = setInterval(() => {
-      t++;
-      if (window.currentUser) {
-        clearInterval(v);
+    let tentativas = 0;
+    const verificar = setInterval(() => {
+      tentativas++;
+      if (typeof db !== 'undefined') {
+        clearInterval(verificar);
         initCifras();
       }
-      if (t > 25) clearInterval(v);
-    }, 200);
+      if (tentativas > 50) {
+        clearInterval(verificar);
+        document.getElementById('listaCifras').innerHTML =
+          '<p style="text-align: center; color: #64748b; grid-column: 1 / -1; padding: 30px;">Erro ao conectar ao banco.</p>';
+      }
+    }, 100);
   });
 </script>
 </body>
