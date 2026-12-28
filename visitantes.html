@@ -90,6 +90,16 @@
   .relatorio-linha:last-child { border-bottom: none; }
   .relatorio-linha strong { color: var(--text-main); }
 
+  .nome-clicavel {
+    color: var(--primary);
+    cursor: pointer;
+    text-decoration: underline;
+    font-weight: 600;
+  }
+  .nome-clicavel:hover {
+    color: var(--primary-hover);
+  }
+
   @media (max-width: 768px) {
     .visitantes-page { padding: 15px; }
     .page-header { display: none; }
@@ -285,6 +295,22 @@
   </div>
 </div>
 
+<!-- MODAL DE DETALHES DO VISITANTE (RELATÓRIO) -->
+<div class="modal-overlay" id="modalDetalhesVisitante" style="z-index: 1100;">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2 id="detTitulo">Detalhes do Visitante</h2>
+      <button class="btn-close" onclick="closeModal('modalDetalhesVisitante')">&times;</button>
+    </div>
+    <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+      <div id="detalhesConteudo"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel" onclick="closeModal('modalDetalhesVisitante')">Fechar</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
 <script>
@@ -333,13 +359,11 @@
   function formatarData(dataStr) {
     if (!dataStr) return '';
 
-    // Já está em YYYY-MM-DD
     if (/^\d{4}-\d{2}-\d{2}$/.test(dataStr)) {
       const [ano, mes, dia] = dataStr.split('-');
       return `${dia}/${mes}/${ano}`;
     }
 
-    // Está em DD/MM/YYYY (ou D/M/YYYY)
     if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dataStr)) {
       const [dia, mes, ano] = dataStr.split('/');
       return `${dia.padStart(2,'0')}/${mes.padStart(2,'0')}/${ano}`;
@@ -540,7 +564,6 @@
     const nomeCompleto = v.nome || 'Sem nome';
     if (!confirm(`Deseja transformar "${nomeCompleto}" em membro da igreja?\n\nOs dados do visitante serão copiados para o cadastro de membros e o visitante será removido desta lista.`)) return;
 
-    // Separa nome e sobrenome (se houver)
     let nomeParte = v.nome || '';
     let sobrenomeParte = '';
 
@@ -558,21 +581,18 @@
       sexo: v.sexo || null,
       rede_social: v.rede_social || null,
       enderecoCompleto: v.endereco || null,
-      // Campos extras que você queira copiar
       cargo_exercido: 'Membro',
       ativo: true,
       data_nascimento: null
     };
 
     try {
-      // 1) Insere como membro
       const { error: errInsert } = await db
         .from('gerenciamento_igrejas_membros')
         .insert([payloadMembro]);
 
       if (errInsert) throw errInsert;
 
-      // 2) Remove da tabela de visitantes
       const { error: errDelete } = await db
         .from('gerenciamento_igrejas_visitantes')
         .delete()
@@ -615,7 +635,7 @@
     document.getElementById('campoRelAno').style.display = periodo === 'ano' ? 'block' : 'none';
   }
 
-    function gerarRelatorioVisitantes() {
+  function gerarRelatorioVisitantes() {
     const periodo = document.getElementById('relPeriodo').value;
     let filtrados = [];
     let tituloPeriodo = '';
@@ -648,7 +668,6 @@
     const novaCelulaList = filtrados.filter(v => v.iniciar_celula === 'Sim');
     const ministerioList = filtrados.filter(v => v.unir_ministerio === 'Sim');
 
-    // Visitantes por convite (quem mais convidou)
     const convites = {};
     filtrados.forEach(v => {
       if (v.veio_a_convite) {
@@ -663,7 +682,13 @@
         return `<p style="font-size:0.8rem; color:#94a3b8; margin:6px 0 0 0;">${mensagemVazia}</p>`;
       }
       return `<div style="margin-top:6px; display:flex; flex-direction:column; gap:4px;">
-        ${lista.map(v => `<span style="font-size:0.85rem; color:var(--text-main);">• ${escapeHtml(v.nome || 'Sem nome')}</span>`).join('')}
+        ${lista.map(v => `
+          <span class="nome-clicavel"
+                onclick="abrirDetalhesVisitante(${v.id})"
+                title="Clique para ver detalhes">
+            • ${escapeHtml(v.nome || 'Sem nome')}
+          </span>
+        `).join('')}
       </div>`;
     };
 
@@ -743,13 +768,74 @@
           ? '<p style="font-size:0.8rem; color:#94a3b8;">Nenhum visitante no período.</p>'
           : filtrados.map(v => `
               <div class="relatorio-linha">
-                <span>${escapeHtml(v.nome || 'Sem nome')}</span>
+                <span class="nome-clicavel"
+                      onclick="abrirDetalhesVisitante(${v.id})"
+                      title="Clique para ver detalhes">
+                  ${escapeHtml(v.nome || 'Sem nome')}
+                </span>
                 <strong>${v.data_visita ? formatarData(v.data_visita) : '—'}</strong>
               </div>
             `).join('')
         }
       </div>
     `;
+  }
+
+  // ==========================================
+  // DETALHES DO VISITANTE (CLIQUE NO NOME)
+  // ==========================================
+  function abrirDetalhesVisitante(id) {
+    const v = visitantes.find(x => String(x.id) === String(id));
+    if (!v) return;
+
+    const decisoes = [];
+    if (v.aceitar_jesus === 'Sim') decisoes.push('✝️ Aceitou Jesus');
+    if (v.reconciliar_deus === 'Sim') decisoes.push('🤝 Reconciliou com Deus');
+    if (v.iniciar_celula === 'Sim') decisoes.push('🏠 Deseja iniciar célula');
+    if (v.unir_ministerio === 'Sim') decisoes.push('🙋 Quer unir ao ministério');
+
+    document.getElementById('detTitulo').textContent = v.nome || 'Sem nome';
+
+    document.getElementById('detalhesConteudo').innerHTML = `
+      <div class="form-section">
+        <h3>Dados Pessoais</h3>
+        <div class="form-row">
+          <div><strong>Nome:</strong> ${escapeHtml(v.nome || '-')}</div>
+          <div><strong>Sexo:</strong> ${escapeHtml(v.sexo || '-')}</div>
+        </div>
+        <div class="form-row">
+          <div><strong>Telefone:</strong> ${escapeHtml(v.telefone || '-')}</div>
+          <div><strong>Rede Social:</strong> ${escapeHtml(v.rede_social || '-')}</div>
+        </div>
+        <div class="form-row single">
+          <div><strong>Endereço:</strong> ${escapeHtml(v.endereco || '-')}</div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3>Visita</h3>
+        <div class="form-row">
+          <div><strong>Data da Visita:</strong> ${v.data_visita ? formatarData(v.data_visita) : '-'}</div>
+          <div><strong>Veio a Convite de:</strong> ${escapeHtml(v.veio_a_convite || '-')}</div>
+        </div>
+        <div class="form-row single">
+          <div><strong>Já pertence a qual igreja:</strong> ${escapeHtml(v.pertence_a_qual_igreja || '-')}</div>
+        </div>
+        <div class="form-row single">
+          <div><strong>Melhor data/horário para célula:</strong> ${escapeHtml(v.melhor_data_celula || '-')}</div>
+        </div>
+      </div>
+
+      <div class="form-section" style="background: #fdf4ff; border-color: #f0abfc;">
+        <h3 style="color: #c026d3; border-bottom-color: #f0abfc;">Decisões</h3>
+        ${decisoes.length > 0
+          ? `<div style="display:flex; flex-wrap:wrap; gap:8px;">${decisoes.map(d => `<span class="badge-sim">${d}</span>`).join('')}</div>`
+          : '<p style="font-size:0.85rem; color:#94a3b8;">Nenhuma decisão registrada.</p>'
+        }
+      </div>
+    `;
+
+    openModal('modalDetalhesVisitante');
   }
 
   const MESES = [
