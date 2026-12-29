@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Editar Inscrição</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+<style>
+  :root {
+    --primary-color: #4f46e5;
+    --primary-hover: #4338ca;
+    --bg-color: #f3f4f6;
+    --card-bg: #ffffff;
+    --text-main: #1f2937;
+    --text-muted: #6b7280;
+    --border-color: #e5e7eb;
+    --success-color: #10b981;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body { background-color: var(--bg-color); display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; padding-bottom: 50px; }
+  .container { background-color: var(--card-bg); border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.08); width: 100%; max-width: 550px; overflow: hidden; position: relative; }
+  .header { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white; padding: 40px 20px; text-align: center; position: relative; }
+  .header::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 20px; background: var(--card-bg); border-top-left-radius: 20px; border-top-right-radius: 20px; }
+  .header h1 { font-size: 24px; margin-bottom: 5px; font-weight: 800; }
+  .header p { font-size: 14px; opacity: 0.9; font-weight: 500; }
+  .form-container { padding: 25px; }
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
+  .form-group input, .form-group select { width: 100%; padding: 14px 15px; border: 2px solid var(--border-color); border-radius: 10px; font-size: 15px; outline: none; background-color: #f9fafb; }
+  .form-group input:focus, .form-group select:focus { border-color: var(--primary-color); background-color: white; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1); }
+  .grupo-pessoas-box { background: #f8fafc; padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0; margin-top: 10px; }
+  .grupo-pessoas-box input { margin-bottom: 10px; }
+  .grupo-pessoas-box input:last-child { margin-bottom: 0; }
+  .btn-submit { width: 100%; padding: 16px; background-color: var(--primary-color); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.2s; margin-top: 10px; box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+  .btn-submit:hover { background-color: var(--primary-hover); }
+  .btn-submit:disabled { background-color: #9ca3af; cursor: not-allowed; }
+  .btn-voltar { width: 100%; padding: 14px; background-color: #f1f5f9; color: #475569; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+  .lista-inscritos { display: flex; flex-direction: column; gap: 8px; max-height: 400px; overflow-y: auto; }
+  .item-inscrito { width: 100%; text-align: left; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px 16px; cursor: pointer; transition: 0.2s; font-family: inherit; }
+  .item-inscrito:hover { background: #eef2ff; border-color: #c7d2fe; }
+  .item-inscrito .nome { font-weight: 700; color: #1e293b; font-size: 0.95rem; margin-bottom: 4px; }
+  .item-inscrito .info { font-size: 0.8rem; color: #64748b; }
+  .erro-texto { color: #ef4444; font-size: 0.9rem; margin-top: 8px; }
+  .aviso-ok { background: #d1fae5; color: #065f46; padding: 12px; border-radius: 8px; font-size: 0.9rem; margin-bottom: 15px; }
+  .secao-historico { margin-top: 20px; padding-top: 15px; border-top: 1px dashed var(--border-color); }
+  .secao-historico h3 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase; }
+  .item-historico { font-size: 0.85rem; color: var(--text-muted); padding: 6px 0; border-bottom: 1px dashed #f1f5f9; }
+  .item-historico:last-child { border-bottom: none; }
+  .item-historico strong { color: var(--text-main); }
+  .item-historico .antigo { text-decoration: line-through; color: #ef4444; }
+  .item-historico .novo { color: #10b981; font-weight: 600; }
+  .bloqueado { padding: 40px 25px; text-align: center; }
+  .bloqueado .icon { font-size: 60px; margin-bottom: 15px; }
+  .bloqueado h2 { color: #ef4444; margin-bottom: 10px; }
+  .bloqueado p { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="container" id="mainCard">
+  <div class="header">
+    <h1 id="titulo">Editar Inscrição</h1>
+    <p id="subtitulo">Selecione seu nome na lista abaixo</p>
+  </div>
+
+  <div id="loadingScreen" class="form-container" style="text-align:center;">
+    <div style="font-size: 40px; margin-bottom: 15px;">⏳</div>
+    <h2>Carregando...</h2>
+  </div>
+
+  <div id="bloqueadoScreen" class="bloqueado" style="display:none;">
+    <div class="icon">🔒</div>
+    <h2>Edição indisponível</h2>
+    <p>Este evento já foi concluído ou não está mais aceitando alterações.</p>
+  </div>
+
+  <div id="selecaoInscrito" class="form-container" style="display:none;">
+    <div class="lista-inscritos" id="listaInscritos"></div>
+    <button type="button" class="btn-voltar" onclick="voltarParaInscricao()" style="margin-top: 20px;">
+      ← Voltar
+    </button>
+  </div>
+
+  <div id="confirmarSenha" class="form-container" style="display:none;">
+    <div class="aviso-ok" id="nomeSelecionado"></div>
+    <div class="form-group">
+      <label>Digite os 4 últimos dígitos do seu telefone:</label>
+      <input type="text" id="ultimosDigitos" maxlength="4" inputmode="numeric" placeholder="0000">
+      <div class="erro-texto" id="erroSenha" style="display:none;">Dígitos incorretos. Tente novamente.</div>
+    </div>
+    <button type="button" class="btn-submit" onclick="confirmarSenha()">Confirmar</button>
+    <button type="button" class="btn-voltar" onclick="voltarSelecao()">← Escolher outro nome</button>
+  </div>
+
+  <div id="edicaoForm" class="form-container" style="display:none;">
+    <form id="formEdicao">
+      <div class="form-group">
+        <label for="nome">Nome Completo *</label>
+        <input type="text" id="nome" required>
+      </div>
+      <div class="form-group">
+        <label for="telefone">Telefone / WhatsApp *</label>
+        <input type="tel" id="telefone" required>
+      </div>
+      <div id="perguntasDinamicas"></div>
+      <button type="submit" class="btn-submit" id="btnSalvarEdicao">Salvar Alterações</button>
+      <button type="button" class="btn-voltar" onclick="voltarSelecao()">Cancelar</button>
+    </form>
+
+    <div class="secao-historico" id="secaoHistorico" style="display:none;">
+      <h3>Histórico de alterações</h3>
+      <div id="listaHistorico"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let supabaseClient;
+  if (typeof db !== 'undefined') supabaseClient = db;
+
+  const IGREJA_ID = 2;
+  const urlParams = new URLSearchParams(window.location.search);
+  const eventoId = urlParams.get('evento_id');
+
+  let eventoAtual = null;
+  let inscritos = [];
+  let inscritoSelecionado = null;
+  let perguntasEvento = [];
+  let respostasAtuais = [];
+  let telefoneEsperado = '';
+
+  async function init() {
+    if (!eventoId) {
+      alert('Link inválido. Evento não informado.');
+      return;
+    }
+
+    try {
+      const { data: evento, error: errEv } = await supabaseClient
+        .from('gerenciamento_igrejas_evento')
+        .select('*')
+        .eq('id', eventoId)
+        .eq('ativo', true)
+        .single();
+
+      if (errEv || !evento) throw new Error('Evento não encontrado.');
+      eventoAtual = evento;
+
+      document.getElementById('titulo').textContent = evento.nome_evento;
+
+      if (evento.concluido === true) {
+        document.getElementById('loadingScreen').style.display = 'none';
+        document.getElementById('bloqueadoScreen').style.display = 'block';
+        return;
+      }
+
+      document.getElementById('subtitulo').textContent = 'Selecione seu nome para editar';
+
+      const { data: perguntas } = await supabaseClient
+        .from('gerenciamento_igrejas_evento_perguntas')
+        .select('*')
+        .eq('evento_id', eventoId)
+        .eq('ativo', true)
+        .order('id');
+      perguntasEvento = perguntas || [];
+
+      const { data: lista } = await supabaseClient
+        .from('gerencimanto_igreja_inscritos')
+        .select('id, nome_completo, telefone, status_pagamento')
+        .eq('evento_id', eventoId)
+        .order('nome_completo');
+      inscritos = lista || [];
+
+      document.getElementById('loadingScreen').style.display = 'none';
+      document.getElementById('selecaoInscrito').style.display = 'block';
+      await renderizarLista();
+
+    } catch (err) {
+      console.error(err);
+      document.getElementById('loadingScreen').innerHTML = `<div style="font-size:40px;">❌</div><h2>Erro</h2><p>${err.message}</p>`;
+    }
+  }
+
+  async function renderizarLista() {
+    const container = document.getElementById('listaInscritos');
+    if (inscritos.length === 0) {
+      container.innerHTML = '<p style="text-align:center; color:#64748b;">Nenhum inscrito encontrado neste evento.</p>';
+      return;
+    }
+
+    container.innerHTML = inscritos.map(i => `
+      <button type="button" class="item-inscrito" onclick="selecionarInscrito(${i.id})">
+        <div class="nome">${escapeHtml(i.nome_completo)}</div>
+        <div class="info" id="info-pessoas-${i.id}">Calculando pessoas...</div>
+      </button>
+    `).join('');
+
+    for (const i of inscritos) {
+      const total = await calcularTotalPessoasInscrito(i);
+      const el = document.getElementById(`info-pessoas-${i.id}`);
+      if (el) {
+        const label = total === 1 ? 'pessoa' : 'pessoas';
+        el.textContent = `${total} ${label} na inscrição`;
+      }
+    }
+  }
+
+  function voltarParaInscricao() {
+    if (eventoAtual) {
+      const urlBase = window.location.href.split('?')[0].replace('editar_inscricao.html', '');
+      window.location.href = `${urlBase}inscricao_evento.html?evento_id=${eventoAtual.id}`;
+    } else {
+      window.history.back();
+    }
+  }
+
+  function contarPessoasDaResposta(resposta) {
+    if (!resposta) return 0;
+    const txt = String(resposta).trim();
+    if (txt === '0' || txt === '') return 0;
+    if (txt.includes(',')) {
+      return txt.split(',').map(s => s.trim()).filter(Boolean).length;
+    }
+    const n = parseInt(txt, 10);
+    return isNaN(n) ? 0 : n;
+  }
+
+  async function calcularTotalPessoasInscrito(inscrito) {
+    const { data: respostas, error } = await supabaseClient
+      .from('gerencimanto_igreja_inscritos_respostas')
+      .select('pergunta_id, resposta')
+      .eq('inscrito_id', inscrito.id);
+
+    if (error) {
+      console.error('Erro ao buscar respostas:', error);
+      return 1;
+    }
+
+    if (!respostas || respostas.length === 0) return 1;
+
+    let totalGrupo = 0;
+
+    // Percorre TODAS as respostas sem retornar dentro do loop
+    respostas.forEach(r => {
+      const pergunta = perguntasEvento.find(p => p.id === r.pergunta_id);
+      if (!pergunta) return;
+
+      const tipo = String(pergunta.tipo || '').toLowerCase();
+      const texto = (pergunta.pergunta || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+
+      const ehGrupo = tipo.includes('grupo') || 
+                      texto.includes('adulto') || 
+                      texto.includes('crianc');
+
+      if (ehGrupo) {
+        const respostaTxt = String(r.resposta || '').trim();
+        if (respostaTxt && respostaTxt !== '0') {
+          if (respostaTxt.includes(',')) {
+            // Conta nomes separados por vírgula
+            const nomes = respostaTxt.split(',').map(s => s.trim()).filter(Boolean);
+            totalGrupo += nomes.length;
+          } else {
+            // Pode ser um número ou um único nome (ex: "Heloise")
+            const num = parseInt(respostaTxt, 10);
+            totalGrupo += isNaN(num) ? 1 : num;
+          }
+        }
+      }
+    });
+
+    return totalGrupo > 0 ? totalGrupo : 1;
+  }
+
+  function selecionarInscrito(id) {
+    inscritoSelecionado = inscritos.find(i => String(i.id) === String(id));
+    if (!inscritoSelecionado) return;
+
+    telefoneEsperado = String(inscritoSelecionado.telefone || '').replace(/\D/g, '');
+
+    document.getElementById('nomeSelecionado').innerHTML =
+      `Você selecionou: <strong>${escapeHtml(inscritoSelecionado.nome_completo)}</strong>`;
+
+    document.getElementById('ultimosDigitos').value = '';
+    document.getElementById('erroSenha').style.display = 'none';
+
+    document.getElementById('selecaoInscrito').style.display = 'none';
+    document.getElementById('confirmarSenha').style.display = 'block';
+    document.getElementById('edicaoForm').style.display = 'none';
+  }
+
+  function voltarSelecao() {
+    inscritoSelecionado = null;
+    document.getElementById('selecaoInscrito').style.display = 'block';
+    document.getElementById('confirmarSenha').style.display = 'none';
+    document.getElementById('edicaoForm').style.display = 'none';
+  }
+
+  function confirmarSenha() {
+    const digitados = document.getElementById('ultimosDigitos').value.replace(/\D/g, '');
+    const ultimos4 = telefoneEsperado.slice(-4);
+
+    if (digitados.length !== 4 || digitados !== ultimos4) {
+      document.getElementById('erroSenha').style.display = 'block';
+      return;
+    }
+
+    document.getElementById('erroSenha').style.display = 'none';
+    document.getElementById('confirmarSenha').style.display = 'none';
+    document.getElementById('edicaoForm').style.display = 'block';
+
+    carregarDadosParaEdicao();
+  }
+
+  async function carregarDadosParaEdicao() {
+    document.getElementById('nome').value = inscritoSelecionado.nome_completo || '';
+    document.getElementById('telefone').value = inscritoSelecionado.telefone || '';
+
+    const { data: respostas } = await supabaseClient
+      .from('gerencimanto_igreja_inscritos_respostas')
+      .select('*')
+      .eq('inscrito_id', inscritoSelecionado.id);
+    respostasAtuais = respostas || [];
+
+    renderizarPerguntasEdicao();
+
+    const { data: historico } = await supabaseClient
+      .from('gerenciamento_igrejas_inscritos_historico')
+      .select('*')
+      .eq('inscrito_id', inscritoSelecionado.id)
+      .order('editado_em', { ascending: false });
+    renderizarHistorico(historico || []);
+  }
+
+  function renderizarPerguntasEdicao() {
+    const container = document.getElementById('perguntasDinamicas');
+    if (perguntasEvento.length === 0) {
+      container.innerHTML = '';
+      return;
+    }
+
+    let html = '';
+    perguntasEvento.forEach(p => {
+      const perguntaId = p.id;
+      const texto = p.pergunta;
+      const tipo = p.tipo || 'texto';
+      const opcoes = p.opcoes ? p.opcoes.split(',').map(o => o.trim()) : [];
+      const perguntaCondicional = p.pergunta_condicional;
+
+      const respostaAtual = respostasAtuais.find(r => r.pergunta_id === perguntaId)?.resposta || '';
+
+      html += `<div class="form-group pergunta-grupo" data-id="${perguntaId}" data-texto="${texto.toLowerCase()}">`;
+      html += `<label>${escapeHtml(texto)}</label>`;
+
+      if (tipo === 'select') {
+        html += `
+          <select class="resposta-input" data-pergunta-id="${perguntaId}" required>
+            <option value="" disabled ${!respostaAtual ? 'selected' : ''}>Selecione...</option>
+            ${opcoes.map(op => `<option value="${escapeHtml(op)}" ${respostaAtual === op ? 'selected' : ''}>${escapeHtml(op)}</option>`).join('')}
+          </select>
+        `;
+      } else if (tipo === 'numero') {
+        html += `<input type="number" class="resposta-input" data-pergunta-id="${perguntaId}" required min="0" value="${escapeHtml(respostaAtual)}">`;
+      } else if (tipo === 'sim_nao_condicional') {
+        let valorSelect = respostaAtual;
+        let valorExtra = '';
+        if (respostaAtual.startsWith('Sim - ')) {
+          valorSelect = 'Sim';
+          valorExtra = respostaAtual.replace('Sim - ', '');
+        }
+        html += `
+          <select class="resposta-input" data-pergunta-id="${perguntaId}" onchange="verificarCondicional(this)" required>
+            <option value="" disabled ${!valorSelect ? 'selected' : ''}>Selecione...</option>
+            <option value="Não" ${valorSelect === 'Não' ? 'selected' : ''}>Não</option>
+            <option value="Sim" ${valorSelect === 'Sim' ? 'selected' : ''}>Sim</option>
+          </select>
+          <div class="campo-condicional" style="display: ${valorSelect === 'Sim' ? 'block' : 'none'}; margin-top: 10px;">
+            <label style="font-size: 0.85rem; color: #475569;">${escapeHtml(perguntaCondicional || 'Especifique')}</label>
+            <input type="text" class="input-condicional" value="${escapeHtml(valorExtra)}" placeholder="Sua resposta...">
+          </div>
+        `;
+      } else if (tipo === 'grupo_pessoas') {
+        let nomes = [];
+        if (respostaAtual && respostaAtual !== '0') {
+          nomes = respostaAtual.split(',').map(n => n.trim()).filter(Boolean);
+        }
+        const qtd = nomes.length;
+        html += `
+          <input type="number" class="resposta-input qtd-pessoas" data-pergunta-id="${perguntaId}"
+                 required min="0" max="20" value="${qtd}" oninput="gerarNomesGrupo(this)">
+          <div class="grupo-pessoas-box" style="display: ${qtd > 0 ? 'block' : 'none'};">
+            <p style="font-size: 0.75rem; color: #64748b; margin-bottom: 10px;">Nomes das pessoas:</p>
+            <div class="inputs-nomes">
+              ${nomes.map((n, i) => `<input type="text" class="input-nome-acompanhante" value="${escapeHtml(n)}" placeholder="Nome da pessoa ${i+1}">`).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        html += `<input type="text" class="resposta-input" data-pergunta-id="${perguntaId}" required value="${escapeHtml(respostaAtual)}">`;
+      }
+
+      html += `</div>`;
+    });
+    container.innerHTML = html;
+  }
+
+  function verificarCondicional(selectElement) {
+    const grupo = selectElement.closest('.pergunta-grupo');
+    const divCondicional = grupo.querySelector('.campo-condicional');
+    const inputCondicional = grupo.querySelector('.input-condicional');
+    if (selectElement.value === 'Sim') {
+      divCondicional.style.display = 'block';
+      inputCondicional.required = true;
+    } else {
+      divCondicional.style.display = 'none';
+      inputCondicional.required = false;
+      inputCondicional.value = '';
+    }
+  }
+
+  function gerarNomesGrupo(inputQtd) {
+    const qtd = parseInt(inputQtd.value) || 0;
+    const grupo = inputQtd.closest('.pergunta-grupo');
+    const box = grupo.querySelector('.grupo-pessoas-box');
+    const containerNomes = grupo.querySelector('.inputs-nomes');
+    const existentes = Array.from(containerNomes.querySelectorAll('.input-nome-acompanhante')).map(i => i.value.trim());
+
+    if (qtd > 0) {
+      box.style.display = 'block';
+      let html = '';
+      for (let i = 1; i <= qtd; i++) {
+        const valor = existentes[i - 1] || '';
+        html += `<input type="text" class="input-nome-acompanhante" value="${escapeHtml(valor)}" placeholder="Nome da pessoa ${i}" required>`;
+      }
+      containerNomes.innerHTML = html;
+    } else {
+      box.style.display = 'none';
+      containerNomes.innerHTML = '';
+    }
+  }
+
+  document.getElementById('formEdicao').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btnSalvarEdicao');
+    btn.disabled = true;
+    btn.textContent = 'Salvando...';
+
+    try {
+      const novoNome = document.getElementById('nome').value.trim();
+      const novoTelefone = document.getElementById('telefone').value.trim();
+
+      const alteracoes = [];
+
+      if (novoNome !== (inscritoSelecionado.nome_completo || '')) {
+        alteracoes.push({
+          campo: 'Nome',
+          valor_anterior: inscritoSelecionado.nome_completo || '',
+          valor_novo: novoNome
+        });
+      }
+      if (novoTelefone !== (inscritoSelecionado.telefone || '')) {
+        alteracoes.push({
+          campo: 'Telefone',
+          valor_anterior: inscritoSelecionado.telefone || '',
+          valor_novo: novoTelefone
+        });
+      }
+
+      const { error: errUpd } = await supabaseClient
+        .from('gerencimanto_igreja_inscritos')
+        .update({ nome_completo: novoNome, telefone: novoTelefone })
+        .eq('id', inscritoSelecionado.id);
+      if (errUpd) throw errUpd;
+
+      const novasRespostas = [];
+      const grupos = document.querySelectorAll('.pergunta-grupo');
+      grupos.forEach(grupo => {
+        const perguntaId = parseInt(grupo.getAttribute('data-id'));
+        const elemento = grupo.querySelector('.resposta-input');
+        let respostaFinal = elemento.value.trim();
+
+        if (grupo.querySelector('.campo-condicional') && elemento.value === 'Sim') {
+          const extra = grupo.querySelector('.input-condicional').value.trim();
+          respostaFinal = `Sim - ${extra}`;
+        }
+
+        if (elemento.classList.contains('qtd-pessoas')) {
+          const nomesInputs = grupo.querySelectorAll('.input-nome-acompanhante');
+          const nomes = Array.from(nomesInputs).map(i => i.value.trim()).filter(Boolean);
+          respostaFinal = nomes.length === 0 && respostaFinal === '0' ? '0' : nomes.join(', ');
+        }
+
+        const anterior = respostasAtuais.find(r => r.pergunta_id === perguntaId)?.resposta || '';
+        if (respostaFinal !== anterior) {
+          const textoPergunta = perguntasEvento.find(p => p.id === perguntaId)?.pergunta || `Pergunta ${perguntaId}`;
+          alteracoes.push({
+            campo: textoPergunta,
+            valor_anterior: anterior || '(vazio)',
+            valor_novo: respostaFinal || '(vazio)'
+          });
+        }
+
+        novasRespostas.push({
+          inscrito_id: inscritoSelecionado.id,
+          pergunta_id: perguntaId,
+          resposta: respostaFinal
+        });
+      });
+
+      await supabaseClient
+        .from('gerencimanto_igreja_inscritos_respostas')
+        .delete()
+        .eq('inscrito_id', inscritoSelecionado.id);
+
+      if (novasRespostas.length > 0) {
+        const { error: errIns } = await supabaseClient
+          .from('gerencimanto_igreja_inscritos_respostas')
+          .insert(novasRespostas);
+        if (errIns) throw errIns;
+      }
+
+      if (alteracoes.length > 0) {
+        const histPayload = alteracoes.map(a => ({
+          inscrito_id: inscritoSelecionado.id,
+          evento_id: eventoId,
+          campo: a.campo,
+          valor_anterior: a.valor_anterior,
+          valor_novo: a.valor_novo
+        }));
+        await supabaseClient.from('gerenciamento_igrejas_inscritos_historico').insert(histPayload);
+      }
+
+      alert('✅ Inscrição atualizada com sucesso!');
+
+      const { data: inscritoAtualizado } = await supabaseClient
+        .from('gerencimanto_igreja_inscritos')
+        .select('*')
+        .eq('id', inscritoSelecionado.id)
+        .single();
+      if (inscritoAtualizado) inscritoSelecionado = inscritoAtualizado;
+
+      const { data: respostasNovas } = await supabaseClient
+        .from('gerencimanto_igreja_inscritos_respostas')
+        .select('*')
+        .eq('inscrito_id', inscritoSelecionado.id);
+      respostasAtuais = respostasNovas || [];
+
+      const { data: historico } = await supabaseClient
+        .from('gerenciamento_igrejas_inscritos_historico')
+        .select('*')
+        .eq('inscrito_id', inscritoSelecionado.id)
+        .order('editado_em', { ascending: false });
+      renderizarHistorico(historico || []);
+
+      btn.disabled = false;
+      btn.textContent = 'Salvar Alterações';
+
+    } catch (err) {
+      console.error(err);
+      alert('Erro ao salvar: ' + err.message);
+      btn.disabled = false;
+      btn.textContent = 'Salvar Alterações';
+    }
+  });
+
+  function renderizarHistorico(historico) {
+    const secao = document.getElementById('secaoHistorico');
+    const container = document.getElementById('listaHistorico');
+    if (!historico || historico.length === 0) {
+      secao.style.display = 'none';
+      return;
+    }
+    secao.style.display = 'block';
+    container.innerHTML = historico.map(h => {
+      const data = new Date(h.editado_em).toLocaleString('pt-BR');
+      return `
+        <div class="item-historico">
+          <strong>${escapeHtml(h.campo)}</strong> • ${data}<br>
+          <span class="antigo">${escapeHtml(h.valor_anterior || '(vazio)')}</span>
+          → <span class="novo">${escapeHtml(h.valor_novo || '(vazio)')}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
