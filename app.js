@@ -29,7 +29,7 @@ let currentUser = null;
 function $(id) { return document.getElementById(id); }
 
 // ==========================================
-// UTILITÁRIOS GLOBAIS (antes duplicados em cada página)
+// UTILITÁRIOS GLOBAIS
 // ==========================================
 function formatarMoeda(v) {
   if (v == null) return 'R$ 0,00';
@@ -92,7 +92,6 @@ async function loadMenu() {
       grupos[item.grupo].push(item);
     });
 
-    // ✅ Fallback para userPermissions
     const perms = Array.isArray(window.userPermissions) ? window.userPermissions : [];
 
     let menuHtml = `
@@ -156,7 +155,6 @@ async function initLogin() {
       return;
     }
 
-    // ✅ Limpa cache de página pública ao logar
     Object.keys(sessionStorage).forEach(k => {
       if (k.startsWith('publica_')) sessionStorage.removeItem(k);
     });
@@ -216,7 +214,6 @@ async function requireAuth() {
       window.menuSistema = menuDb || [];
 
     } else {
-      // ✅ Vínculo inexistente ou inativo → desloga
       console.warn('Usuário sem vínculo ativo. Fazendo logout.');
       await logout();
       return false;
@@ -333,7 +330,7 @@ async function iniciarSistemaDeNotificacoes() {
 // VERIFICAÇÃO DE PÁGINA PÚBLICA NO BANCO
 // ==========================================
 
-const CACHE_PUBLICA_TTL_MS = 5 * 60 * 1000; // 5 minutos
+const CACHE_PUBLICA_TTL_MS = 5 * 60 * 1000;
 
 async function isPaginaPublica(page) {
   if (!page) return false;
@@ -350,7 +347,6 @@ async function isPaginaPublica(page) {
   }
 
   try {
-    // ✅ Filtra também por igreja_id
     const igrejaId = window.igrejaAtualId || 2;
     const { data, error } = await db
       .from('gerenciamento_igrejas_menu')
@@ -379,6 +375,9 @@ async function isPaginaPublica(page) {
 
 document.addEventListener("DOMContentLoaded", async function () {
   const page = document.body.dataset.page;
+
+  // ✅ Página de carregamento: ela mesma gerencia a verificação e o redirecionamento
+  if (page === "carregando") return;
 
   if (page === "login" || $("loginForm")) {
     const { data: { session } } = await db.auth.getSession();
