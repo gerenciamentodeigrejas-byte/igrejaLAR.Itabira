@@ -74,16 +74,11 @@
         .btn-pix { background-color: #10b981; color: white; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
         .btn-pix:hover { background-color: #059669; transform: translateY(-2px); }
 
-        /* --- ALTERAÇÕES AQUI --- */
         #areaPix { display: none; text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px dashed var(--border-color); }
-        
-        /* Centraliza o QR Code */
         #imgQrCode { max-width: 220px; width: 100%; border-radius: 8px; margin: 0 auto 15px auto; border: 1px solid var(--border-color); display: none; }
         
-        /* Aviso amarelo para colocar a descrição */
         .aviso-descricao { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; padding: 12px; border-radius: 8px; font-size: 0.85rem; margin-bottom: 15px; font-weight: 500; line-height: 1.4; text-align: left; }
         .aviso-descricao strong { color: #b45309; }
-        /* ----------------------- */
 
         .chave-pix-box { display: flex; gap: 10px; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); margin-bottom: 15px; align-items: center; }
         .chave-pix-box span { flex: 1; font-family: monospace; font-size: 14px; color: var(--text-main); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -182,7 +177,6 @@
                     </button>
                 </div>
 
-                <!-- Área do PIX -->
                 <div id="areaPix">
                     <h3 style="margin-bottom: 15px; color: var(--text-main);">Escaneie o QR Code abaixo:</h3>
                     
@@ -195,7 +189,6 @@
                         </button>
                     </div>
 
-                    <!-- AVISO DA DESCRIÇÃO -->
                     <div class="aviso-descricao">
                         <strong>⚠️ Atenção:</strong> Ao realizar o pagamento por PIX, adicione na descrição:<br>
                         <em>"Inscrição do jantar da virada"</em>
@@ -218,13 +211,11 @@
 
     <script>
         let supabaseClient;
-        if (typeof db !== 'undefined') {
-            supabaseClient = db;
-        } else {
-            const SUPABASE_URL = "COLOQUE_SUA_URL_AQUI"; 
-            const SUPABASE_ANON_KEY = "COLOQUE_SUA_CHAVE_ANON_AQUI";
-            supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        }
+            if (typeof db !== 'undefined') {
+                supabaseClient = db;
+            } else {
+                console.error('Supabase não inicializado. Verifique app.js.');
+            }
 
         let eventoAtual = null;
         let perguntasEvento = [];
@@ -241,10 +232,12 @@
             }
 
             try {
+                // ✅ Soft delete: só evento ativo
                 const { data: evento, error: erroEvento } = await supabaseClient
                     .from('gerenciamento_igrejas_evento')
                     .select('*')
                     .eq('id', eventoIdUrl)
+                    .eq('ativo', true)
                     .single();
 
                 if (erroEvento || !evento) throw new Error("Evento não encontrado.");
@@ -318,10 +311,12 @@
                         }
                     }
 
+                    // ✅ Soft delete: só perguntas ativas
                     const { data: perguntas } = await supabaseClient
                         .from('gerenciamento_igrejas_evento_perguntas')
                         .select('*')
                         .eq('evento_id', eventoAtual.id)
+                        .eq('ativo', true)
                         .order('id');
 
                     if (perguntas) {

@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Escala de Culto - Igreja</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<!-- Importa o app.js para pegar a conexão com o Supabase já configurada -->
 <script src="app.js"></script>
 <style>
   :root {
@@ -130,13 +129,10 @@
   </div>
 
   <script>
-    // Pega o ID da igreja pela URL (Ex: escala_publica.html?igreja_id=2)
     const urlParams = new URLSearchParams(window.location.search);
-    const IGREJA_ID = urlParams.get('igreja_id') || 2; // Usa 2 como padrão se não vier na URL
+    const IGREJA_ID = urlParams.get('igreja_id') || 2;
 
-    // Espera o Supabase carregar a instância do app.js antes de rodar
     document.addEventListener('DOMContentLoaded', () => {
-      // Define o mês atual no filtro
       const hoje = new Date();
       const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
       document.getElementById('filtroMes').value = `${hoje.getFullYear()}-${mesAtual}`;
@@ -151,10 +147,11 @@
       container.innerHTML = '<div class="empty-state"><div class="icon">⏳</div><p>Buscando escalas...</p></div>';
 
       try {
-        // Usa o 'db' global que foi criado pelo app.js
+        // ✅ Soft delete: só escalas ativas
         let query = db.from('gerenciamento_igrejas_escala')
           .select('*')
           .eq('igreja_id', IGREJA_ID)
+          .eq('ativo', true)
           .order('data', { ascending: true });
 
         if (mesFiltro) {
@@ -165,7 +162,6 @@
 
         if (error) throw error;
 
-        // FILTRO: remove escalas concluídas
         const escalasAbertas = (data || []).filter(e => e.concluido !== true);
 
         if (escalasAbertas.length === 0) {

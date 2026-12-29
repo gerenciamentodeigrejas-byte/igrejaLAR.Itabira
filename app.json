@@ -9,7 +9,7 @@
   "minSdkVersion": 24,
   "themeColor": "#1e293b",
   "themeMode": "fixed",
-  "oneSignalAppId": "f488df58-f4e4-4b47-87ff-cbcad894a450",
+  "oneSignalAppId": "",
   "deepLinks": {
     "schemes": [],
     "appLinks": []

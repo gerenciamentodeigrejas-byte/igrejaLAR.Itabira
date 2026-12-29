@@ -28,8 +28,8 @@
   .btn-toggle-inativos.active { background: #fee2e2; color: #dc2626; border-color: #fca5a5; }
 
   .membros-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
-  .membro-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 15px; transition: 0.2s; position: relative; overflow: hidden; }
-  .membro-card:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); }
+  .membro-card { background: #fff; border-radius: 12px; border: 1px solid var(--border); padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.02); display: flex; flex-direction: column; gap: 15px; transition: 0.2s; position: relative; overflow: hidden; cursor: pointer; }
+  .membro-card:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(0,0,0,0.05); border-color: var(--primary); }
   .membro-card.inativo { opacity: 0.7; background: #f8fafc; border-style: dashed; }
   .membro-card.inativo::before { content: 'INATIVO'; position: absolute; top: 10px; right: -25px; background: #ef4444; color: white; font-size: 0.65rem; font-weight: bold; padding: 3px 25px; transform: rotate(45deg); }
 
@@ -55,7 +55,10 @@
   .btn-icon.whatsapp { color: #25D366; border-color: #dcfce7; background: #f0fdf4; }
   .btn-icon.whatsapp:hover { background: #dcfce7; }
 
+  /* Modal base */
   .modal-content.large { max-width: 700px; }
+  .modal-body { padding: 0 24px; }
+
   .form-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
   .form-section h3 { font-size: 0.95rem; color: var(--primary); margin: 0 0 15px 0; text-transform: uppercase; letter-spacing: 0.5px; }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
@@ -65,9 +68,96 @@
   .field input, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; box-sizing: border-box; }
   .field input:focus, .field select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
 
-  .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
-  .btn-cancel { padding: 10px 20px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; }
-  .btn-save { padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+  /* Modal footer com respiro e botões mais bem distribuídos */
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    margin-top: 25px;
+    padding: 18px 24px 20px 24px;
+    border-top: 1px solid var(--border);
+    background: #fff;
+    flex-wrap: wrap;
+  }
+
+  .btn-cancel {
+    padding: 10px 20px;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 8px;
+    font-weight: 600;
+    color: var(--text-main);
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 0.9rem;
+  }
+  .btn-cancel:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+  }
+
+  .btn-save {
+    padding: 10px 24px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+    font-size: 0.9rem;
+  }
+  .btn-save:hover {
+    background: var(--primary-hover);
+  }
+
+  /* Ajuste específico dos modais */
+  #modalVisualizarMembro .modal-footer,
+  #modalMembro .modal-footer {
+    padding: 18px 24px 20px 24px;
+  }
+
+  /* Layout dos filhos no formulário */
+  .filho-item {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: #f8fafc;
+    padding: 10px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+  }
+  .filho-item input[type="text"] {
+    flex: 1 1 180px;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+  }
+  .filho-item input[type="date"] {
+    flex: 0 1 150px;
+    padding: 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+  }
+  .filho-item .btn-icon.danger {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 36px;
+    padding: 8px 12px;
+  }
+
+  /* Visualização de membro (modal) */
+  .view-section { margin-bottom: 18px; }
+  .view-section h4 { font-size: 0.85rem; text-transform: uppercase; color: var(--primary); margin: 0 0 10px 0; border-bottom: 1px solid var(--border); padding-bottom: 6px; letter-spacing: 0.5px; }
+  .view-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; font-size: 0.9rem; }
+  .view-grid.single { grid-template-columns: 1fr; }
+  .view-item { display: flex; flex-direction: column; }
+  .view-item strong { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; text-transform: uppercase; }
+  .view-item span { color: var(--text-main); font-size: 0.95rem; }
+  .view-filhos-lista { display: flex; flex-direction: column; gap: 6px; font-size: 0.9rem; }
 
   @media (max-width: 768px) {
     .membros-page { padding: 15px; }
@@ -76,6 +166,20 @@
     .page-header .btn-primary { width: 100%; justify-content: center; }
     .form-row, .form-row.triple { grid-template-columns: 1fr; }
     .search-bar { flex-direction: column; align-items: stretch; }
+    .view-grid { grid-template-columns: 1fr; }
+    .filho-item input[type="text"] { flex: 1 1 100%; }
+    .filho-item input[type="date"] { flex: 1 1 100%; }
+
+    .modal-footer {
+      flex-direction: column-reverse;
+      align-items: stretch;
+      padding: 15px 16px 18px 16px;
+      gap: 10px;
+    }
+    .btn-cancel, .btn-save {
+      width: 100%;
+      text-align: center;
+    }
   }
 </style>
 </head>
@@ -111,6 +215,23 @@
 
     </div>
   </main>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DO MEMBRO -->
+<div class="modal-overlay" id="modalVisualizarMembro">
+  <div class="modal-content large">
+    <div class="modal-header">
+      <h2 id="viewMembroTitle">Detalhes do Membro</h2>
+      <button class="btn-close" onclick="closeModal('modalVisualizarMembro')">&times;</button>
+    </div>
+    <div class="modal-body" style="max-height: 75vh; overflow-y: auto;">
+      <div id="viewMembroConteudo"></div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn-cancel" onclick="closeModal('modalVisualizarMembro')">Fechar</button>
+      <button type="button" class="btn-save" id="btnEditarDoView" onclick="editarDoVisualizar()">✏️ Editar Dados</button>
+    </div>
+  </div>
 </div>
 
 <!-- MODAL DE CADASTRO/EDIÇÃO DE MEMBRO -->
@@ -153,6 +274,7 @@
                 <option value="Evangelista">Evangelista</option>
                 <option value="Pastor">Pastor</option>
                 <option value="Missionário">Missionário</option>
+                <option value="Levita">Levita</option>
                 <option value="Outros">Outros</option>
               </select>
             </div>
@@ -324,9 +446,12 @@
 <script>
   const IGREJA_ID = window.igrejaAtualId || 2;
   const URL_BASE_PUBLICA = 'https://gerenciamentodeigrejas-byte.github.io/igrejaLAR.Itabira/';
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
   let membros = [];
   let mostrarInativos = false;
   let filhosForm = [];
+  let membroAtualViewId = null;
 
   function formatarDataBR(dataStr) {
     if (!dataStr) return '';
@@ -403,8 +528,8 @@
       const classCard = isInativo ? 'membro-card inativo' : 'membro-card';
 
       const btnAcao = isInativo
-        ? `<button type="button" class="btn-icon success" onclick="mudarStatusMembro(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}', true)">🔄 Reativar</button>`
-        : `<button type="button" class="btn-icon danger" onclick="mudarStatusMembro(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}', false)">🗑️ Desativar</button>`;
+        ? `<button type="button" class="btn-icon success" onclick="event.stopPropagation(); mudarStatusMembro(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}', true)">🔄 Reativar</button>`
+        : `<button type="button" class="btn-icon danger" onclick="event.stopPropagation(); mudarStatusMembro(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}', false)">🗑️ Desativar</button>`;
 
       const linkAtivo = m.edit_token
         && m.edit_token_expires
@@ -412,15 +537,19 @@
         && !m.edit_token_used;
 
       const btnLink = linkAtivo
-        ? `<button type="button" class="btn-icon link" onclick="copiarLinkEdicao(event, '${m.edit_token}', '${nomeCompleto.replace(/'/g, "\\'")}')" title="Link válido até ${new Date(m.edit_token_expires).toLocaleString('pt-BR')}">🔗 Copiar Link</button>`
-        : `<button type="button" class="btn-icon link" onclick="gerarLinkEdicao(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}')">🔗 Gerar Link</button>`;
+        ? `<button type="button" class="btn-icon link" onclick="event.stopPropagation(); copiarLinkEdicao(event, '${m.edit_token}', '${nomeCompleto.replace(/'/g, "\\'")}')" title="Link válido até ${new Date(m.edit_token_expires).toLocaleString('pt-BR')}">🔗 Copiar Link</button>`
+        : `<button type="button" class="btn-icon link" onclick="event.stopPropagation(); gerarLinkEdicao(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}')">🔗 Gerar Link</button>`;
 
-      const btnWhats = m.telefone
-        ? `<button type="button" class="btn-icon whatsapp" onclick="enviarLinkWhatsApp(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}', '${m.telefone.replace(/'/g, "\\'")}')" title="Enviar link pelo WhatsApp">📱 WhatsApp</button>`
+      const btnWhats = (m.telefone && !isMobile)
+        ? `<button type="button" class="btn-icon whatsapp" onclick="event.stopPropagation(); enviarLinkWhatsApp(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}', '${m.telefone.replace(/'/g, "\\'")}')" title="Enviar link pelo WhatsApp">📱 WhatsApp</button>`
+        : '';
+
+      const btnCopiarTexto = (m.telefone && isMobile)
+        ? `<button type="button" class="btn-icon link" onclick="event.stopPropagation(); copiarTextoLinkWhatsApp(event, '${m.id}', '${nomeCompleto.replace(/'/g, "\\'")}')" title="Copiar texto para enviar no WhatsApp">📋 Copiar Texto</button>`
         : '';
 
       return `
-        <div class="${classCard}">
+        <div class="${classCard}" onclick="abrirVisualizarMembro('${m.id}')">
           <div class="membro-header">
             <div class="avatar">${fotoHtml}</div>
             <div class="membro-info">
@@ -437,9 +566,10 @@
           </div>
           
           <div class="membro-actions">
-            <button type="button" class="btn-icon" onclick="abrirModalMembro('${m.id}')">✏️ Editar</button>
+            <button type="button" class="btn-icon" onclick="event.stopPropagation(); abrirModalMembro('${m.id}')">✏️ Editar</button>
             ${btnLink}
             ${btnWhats}
+            ${btnCopiarTexto}
             ${btnAcao}
           </div>
         </div>
@@ -449,6 +579,102 @@
 
   function filtrarMembros() {
     renderizarLista();
+  }
+
+  // ===== VISUALIZAÇÃO DO MEMBRO =====
+  function abrirVisualizarMembro(id) {
+    const m = membros.find(x => String(x.id) === String(id));
+    if (!m) return;
+
+    membroAtualViewId = m.id;
+
+    const nomeCompleto = m.sobrenome ? `${m.nome} ${m.sobrenome}` : m.nome;
+    const iniciais = m.nome.charAt(0) + (m.sobrenome ? m.sobrenome.charAt(0) : '');
+    const fotoHtml = m.foto_url
+      ? `<img src="${m.foto_url}" alt="${nomeCompleto}" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover;">`
+      : `<div style="width: 80px; height: 80px; border-radius: 50%; background: #e0e7ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; font-weight: bold;">${iniciais.toUpperCase()}</div>`;
+
+    document.getElementById('viewMembroTitle').textContent = nomeCompleto;
+
+    const itemView = (label, valor) => valor
+      ? `<div class="view-item"><strong>${label}</strong><span>${valor}</span></div>`
+      : '';
+
+    const filhosHtml = (m.filhos && Array.isArray(m.filhos) && m.filhos.length > 0)
+      ? `<div class="view-filhos-lista">
+          ${m.filhos.map(f => `<div>👶 <strong>${f.nome || 'Sem nome'}</strong> ${f.data ? `— ${formatarDataBR(f.data)}` : ''}</div>`).join('')}
+        </div>`
+      : '<p style="font-size:0.85rem; color:#94a3b8;">Nenhum filho cadastrado.</p>';
+
+    document.getElementById('viewMembroConteudo').innerHTML = `
+      <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+        ${fotoHtml}
+        <div>
+          <h3 style="margin: 0; font-size: 1.3rem;">${nomeCompleto}</h3>
+          <p style="margin: 4px 0 0 0; color: #64748b; font-size: 0.9rem;">
+            ${m.cargo_exercido || 'Membro'} • Status: <strong style="color: ${m.ativo === false ? '#ef4444' : '#10b981'};">${m.ativo === false ? 'Inativo' : 'Ativo'}</strong>
+          </p>
+        </div>
+      </div>
+
+      <div class="view-section">
+        <h4>Dados Pessoais</h4>
+        <div class="view-grid">
+          ${itemView('CPF', m.cpf)}
+          ${itemView('RG', m.rg)}
+          ${itemView('Data de Nascimento', m.data_nascimento ? formatarDataBR(m.data_nascimento) : '')}
+          ${itemView('Sexo', m.sexo)}
+          ${itemView('Estado Civil', m.estado_civil)}
+          ${itemView('Profissão', m.ocupacao_profissional)}
+        </div>
+      </div>
+
+      <div class="view-section">
+        <h4>Contato e Endereço</h4>
+        <div class="view-grid">
+          ${itemView('Telefone', m.telefone)}
+          ${itemView('E-mail', m.email)}
+          ${itemView('Rede Social', m.rede_social)}
+          ${itemView('Rua', m.rua ? `${m.rua}${m.numero ? ', ' + m.numero : ''}` : '')}
+          ${itemView('Bairro', m.bairro)}
+          ${itemView('Cidade', m.cidade)}
+          ${itemView('Complemento', m.complemento)}
+        </div>
+      </div>
+
+      <div class="view-section">
+        <h4>Filiação e Dados Eclesiásticos</h4>
+        <div class="view-grid">
+          ${itemView('Nome do Pai', m.nome_pai)}
+          ${itemView('Nome da Mãe', m.nome_mae)}
+          ${itemView('Data de Batismo', m.data_batismo ? formatarDataBR(m.data_batismo) : '')}
+          ${itemView('Igreja de Batismo', m.igreja_batismo)}
+          ${itemView('Pastor de Batismo', m.pastor_batismo)}
+          ${itemView('Igreja Anterior', m.igreja_anterior)}
+          ${itemView('União ao Ministério', m.data_uniao_ministerio ? formatarDataBR(m.data_uniao_ministerio) : '')}
+        </div>
+      </div>
+
+      <div class="view-section">
+        <h4>Família</h4>
+        <div class="view-grid single">
+          ${itemView('Cônjuge', m.conjuge)}
+        </div>
+        <div style="margin-top: 10px;">
+          <strong style="font-size: 0.75rem; color: #64748b; text-transform: uppercase;">Filhos</strong>
+          ${filhosHtml}
+        </div>
+      </div>
+    `;
+
+    openModal('modalVisualizarMembro');
+  }
+
+  function editarDoVisualizar() {
+    if (!membroAtualViewId) return;
+    const id = membroAtualViewId;
+    closeModal('modalVisualizarMembro');
+    abrirModalMembro(id);
   }
 
   // ===== CONTROLE DE FILHOS =====
@@ -471,14 +697,12 @@
       return;
     }
     container.innerHTML = filhosForm.map((f, index) => `
-      <div style="display: flex; gap: 10px; align-items: center; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0;">
+      <div class="filho-item">
         <input type="text" placeholder="Nome do filho" value="${f.nome || ''}" 
-               onchange="atualizarFilhoForm(${index}, 'nome', this.value)" 
-               style="flex: 1; padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
+               onchange="atualizarFilhoForm(${index}, 'nome', this.value)">
         <input type="date" value="${f.data || ''}" 
-               onchange="atualizarFilhoForm(${index}, 'data', this.value)" 
-               style="padding: 8px; border: 1px solid #cbd5e1; border-radius: 6px;">
-        <button type="button" class="btn-icon danger" style="width: auto; padding: 8px 12px;" onclick="removerFilhoForm(${index})">&times;</button>
+               onchange="atualizarFilhoForm(${index}, 'data', this.value)">
+        <button type="button" class="btn-icon danger" onclick="removerFilhoForm(${index})">&times;</button>
       </div>
     `).join('');
   }
@@ -715,10 +939,12 @@
     }
   }
 
+  // ==========================================
+  // ENVIAR LINK WHATSAPP (SOMENTE DESKTOP)
+  // ==========================================
   async function enviarLinkWhatsApp(event, id, nome, telefone) {
     if (event) event.stopPropagation();
 
-    // Reaproveita link ativo ou gera novo
     let m = membros.find(x => String(x.id) === String(id));
     let token = m && m.edit_token && m.edit_token_expires &&
                 new Date(m.edit_token_expires) > new Date() &&
@@ -764,56 +990,77 @@
     const url = montarUrlEdicao(token);
     const texto = `Olá, ${nome}! 👋\n\nPor favor, atualize seus dados cadastrais na igreja através do link abaixo:\n\n${url}\n\n⏰ O link é válido por 24 horas e pode ser usado apenas uma vez.`;
 
-    // Normaliza telefone (só dígitos, com DDI 55 se for Brasil)
     let foneLimpo = String(telefone || '').replace(/\D/g, '');
-    if (foneLimpo.length >= 10 && foneLimpo.length <= 11) {
-      foneLimpo = '55' + foneLimpo;
-    }
+    if (foneLimpo.length >= 10 && foneLimpo.length <= 11) foneLimpo = '55' + foneLimpo;
 
-    // 1) Mobile: tenta Web Share API (menu nativo do celular)
-    if (navigator.share) {
+    const waUrl = foneLimpo
+      ? `https://wa.me/${foneLimpo}?text=${encodeURIComponent(texto)}`
+      : `https://wa.me/?text=${encodeURIComponent(texto)}`;
+    window.open(waUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  // ==========================================
+  // COPIAR TEXTO PARA WHATSAPP (MOBILE/APK)
+  // ==========================================
+  async function copiarTextoLinkWhatsApp(event, id, nome) {
+    if (event) event.stopPropagation();
+
+    let m = membros.find(x => String(x.id) === String(id));
+    let token = m && m.edit_token && m.edit_token_expires &&
+                new Date(m.edit_token_expires) > new Date() &&
+                !m.edit_token_used
+                ? m.edit_token
+                : null;
+
+    if (!token) {
+      if (!confirm(`Não há link ativo para "${nome}".\n\nDeseja gerar um novo link (válido por 24h) e copiar o texto?`)) return;
+
+      const btn = event.target.closest('button');
+      const txtOriginal = btn.innerHTML;
+      btn.innerHTML = '⏳ Gerando...';
+      btn.disabled = true;
+
       try {
-        await navigator.share({ title: 'Atualizar Cadastro', text: texto });
-        return;
+        token = crypto.randomUUID();
+        const expira = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+        const { data, error } = await db
+          .from('gerenciamento_igrejas_membros')
+          .update({
+            edit_token: token,
+            edit_token_expires: expira,
+            edit_token_used: false,
+            edit_link_generated_at: new Date().toISOString()
+          })
+          .eq('id', id)
+          .select();
+
+        if (error) throw error;
+        if (!data || data.length === 0) throw new Error('Falha ao salvar token.');
+
+        await carregarMembros();
       } catch (err) {
-        if (err && err.name === 'AbortError') return;
+        alert('Erro ao gerar link: ' + err.message);
+        btn.innerHTML = txtOriginal;
+        btn.disabled = false;
+        return;
       }
     }
 
-    const textoEncoded = encodeURIComponent(texto);
-    const isAndroid = /Android/i.test(navigator.userAgent);
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const url = montarUrlEdicao(token);
+    const texto = `Olá, ${nome}! 👋\n\nPor favor, atualize seus dados cadastrais na igreja através do link abaixo:\n\n${url}\n\n⏰ O link é válido por 24 horas e pode ser usado apenas uma vez.`;
 
-    if (isAndroid) {
-      // No APK (WebView), whatsapp:// falha. Use intent:// que o Android resolve direto.
-      const intentUrl = `intent://send?text=${textoEncoded}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
-      window.location.href = intentUrl;
-
-      // Fallback caso o intent não funcione: abre o wa.me
-      setTimeout(() => {
-        window.location.href = foneLimpo
-          ? `https://wa.me/${foneLimpo}?text=${textoEncoded}`
-          : `https://wa.me/?text=${textoEncoded}`;
-      }, 1500);
-      return;
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(texto);
+        alert('✅ Texto copiado! Abra o WhatsApp e cole na conversa com ' + nome + '.');
+        return;
+      } catch (err) {
+        // continua para fallback
+      }
     }
 
-    if (isMobile) {
-      // iOS
-      window.location.href = `whatsapp://send?text=${textoEncoded}`;
-      setTimeout(() => {
-        window.location.href = foneLimpo
-          ? `https://wa.me/${foneLimpo}?text=${textoEncoded}`
-          : `https://wa.me/?text=${textoEncoded}`;
-      }, 1200);
-      return;
-    }
-
-    // Desktop
-    const waUrl = foneLimpo
-      ? `https://wa.me/${foneLimpo}?text=${textoEncoded}`
-      : `https://wa.me/?text=${textoEncoded}`;
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    prompt('Copie o texto abaixo:', texto);
   }
 
   function openModal(id) { document.getElementById(id).classList.add('active'); }

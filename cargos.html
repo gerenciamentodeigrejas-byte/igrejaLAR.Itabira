@@ -54,7 +54,6 @@
         
         <label style="display:block; font-weight:600; margin-bottom:10px; color:#475569;">Páginas Permitidas (Permissões)</label>
         <div class="permissoes-grid" id="permissoesGrid">
-          <!-- Preenchido via JS -->
         </div>
         
         <div style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px;">
@@ -74,11 +73,10 @@
   let paginasDoSistema = [];
 
   async function initCargos() {
-    await carregarPaginasMenu(); // <-- Busca as páginas dinamicamente
+    await carregarPaginasMenu();
     await carregarCargos();
   }
 
-  // Busca as páginas do banco de dados (tabela de menu)
   async function carregarPaginasMenu() {
     const { data } = await db.from('gerenciamento_igrejas_menu')
       .select('nome, link')
@@ -86,10 +84,8 @@
       .order('ordem');
       
     if (data) {
-      // Formata para ficar igual à estrutura antiga { id: 'link', nome: 'Nome' }
       paginasDoSistema = data.map(p => ({ id: p.link, nome: p.nome }));
       
-      // Adiciona páginas que são fixas mas não estão no menu (como gerenciar_menu)
       if (!paginasDoSistema.find(p => p.id === 'gerenciar_menu')) {
         paginasDoSistema.push({ id: 'gerenciar_menu', nome: 'Gerenciar Menu' });
       }
@@ -97,7 +93,12 @@
   }
 
   async function carregarCargos() {
-    const { data } = await db.from('gerenciamento_igrejas_cargos').select('*').eq('igreja_id', IGREJA_ID).order('nome');
+    // ✅ Soft delete: só cargos ativos
+    const { data } = await db.from('gerenciamento_igrejas_cargos')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .eq('ativo', true)
+      .order('nome');
     cargos = data || [];
     renderizarCargos();
   }
@@ -131,7 +132,6 @@
     const cargoAtual = id ? cargos.find(c => c.id === id) : null;
     const permissoesAtuais = cargoAtual && cargoAtual.permissoes ? cargoAtual.permissoes : [];
 
-    // Renderiza os checkboxes com base nas páginas dinâmicas
     if (paginasDoSistema.length === 0) {
       grid.innerHTML = '<p style="color: #64748b; font-size: 0.85rem;">Nenhuma página cadastrada no menu.</p>';
     } else {
@@ -159,7 +159,7 @@
     const checkboxes = document.querySelectorAll('.permissao-check:checked');
     const permissoes = Array.from(checkboxes).map(cb => cb.value);
 
-    const payload = { igreja_id: IGREJA_ID, nome, permissoes };
+    const payload = { igreja_id: IGREJA_ID, nome, permissoes, ativo: true };
 
     if (id) {
       await db.from('gerenciamento_igrejas_cargos').update(payload).eq('id', id);
@@ -174,8 +174,14 @@
   });
 
   async function excluirCargo(id) {
-    if (!confirm('Excluir este cargo? Usuários vinculados a ele ficarão sem acesso.')) return;
-    await db.from('gerenciamento_igrejas_cargos').delete().eq('id', id);
+    if (!confirm('Desativar este cargo? Usuários vinculados a ele ficarão sem acesso.')) return;
+    const { error } = await db.from('gerenciamento_igrejas_cargos')
+      .update({ ativo: false })
+      .eq('id', id);
+    if (error) {
+      alert('Erro ao desativar: ' + error.message);
+      return;
+    }
     await carregarCargos();
   }
 

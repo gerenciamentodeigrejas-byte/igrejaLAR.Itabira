@@ -142,7 +142,6 @@
   }
   .empty-state .icone { font-size: 3rem; margin-bottom: 10px; }
 
-  /* Modal */
   .modal-content.large { max-width: 780px; }
   .form-section {
     background: #f8fafc; border: 1px solid #e2e8f0;
@@ -177,7 +176,6 @@
     box-shadow: 0 0 0 3px rgba(79,70,229,0.1);
   }
 
-  /* Bloco "Puxar de Escala" */
   .box-puxar-escala {
     background: #eef2ff;
     border: 1px dashed var(--primary);
@@ -249,7 +247,6 @@
   .btn-save:hover { background: var(--primary-hover); }
   .btn-save:disabled { opacity: 0.6; cursor: not-allowed; }
 
-  /* Mobile */
   @media (max-width: 768px) {
     .relatorio-page { padding: 15px; }
     .page-header { display: none; }
@@ -310,7 +307,6 @@
       <form id="formRelatorio">
         <input type="hidden" id="relatorioId">
 
-        <!-- ===== PUXAR DE ESCALA ===== -->
         <div class="box-puxar-escala">
           <div class="titulo">⚡ Puxar dados de uma escala existente</div>
           <div class="linha-puxar">
@@ -434,6 +430,10 @@
     'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
   ];
 
+  function isAdmin() {
+    return (window.cargoUsuario || '').toLowerCase().includes('administrador');
+  }
+
   async function initRelatorios() {
     if (!window.currentUser) return;
 
@@ -452,10 +452,12 @@
         <p>Buscando relatórios...</p>
       </div>`;
 
+    // ✅ Soft delete
     const { data, error } = await db
       .from('gerenciamento_igrejas_relatorio_culto')
       .select('*')
       .eq('igreja_id', IGREJA_ID)
+      .eq('ativo', true)
       .order('data_culto', { ascending: false });
 
     if (error) {
@@ -474,25 +476,26 @@
   }
 
   async function carregarEscalasDisponiveis() {
-  // Pega a data de hoje no formato YYYY-MM-DD (fuso local)
-  const hoje = new Date();
-  const ano = hoje.getFullYear();
-  const mes = String(hoje.getMonth() + 1).padStart(2, '0');
-  const dia = String(hoje.getDate()).padStart(2, '0');
-  const dataHoje = `${ano}-${mes}-${dia}`;
+    const hoje = new Date();
+    const ano = hoje.getFullYear();
+    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoje.getDate()).padStart(2, '0');
+    const dataHoje = `${ano}-${mes}-${dia}`;
 
-  const { data, error } = await db
-    .from('gerenciamento_igrejas_escala')
-    .select('*')
-    .eq('igreja_id', IGREJA_ID)
-    .gte('data', dataHoje)                    // ⬅️ filtra data >= hoje
-    .order('data', { ascending: true });      // ⬅️ mais próximas primeiro
+    // ✅ Soft delete nas escalas
+    const { data, error } = await db
+      .from('gerenciamento_igrejas_escala')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .eq('ativo', true)
+      .gte('data', dataHoje)
+      .order('data', { ascending: true });
 
-  if (!error) {
-    escalasDisponiveis = data || [];
-    popularSelectEscalas();
+    if (!error) {
+      escalasDisponiveis = data || [];
+      popularSelectEscalas();
+    }
   }
-}
 
   function popularSelectEscalas() {
     const select = document.getElementById('selectEscala');
@@ -520,13 +523,11 @@
     const escala = escalasDisponiveis.find(e => String(e.id) === String(id));
     if (!escala) return;
 
-    // Preenche a data se ainda não tiver
     if (escala.data && !document.getElementById('relData').value) {
       document.getElementById('relData').value = escala.data;
       atualizarMesAno();
     }
 
-    // Preenche os campos de equipe
     document.getElementById('relAbertura').value = escala.nomeabertura || '';
     document.getElementById('relOfertorio').value = escala.nomeofertorio || '';
     document.getElementById('relMinistrante').value = escala.nomeministrante || '';
@@ -596,11 +597,17 @@
       return;
     }
 
+    const admin = isAdmin();
+
     container.innerHTML = relatoriosFiltrados.map(r => {
       const adultos = Number(r.quantidade_adultos) || 0;
       const criancas = Number(r.quantidade_criancas) || 0;
       const visitantes = Number(r.quantidade_visitantes) || 0;
       const totalP = adultos + criancas + visitantes;
+
+      const btnExcluir = admin
+        ? `<button class="btn-icon danger" onclick="excluirRelatorio(${r.id})">🗑️ Excluir</button>`
+        : '';
 
       return `
         <div class="relatorio-card">
@@ -629,7 +636,7 @@
 
           <div class="relatorio-actions">
             <button class="btn-icon" onclick="abrirModalRelatorio(${r.id})">✏️ Editar</button>
-            <button class="btn-icon danger" onclick="excluirRelatorio(${r.id})">🗑️ Excluir</button>
+            ${btnExcluir}
           </div>
         </div>
       `;
@@ -719,7 +726,8 @@
       responsavel: document.getElementById('relResponsavel').value.trim() || null,
       mes: mes,
       ano: ano,
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
+      ativo: true
     };
 
     let error;
@@ -744,14 +752,21 @@
   });
 
   async function excluirRelatorio(id) {
-    if (!confirm('Tem certeza que deseja excluir este relatório?')) return;
+    if (!isAdmin()) {
+      alert('Apenas administradores podem excluir relatórios.');
+      return;
+    }
+
+    if (!confirm('Desativar este relatório? Ele não aparecerá mais na lista.')) return;
+
+    // ✅ Soft delete
     const { error } = await db
       .from('gerenciamento_igrejas_relatorio_culto')
-      .delete()
+      .update({ ativo: false })
       .eq('id', id);
 
     if (error) {
-      alert('Erro ao excluir: ' + error.message);
+      alert('Erro ao desativar: ' + error.message);
       return;
     }
     await carregarRelatorios();

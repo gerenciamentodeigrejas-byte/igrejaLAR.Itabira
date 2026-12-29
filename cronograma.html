@@ -31,7 +31,6 @@
 
   .container { width: 100%; max-width: 700px; }
 
-  /* Header */
   .header {
     text-align: center;
     margin-bottom: 30px;
@@ -44,7 +43,6 @@
   .header h1 { font-size: 1.8rem; font-weight: 800; margin-bottom: 5px; }
   .header p { font-size: 1rem; opacity: 0.8; }
 
-  /* Filtros */
   .filters {
     display: flex;
     background: #fff;
@@ -72,7 +70,6 @@
     box-shadow: 0 2px 5px rgba(79, 70, 229, 0.2);
   }
 
-  /* Timeline */
   .timeline { position: relative; padding-left: 20px; }
   .timeline::before {
     content: '';
@@ -149,7 +146,6 @@
   .card-details { font-size: 0.9rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px; display: flex; flex-direction: column; gap: 6px; }
   .card-details strong { color: var(--text-main); }
 
-  /* Botão de Inscrição */
   .btn-inscricao {
     display: inline-flex;
     align-items: center;
@@ -173,7 +169,6 @@
   .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
   .empty-state .icon { font-size: 3rem; margin-bottom: 10px; opacity: 0.5; }
 
-  /* Oculta o botão flutuante que o app.js injeta em páginas públicas */
   #menu, .header-mobile-caixa, .fab-menu, .menu-toggle {
     display: none !important;
   }
@@ -222,13 +217,16 @@
       try {
         if (typeof db === 'undefined') throw new Error("O banco de dados ainda não carregou.");
 
+        // ✅ Soft delete: só cultos ativos
         const { data: cultos } = await db
           .from('gerenciamento_igrejas_escala')
           .select('*')
           .eq('igreja_id', IGREJA_ID)
+          .eq('ativo', true)
           .gte('data', hoje)
           .order('data', { ascending: true });
 
+        // ✅ Eventos já filtram ativo
         const { data: eventos } = await db
           .from('gerenciamento_igrejas_evento')
           .select('*')
@@ -285,7 +283,7 @@
               titulo: e.nome_evento,
               dataOriginal: e.data_evento,
               dataFormatada: `${diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1)}, ${dataFormatada}`,
-              horario: e.hora_evento.substring(0, 5),
+              horario: (e.hora_evento || '00:00').substring(0, 5),
               detalhes: `
                 <div>📍 Local: <strong>${e.local_evento}</strong></div>
                 <div>💰 Valor: <strong>${valorTexto}</strong></div>

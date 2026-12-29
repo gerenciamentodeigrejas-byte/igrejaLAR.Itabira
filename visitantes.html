@@ -72,7 +72,6 @@
   .btn-cancel { padding: 10px 20px; border: 1px solid var(--border); background: #fff; border-radius: 8px; font-weight: 600; color: var(--text-main); cursor: pointer; }
   .btn-save { padding: 10px 24px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
 
-  /* RELATÓRIO */
   .relatorio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
   .relatorio-card { background: #fff; border-radius: 12px; padding: 18px; border: 1px solid var(--border); text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.03); }
   .relatorio-card .icone { font-size: 1.6rem; display: block; margin-bottom: 6px; }
@@ -90,15 +89,8 @@
   .relatorio-linha:last-child { border-bottom: none; }
   .relatorio-linha strong { color: var(--text-main); }
 
-  .nome-clicavel {
-    color: var(--primary);
-    cursor: pointer;
-    text-decoration: underline;
-    font-weight: 600;
-  }
-  .nome-clicavel:hover {
-    color: var(--primary-hover);
-  }
+  .nome-clicavel { color: var(--primary); cursor: pointer; text-decoration: underline; font-weight: 600; }
+  .nome-clicavel:hover { color: var(--primary-hover); }
 
   @media (max-width: 768px) {
     .visitantes-page { padding: 15px; }
@@ -150,7 +142,6 @@
   </main>
 </div>
 
-<!-- MODAL CADASTRO / EDIÇÃO -->
 <div class="modal-overlay" id="modalVisitante">
   <div class="modal-content large">
     <div class="modal-header">
@@ -253,7 +244,6 @@
   </div>
 </div>
 
-<!-- MODAL DE RELATÓRIO -->
 <div class="modal-overlay" id="modalRelatorioVisitantes">
   <div class="modal-content large">
     <div class="modal-header">
@@ -288,14 +278,11 @@
         <button type="button" class="btn-save" style="width: 100%;" onclick="gerarRelatorioVisitantes()">Gerar Relatório</button>
       </div>
 
-      <div id="resultadoRelatorio" style="display: none;">
-        <!-- Preenchido via JS -->
-      </div>
+      <div id="resultadoRelatorio" style="display: none;"></div>
     </div>
   </div>
 </div>
 
-<!-- MODAL DE DETALHES DO VISITANTE (RELATÓRIO) -->
 <div class="modal-overlay" id="modalDetalhesVisitante" style="z-index: 1100;">
   <div class="modal-content large">
     <div class="modal-header">
@@ -335,10 +322,12 @@
         <p>Buscando visitantes...</p>
       </div>`;
 
+    // ✅ Soft delete: só visitantes ativos
     const { data, error } = await db
       .from('gerenciamento_igrejas_visitantes')
       .select('*')
       .eq('igreja_id', IGREJA_ID)
+      .eq('ativo', true)
       .order('data_visita', { ascending: false });
 
     if (error) {
@@ -358,17 +347,14 @@
 
   function formatarData(dataStr) {
     if (!dataStr) return '';
-
     if (/^\d{4}-\d{2}-\d{2}$/.test(dataStr)) {
       const [ano, mes, dia] = dataStr.split('-');
       return `${dia}/${mes}/${ano}`;
     }
-
     if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dataStr)) {
       const [dia, mes, ano] = dataStr.split('/');
       return `${dia.padStart(2,'0')}/${mes.padStart(2,'0')}/${ano}`;
     }
-
     return dataStr;
   }
 
@@ -519,7 +505,8 @@
       aceitar_jesus: document.getElementById('visAceitarJesus').checked ? 'Sim' : null,
       reconciliar_deus: document.getElementById('visReconciliarDeus').checked ? 'Sim' : null,
       iniciar_celula: document.getElementById('visIniciarCelula').checked ? 'Sim' : null,
-      unir_ministerio: document.getElementById('visUnirMinisterio').checked ? 'Sim' : null
+      unir_ministerio: document.getElementById('visUnirMinisterio').checked ? 'Sim' : null,
+      ativo: true
     };
 
     let error;
@@ -544,11 +531,15 @@
   });
 
   async function excluirVisitante(id) {
-    if (!confirm('Tem certeza que deseja excluir este visitante?')) return;
-    const { error } = await db.from('gerenciamento_igrejas_visitantes').delete().eq('id', id);
+    if (!confirm('Desativar este visitante? Ele não aparecerá mais na lista, mas os dados ficam guardados.')) return;
+
+    // ✅ Soft delete
+    const { error } = await db.from('gerenciamento_igrejas_visitantes')
+      .update({ ativo: false })
+      .eq('id', id);
 
     if (error) {
-      alert('Erro ao excluir: ' + error.message);
+      alert('Erro ao desativar: ' + error.message);
       return;
     }
     await carregarVisitantes();
@@ -562,7 +553,7 @@
     if (!v) return;
 
     const nomeCompleto = v.nome || 'Sem nome';
-    if (!confirm(`Deseja transformar "${nomeCompleto}" em membro da igreja?\n\nOs dados do visitante serão copiados para o cadastro de membros e o visitante será removido desta lista.`)) return;
+    if (!confirm(`Deseja transformar "${nomeCompleto}" em membro da igreja?\n\nOs dados do visitante serão copiados para o cadastro de membros e o visitante será desativado desta lista.`)) return;
 
     let nomeParte = v.nome || '';
     let sobrenomeParte = '';
@@ -593,12 +584,13 @@
 
       if (errInsert) throw errInsert;
 
-      const { error: errDelete } = await db
+      // ✅ Soft delete no visitante em vez de apagar
+      const { error: errUpdate } = await db
         .from('gerenciamento_igrejas_visitantes')
-        .delete()
+        .update({ ativo: false })
         .eq('id', id);
 
-      if (errDelete) throw errDelete;
+      if (errUpdate) throw errUpdate;
 
       alert(`✅ "${nomeCompleto}" agora é membro da igreja!`);
       await carregarVisitantes();
@@ -781,9 +773,6 @@
     `;
   }
 
-  // ==========================================
-  // DETALHES DO VISITANTE (CLIQUE NO NOME)
-  // ==========================================
   function abrirDetalhesVisitante(id) {
     const v = visitantes.find(x => String(x.id) === String(id));
     if (!v) return;

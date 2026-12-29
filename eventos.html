@@ -74,9 +74,6 @@
   input:checked + .slider { background-color: var(--green); }
   input:checked + .slider:before { transform: translateX(20px); }
 
-  /* =========================================
-     RESUMO
-     ========================================= */
   .resumo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
   .resumo-card { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid #e2e8f0; text-align: center; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.02); transition: transform 0.2s, box-shadow 0.2s; position: relative; overflow: hidden; }
   .resumo-card:hover { transform: translateY(-2px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05); }
@@ -96,85 +93,24 @@
   .resumo-destaque .direita strong { font-size: 2rem; font-weight: 900; letter-spacing: -0.5px; }
   .resumo-destaque.gratuito { background: #e0f2fe; color: #0369a1; box-shadow: none; border: 1px solid #bae6fd; justify-content: center; font-weight: 700; font-size: 1.1rem; }
 
-  /* =========================================
-     MODAL DE VISUALIZAR RESPOSTAS
-     (mesmo visual da tela pública, somente leitura)
-     ========================================= */
-  .view-respostas-wrapper .header-view {
-    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-    color: white;
-    padding: 25px 20px 30px 20px;
-    border-radius: 16px 16px 0 0;
-    text-align: center;
-    position: relative;
-    flex-shrink: 0;
-  }
-  .view-respostas-wrapper .header-view::after {
-    content: '';
-    position: absolute;
-    bottom: 0; left: 0; right: 0;
-    height: 16px;
-    background: #fff;
-    border-top-left-radius: 16px;
-    border-top-right-radius: 16px;
-  }
+  .view-respostas-wrapper .header-view { background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%); color: white; padding: 25px 20px 30px 20px; border-radius: 16px 16px 0 0; text-align: center; position: relative; flex-shrink: 0; }
+  .view-respostas-wrapper .header-view::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 16px; background: #fff; border-top-left-radius: 16px; border-top-right-radius: 16px; }
   .view-respostas-wrapper .header-view h1 { font-size: 24px; margin-bottom: 5px; font-weight: 800; }
   .view-respostas-wrapper .header-view p { font-size: 14px; opacity: 0.9; }
-
-  .view-respostas-wrapper .info-box-view {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    padding: 0 20px 20px 20px;
-    border-bottom: 1px solid var(--border);
-  }
-  .view-respostas-wrapper .info-item-view {
-    display: flex; align-items: flex-start; gap: 8px;
-    background: #f8fafc; padding: 12px; border-radius: 10px;
-    border: 1px solid #e2e8f0; font-size: 13px;
-  }
+  .view-respostas-wrapper .info-box-view { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px 20px 20px; border-bottom: 1px solid var(--border); }
+  .view-respostas-wrapper .info-item-view { display: flex; align-items: flex-start; gap: 8px; background: #f8fafc; padding: 12px; border-radius: 10px; border: 1px solid #e2e8f0; font-size: 13px; }
   .view-respostas-wrapper .info-item-view.full { grid-column: 1 / -1; }
-  .view-respostas-wrapper .info-item-view strong {
-    display: block; font-size: 11px; color: var(--text-muted);
-    text-transform: uppercase; margin-bottom: 2px;
-  }
+  .view-respostas-wrapper .info-item-view strong { display: block; font-size: 11px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 2px; }
   .view-respostas-wrapper .info-item-view span { font-weight: 600; color: #1e293b; line-height: 1.3; }
-
   .view-respostas-wrapper .form-container-view { padding: 20px; }
   .view-respostas-wrapper .form-group-view { margin-bottom: 18px; }
-  .view-respostas-wrapper .form-group-view label {
-    display: block; font-size: 14px; font-weight: 600;
-    color: var(--text-main); margin-bottom: 8px;
-  }
-  .view-respostas-wrapper .form-group-view input,
-  .view-respostas-wrapper .form-group-view select {
-    width: 100%; padding: 13px 14px;
-    border: 2px solid var(--border-color, #e5e7eb);
-    border-radius: 10px; font-size: 15px;
-    background-color: #f9fafb; color: #1e293b;
-  }
-  .view-respostas-wrapper .form-group-view input[disabled],
-  .view-respostas-wrapper .form-group-view select[disabled] {
-    background-color: #f1f5f9;
-    color: #475569;
-    cursor: not-allowed;
-    opacity: 0.95;
-  }
-
-  .view-respostas-wrapper .grupo-pessoas-box-view {
-    background: #f8fafc; padding: 15px; border-radius: 10px;
-    border: 1px solid #e2e8f0; margin-top: 10px;
-  }
+  .view-respostas-wrapper .form-group-view label { display: block; font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
+  .view-respostas-wrapper .form-group-view input, .view-respostas-wrapper .form-group-view select { width: 100%; padding: 13px 14px; border: 2px solid var(--border-color, #e5e7eb); border-radius: 10px; font-size: 15px; background-color: #f9fafb; color: #1e293b; }
+  .view-respostas-wrapper .form-group-view input[disabled], .view-respostas-wrapper .form-group-view select[disabled] { background-color: #f1f5f9; color: #475569; cursor: not-allowed; opacity: 0.95; }
+  .view-respostas-wrapper .grupo-pessoas-box-view { background: #f8fafc; padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0; margin-top: 10px; }
   .view-respostas-wrapper .grupo-pessoas-box-view input { margin-bottom: 10px; }
   .view-respostas-wrapper .grupo-pessoas-box-view input:last-child { margin-bottom: 0; }
-
-  .view-respostas-wrapper .btn-close-view {
-    width: 100%; padding: 14px;
-    background-color: var(--primary); color: white; border: none;
-    border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer;
-    transition: background-color 0.2s;
-    margin-top: 10px;
-  }
+  .view-respostas-wrapper .btn-close-view { width: 100%; padding: 14px; background-color: var(--primary); color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; transition: background-color 0.2s; margin-top: 10px; }
   .view-respostas-wrapper .btn-close-view:hover { background-color: var(--primary-hover); }
 
   @media (max-width: 768px) {
@@ -296,7 +232,6 @@
           </div>
         </div>
 
-        <!-- PERGUNTAS PERSONALIZADAS -->
         <div class="form-section">
           <h3>Perguntas para Inscrição</h3>
           <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">
@@ -358,7 +293,6 @@
       <button class="btn-close" onclick="closeModal('modalResumo')">&times;</button>
     </div>
     <div class="modal-body" id="corpoResumo">
-      <!-- Conteúdo via JS -->
     </div>
   </div>
 </div>
@@ -458,9 +392,11 @@
   }
 
   async function carregarEventos() {
+    // ✅ Soft delete: só eventos ativos
     const { data, error } = await db.from('gerenciamento_igrejas_evento')
       .select('*')
       .eq('id_igreja', IGREJA_ID)
+      .eq('ativo', true)
       .order('data_evento', { ascending: false });
 
     if (!error) {
@@ -493,10 +429,10 @@
         <div class="evento-card ${concluido ? 'concluido' : ''}">
           <div class="evento-header">
             <span class="evento-data">📅 ${dataFormatada} às ${horaFormatada}</span>
-            <h3>${e.nome_evento}</h3>
+            <h3>${escapeHtml(e.nome_evento)}</h3>
           </div>
           
-          ${e.descricao ? `<div class="evento-desc">${e.descricao}</div>` : ''}
+          ${e.descricao ? `<div class="evento-desc">${escapeHtml(e.descricao)}</div>` : ''}
 
           <div class="evento-details">
             <span>📍 ${e.local_evento}</span>
@@ -545,13 +481,7 @@
     await carregarEventos();
   }
 
-  // ==========================================
-  // RESUMO DO EVENTO
-  // ==========================================
-  // ==========================================
-// RESUMO DO EVENTO — COM TOTAL DE PESSOAS
-// ==========================================
-async function abrirResumo(eventoId) {
+  async function abrirResumo(eventoId) {
     const evento = eventos.find(e => e.id === eventoId);
     if (!evento) return;
 
@@ -574,7 +504,8 @@ async function abrirResumo(eventoId) {
       const { data: perguntas } = await db
         .from('gerenciamento_igrejas_evento_perguntas')
         .select('id, pergunta, tipo')
-        .eq('evento_id', eventoId);
+        .eq('evento_id', eventoId)
+        .eq('ativo', true);
 
       const listaPerguntas = perguntas || [];
 
@@ -631,9 +562,6 @@ async function abrirResumo(eventoId) {
         }
       }
 
-      // ==========================================
-      // TOTAL DE PESSOAS = ADULTOS + CRIANÇAS
-      // ==========================================
       const totalPessoas = totalAdultos + totalCriancas;
 
       const normalizarStatus = (s) => String(s || '').trim().toLowerCase();
@@ -710,9 +638,6 @@ async function abrirResumo(eventoId) {
     }
   }
 
-  // ==========================================
-  // SELECIONAR INSCRITO PARA VER RESPOSTAS
-  // ==========================================
   async function abrirSelecionarInscrito(eventoId) {
     const evento = eventos.find(e => String(e.id) === String(eventoId));
     if (!evento) return;
@@ -757,9 +682,6 @@ async function abrirResumo(eventoId) {
     `).join('');
   }
 
-  // ==========================================
-  // VISUALIZAR RESPOSTAS (SOMENTE LEITURA)
-  // ==========================================
   async function abrirVerRespostas(eventoId, inscritoId) {
     const evento = eventos.find(e => String(e.id) === String(eventoId));
     if (!evento) return;
@@ -771,7 +693,6 @@ async function abrirResumo(eventoId) {
 
     closeModal('modalSelecionarInscrito');
 
-    // Cabeçalho
     document.getElementById('edNomeTitulo').textContent = evento.nome_evento;
     document.getElementById('edNomeSub').textContent = 'Respostas do inscrito';
     document.getElementById('edLocal').textContent = evento.local_evento || '—';
@@ -787,7 +708,6 @@ async function abrirResumo(eventoId) {
     openModal('modalVerRespostas');
 
     try {
-      // 1. Inscrito
       const { data: inscrito, error: errIns } = await db
         .from('gerencimanto_igreja_inscritos')
         .select('*')
@@ -800,16 +720,15 @@ async function abrirResumo(eventoId) {
       document.getElementById('edNomeCompleto').value = inscrito.nome_completo || '';
       document.getElementById('edTelefone').value = inscrito.telefone || '';
 
-      // 2. Perguntas
       const { data: perguntas } = await db
         .from('gerenciamento_igrejas_evento_perguntas')
         .select('*')
         .eq('evento_id', eventoId)
+        .eq('ativo', true)
         .order('id');
 
       perguntasVisualizacao = perguntas || [];
 
-      // 3. Respostas do inscrito
       const { data: respostas } = await db
         .from('gerencimanto_igreja_inscritos_respostas')
         .select('*')
@@ -908,9 +827,6 @@ async function abrirResumo(eventoId) {
     container.innerHTML = html;
   }
 
-  // ==========================================
-  // CONTROLE DE PERGUNTAS (CADASTRO DO EVENTO)
-  // ==========================================
   function toggleOpcoesPergunta() {
     const tipo = document.getElementById('novaPerguntaTipo').value;
     document.getElementById('campoOpcoesPergunta').style.display = tipo === 'select' ? 'block' : 'none';
@@ -978,6 +894,7 @@ async function abrirResumo(eventoId) {
     const { data } = await db.from('gerenciamento_igrejas_evento_perguntas')
       .select('*')
       .eq('evento_id', eventoId)
+      .eq('ativo', true)
       .order('id');
     
     if (data) {
@@ -991,7 +908,8 @@ async function abrirResumo(eventoId) {
     const { data: existentes } = await db
       .from('gerenciamento_igrejas_evento_perguntas')
       .select('id')
-      .eq('evento_id', eventoId);
+      .eq('evento_id', eventoId)
+      .eq('ativo', true);
 
     const idsExistentes = (existentes || []).map(p => p.id);
 
@@ -1035,7 +953,8 @@ async function abrirResumo(eventoId) {
         pergunta: p.pergunta,
         tipo: p.tipo,
         opcoes: p.opcoes,
-        pergunta_condicional: p.pergunta_condicional
+        pergunta_condicional: p.pergunta_condicional,
+        ativo: true
       }));
 
     if (paraInserir.length > 0) {
@@ -1046,16 +965,14 @@ async function abrirResumo(eventoId) {
     const idsParaRemover = idsExistentes.filter(id => !idsMantidos.includes(id));
 
     if (idsParaRemover.length > 0) {
+      // ✅ Soft delete nas perguntas removidas
       await db
         .from('gerenciamento_igrejas_evento_perguntas')
-        .delete()
+        .update({ ativo: false })
         .in('id', idsParaRemover);
     }
   }
 
-  // ==========================================
-  // MODAL DO EVENTO
-  // ==========================================
   function abrirModalEvento(id = null) {
     document.getElementById('formEvento').reset();
     limparPerguntas();
@@ -1146,11 +1063,13 @@ async function abrirResumo(eventoId) {
   });
 
   async function excluirEvento(id) {
-    if (!confirm('Atenção: Excluir este evento apagará TODAS as inscrições e perguntas vinculadas. Deseja continuar?')) return;
+    if (!confirm('Desativar este evento? Ele não aparecerá mais na lista, mas as inscrições e perguntas ficam guardadas.')) return;
     
-    const { error } = await db.from('gerenciamento_igrejas_evento').delete().eq('id', id);
+    const { error } = await db.from('gerenciamento_igrejas_evento')
+      .update({ ativo: false })
+      .eq('id', id);
     if (error) {
-      alert('Erro ao excluir: ' + error.message);
+      alert('Erro ao desativar: ' + error.message);
       return;
     }
     await carregarEventos();

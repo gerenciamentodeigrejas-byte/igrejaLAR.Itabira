@@ -84,7 +84,11 @@
   }
 
   async function carregarCargos() {
-    const { data } = await db.from('gerenciamento_igrejas_cargos').select('*').eq('igreja_id', IGREJA_ID).order('nome');
+    const { data } = await db.from('gerenciamento_igrejas_cargos')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .eq('ativo', true)
+      .order('nome');
     cargos = data || [];
     const select = document.getElementById('userCargo');
     select.innerHTML = '<option value="">Selecione um cargo</option>' + 
@@ -92,8 +96,11 @@
   }
 
   async function carregarUsuarios() {
-    // Puxa os usuários vinculados à igreja
-    const { data } = await db.from('gerenciamento_igrejas_usuarios').select('*').eq('igreja_id', IGREJA_ID);
+    // ✅ Soft delete: só vínculos ativos
+    const { data } = await db.from('gerenciamento_igrejas_usuarios')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .eq('ativo', true);
     usuarios = data || [];
     renderizarUsuarios();
   }
@@ -126,12 +133,11 @@
     document.getElementById('usuarioId').value = id || '';
     document.getElementById('modalUsuarioTitle').textContent = id ? 'Editar Usuário' : 'Cadastrar Usuário';
     
-    // Se for edição, esconde o campo de senha e desabilita a edição de email
     if (id) {
       const u = usuarios.find(x => x.id === id);
       if (u) {
         document.getElementById('userEmail').value = u.email;
-        document.getElementById('userEmail').disabled = true; // Email não pode ser editado por aqui
+        document.getElementById('userEmail').disabled = true;
         document.getElementById('campoSenha').style.display = 'none';
         document.getElementById('userSenha').required = false;
         document.getElementById('userCargo').value = u.cargo_id || '';
@@ -156,11 +162,6 @@
     const cargoId = document.getElementById('userCargo').value;
 
     if (!id) {
-      // CRIAÇÃO: Usa a API de Admin do Supabase para criar o usuário no Auth
-      // ATENÇÃO: Por segurança, o Supabase exige a SERVICE_ROLE_KEY para criar usuários sem confirmação de e-mail.
-      // Se você não tem isso no Front-end, a alternativa é usar a função signUp e o usuário confirmar o e-mail.
-      
-      // Vamos usar o signUp padrão:
       const { data: authData, error: authError } = await db.auth.signUp({
         email: email,
         password: document.getElementById('userSenha').value,
@@ -174,19 +175,20 @@
       }
 
       if (authData.user) {
-        // Insere na nossa tabela de vínculo
         const { error: dbError } = await db.from('gerenciamento_igrejas_usuarios').insert([{
           igreja_id: IGREJA_ID,
           user_id: authData.user.id,
           email: email,
-          cargo_id: cargoId
+          cargo_id: cargoId,
+          ativo: true
         }]);
 
         if (dbError) alert('Usuário criado no Auth, mas erro ao vincular cargo: ' + dbError.message);
       }
     } else {
-      // EDIÇÃO: Apenas atualiza o cargo
-      await db.from('gerenciamento_igrejas_usuarios').update({ cargo_id: cargoId }).eq('id', id);
+      await db.from('gerenciamento_igrejas_usuarios')
+        .update({ cargo_id: cargoId, ativo: true })
+        .eq('id', id);
     }
 
     btn.textContent = 'Salvar';
@@ -196,10 +198,17 @@
   });
 
   async function excluirUsuario(userId, idTabela) {
-    if (!confirm('Remover este usuário do sistema?')) return;
-    // Remove o vínculo
-    await db.from('gerenciamento_igrejas_usuarios').delete().eq('id', idTabela);
-    // O usuário do auth continua existindo, mas sem acesso à igreja.
+    if (!confirm('Desativar este usuário do sistema? Ele não terá mais acesso à igreja, mas o histórico fica guardado.')) return;
+
+    // ✅ Soft delete: só desativa o vínculo
+    const { error } = await db.from('gerenciamento_igrejas_usuarios')
+      .update({ ativo: false })
+      .eq('id', idTabela);
+
+    if (error) {
+      alert('Erro ao desativar: ' + error.message);
+      return;
+    }
     await carregarUsuarios();
   }
 

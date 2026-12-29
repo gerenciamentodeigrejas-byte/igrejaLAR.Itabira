@@ -61,6 +61,8 @@
   .btn-icon.warning:hover { background: #fef3c7; }
   .btn-icon.whatsapp { color: #25D366; border-color: #dcfce7; background: #f0fdf4; }
   .btn-icon.whatsapp:hover { background: #dcfce7; }
+  .btn-icon.link { color: #4f46e5; border-color: #c7d2fe; background: #eef2ff; }
+  .btn-icon.link:hover { background: #e0e7ff; }
 
   .modal-content.large { max-width: 800px; }
   .form-section { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
@@ -141,9 +143,9 @@
         <input type="month" id="filtroMes" onchange="carregarEscalas()">
         <span style="font-weight: 600; color: #475569;">Status:</span>
         <select id="filtroStatus" onchange="renderizarListaPrincipal()">
-          <option value="todos">Todas</option>
-          <option value="pendentes">Pendentes</option>
           <option value="concluidas">Concluídas</option>
+          <option value="pendentes" selected>Pendentes</option>
+          <option value="todos">Todas</option>
         </select>
         <span class="resumo" id="resumoEscalas">Carregando...</span>
       </div>
@@ -344,6 +346,8 @@
 <script src="app.js"></script>
 <script>
   const IGREJA_ID = window.igrejaAtualId || 2;
+  const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+
   let escalas = [];
   let listaMembros = [];
   let listaTiposCulto = [];
@@ -622,7 +626,6 @@
     const resumo = document.getElementById('resumoEscalas');
     const filtroStatus = document.getElementById('filtroStatus')?.value || 'todos';
 
-    // ✅ Filtro de status (Todas / Pendentes / Concluídas)
     let escalasFiltradas = escalas.filter(e => {
       if (filtroStatus === 'concluidas') return e.concluido === true;
       if (filtroStatus === 'pendentes') return e.concluido !== true;
@@ -682,7 +685,8 @@
             ${concluida
               ? `<button class="btn-icon warning" onclick="toggleConcluido(${e.id}, false)">↩️ Reabrir</button>`
               : `<button class="btn-icon success" onclick="toggleConcluido(${e.id}, true)">✅ Concluir</button>`}
-            <button class="btn-icon whatsapp" onclick="compartilharWhatsApp(${e.id})">📱 WhatsApp</button>
+            ${isMobile ? '' : `<button class="btn-icon whatsapp" onclick="compartilharWhatsApp(${e.id})">📱 WhatsApp</button>`}
+            <button class="btn-icon link" onclick="copiarTextoEscala(${e.id})">📋 Copiar Texto</button>
             <button class="btn-icon danger" onclick="excluirEscala(${e.id})">🗑️ Excluir</button>
           </div>
         </div>
@@ -690,8 +694,8 @@
     }).join('');
   }
 
-    // ==========================================
-  // COMPARTILHAR WHATSAPP (REPLICADO DO PÚBLICO)
+  // ==========================================
+  // COMPARTILHAR WHATSAPP (SOMENTE DESKTOP)
   // ==========================================
   async function compartilharWhatsApp(id) {
     const e = escalas.find(x => String(x.id) === String(id));
@@ -715,43 +719,48 @@
     if (e.obreiros) texto += `🙏 *Obreiros:* ${e.obreiros}\n`;
     texto += `\n_Que Deus abençoe a todos!_`;
 
-    if (navigator.share) {
+    const textoEncoded = encodeURIComponent(texto);
+    window.open(`https://wa.me/?text=${textoEncoded}`, '_blank', 'noopener,noreferrer');
+  }
+
+  // ==========================================
+  // COPIAR TEXTO DA ESCALA (DESKTOP E MOBILE)
+  // ==========================================
+  async function copiarTextoEscala(id) {
+    const e = escalas.find(x => String(x.id) === String(id));
+    if (!e) return;
+
+    let dataFormatada = e.data || '';
+    if (dataFormatada.includes('-')) {
+      const [ano, mes, dia] = dataFormatada.split('-');
+      dataFormatada = `${dia}/${mes}/${ano}`;
+    }
+
+    let texto = `*⛪ Escala de Culto - Igreja Lar*\n\n`;
+    texto += `*Data:* ${dataFormatada} às ${e.horario || '19:30'}\n`;
+    texto += `*Tipo:* ${e.tipoculto || 'Culto'}\n\n`;
+    texto += `*EQUIPE:*\n`;
+    if (e.nomeabertura) texto += `🙋 *Abertura:* ${e.nomeabertura}\n`;
+    if (e.nomeofertorio) texto += `💰 *Ofertório:* ${e.nomeofertorio}\n`;
+    if (e.nomeministrante) texto += `📖 *Palavra:* ${e.nomeministrante} (${e.tipoministrante || 'Ministro'})\n`;
+    if (e.louvor) texto += `🎵 *Louvor:* ${e.louvor}\n`;
+    if (e.danca) texto += `💃 *Dança:* ${e.danca}\n`;
+    if (e.obreiros) texto += `🙏 *Obreiros:* ${e.obreiros}\n`;
+    texto += `\n_Que Deus abençoe a todos!_`;
+
+    if (navigator.clipboard && window.isSecureContext) {
       try {
-        await navigator.share({ title: 'Escala de Culto', text: texto });
+        await navigator.clipboard.writeText(texto);
+        alert('✅ Texto da escala copiado! Abra o WhatsApp e cole na conversa desejada.');
         return;
       } catch (err) {
-        if (err && err.name === 'AbortError') return;
+        // continua para fallback
       }
     }
 
-    const textoEncoded = encodeURIComponent(texto);
-    const isAndroid = /Android/i.test(navigator.userAgent);
-    const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-
-    if (isAndroid) {
-      // No APK (WebView), whatsapp:// falha. Use intent:// que o Android resolve direto.
-      const intentUrl = `intent://send?text=${textoEncoded}#Intent;scheme=whatsapp;package=com.whatsapp;end`;
-      window.location.href = intentUrl;
-
-      // Fallback caso o intent não funcione: abre o wa.me no navegador externo
-      setTimeout(() => {
-        window.open(`https://wa.me/?text=${textoEncoded}`, '_system');
-      }, 1500);
-      return;
-    }
-
-    if (isMobile) {
-     // iOS
-      window.location.href = `whatsapp://send?text=${textoEncoded}`;
-      setTimeout(() => {
-        window.location.href = `https://wa.me/?text=${textoEncoded}`;
-      }, 1200);
-      return;
-    }
-
-    // Desktop
-    window.open(`https://wa.me/?text=${textoEncoded}`, '_blank', 'noopener,noreferrer');
-    }
+    // Fallback: prompt para copiar manualmente
+    prompt('Copie o texto abaixo:', texto);
+  }
 
   async function toggleConcluido(id, novoEstado) {
     const { error } = await db

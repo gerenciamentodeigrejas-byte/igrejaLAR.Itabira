@@ -37,7 +37,6 @@
   .btn-edit { color: var(--primary); }
   .btn-del { color: var(--red); }
 
-  /* Visualizador de Cifra */
   .modal-overlay { background: rgba(0,0,0,0.7); backdrop-filter: blur(4px); }
   .cifra-viewer { background: #fff; width: 100%; max-width: 900px; height: 100vh; overflow-y: auto; padding: 30px; font-family: 'Courier New', Courier, monospace; position: relative; scroll-behavior: smooth; }
   
@@ -48,7 +47,6 @@
   .viewer-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .btn-close-viewer { background: #fee2e2; color: #ef4444; border: none; padding: 8px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; }
   
-  /* Controles de rolagem automática */
   .btn-autoscroll {
     display: inline-flex; align-items: center; gap: 6px;
     background: #eef2ff; color: var(--primary); border: 1px solid #c7d2fe;
@@ -71,12 +69,9 @@
   }
 
   .cifra-conteudo { white-space: pre-wrap; line-height: 1.5; font-size: 1rem; color: #333; padding-bottom: 50px; }
-  
-  /* Formatação dos acordes e seções */
   .cifra-conteudo .acorde { color: #f97316; font-weight: bold; font-size: 1.1rem; }
   .cifra-conteudo .secao { color: #64748b; font-weight: bold; }
 
-  /* Modal de Edição */
   .modal-content.large { max-width: 800px; }
   .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; }
   .form-row.triple { grid-template-columns: 1fr 1fr 1fr; }
@@ -84,7 +79,6 @@
   .field input, .field textarea, .field select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; box-sizing: border-box; }
   .field textarea { font-family: 'Courier New', monospace; resize: vertical; min-height: 400px; font-size: 1rem; line-height: 1.5; padding: 15px; }
 
-  /* Botões do modal melhorados */
   .modal-footer { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 25px; padding-top: 20px; border-top: 1px solid var(--border); }
   .btn-cancel { display: flex; align-items: center; gap: 6px; padding: 12px 22px; border: 1px solid #cbd5e1; background: #fff; border-radius: 10px; font-weight: 600; font-size: 0.95rem; color: #475569; cursor: pointer; transition: all 0.2s; }
   .btn-cancel:hover { background: #f1f5f9; border-color: #94a3b8; color: #1e293b; }
@@ -229,10 +223,9 @@
 
   const TABELA = 'gerenciamento_igrejas_notasMusicais';
 
-  // ===== Estado da rolagem automática =====
   let autoScrollAtivo = false;
   let autoScrollInterval = null;
-  let velocidadeAutoScroll = 50; // pixels por segundo (ajustável)
+  let velocidadeAutoScroll = 50;
   let pausaPorInteracao = false;
 
   async function initCifras() {
@@ -242,9 +235,11 @@
   async function carregarCifras() {
     const container = document.getElementById('listaCifras');
     
+    // ✅ Soft delete: só músicas ativas
     const { data, error } = await db.from(TABELA)
       .select('*')
       .eq('igreja_id', IGREJA_ID)
+      .eq('ativo', true)
       .order('nomeMusica', { ascending: true });
 
     if (error) {
@@ -302,14 +297,11 @@
 
     let texto = m.sequencia || '';
 
-    // 1) Remove Zero-Width Space (\u200B) e outros caracteres invisíveis
     texto = texto.replace(/[\u200B-\u200D\uFEFF\u00A0]/g, ' ');
 
-    // Regex universal para acordes (aceita extensões com parênteses de qualquer tipo)
     const ACORDE = '[A-G][#b]?(?:m|maj|min|dim|aug|sus|add|M|°|ø)?(?:\\d+)?(?:[#b]?\\d+)?(?:\\([^)]*\\))?(?:\\/[A-G][#b]?)?';
     const ACORDE_REGEX = new RegExp('^' + ACORDE + '$');
 
-    // 2) Marca seções e acordes entre colchetes com placeholders
     const secoes = [];
     texto = texto.replace(/\[([^\]]+)\]/g, (match, conteudo) => {
       const partes = conteudo.trim().split(/\s+/);
@@ -321,7 +313,6 @@
       return `\u0000SEC${idx}\u0000`;
     });
 
-    // 3) Processa linha por linha
     const linhas = texto.split('\n').map(linha => {
       const partes = linha.split(/(\s+)/);
       const naoVazios = partes.filter(p => p.trim() !== '');
@@ -355,7 +346,6 @@
         }).join('');
       }
 
-      // Se a linha tem acordes no INÍCIO (antes da letra), destaca apenas eles
       let resultado = '';
       let aindaAcordes = true;
       for (const p of partes) {
@@ -388,11 +378,8 @@
     });
 
     texto = linhas.join('\n');
-
-    // 4) Substitui placeholders de seção
     texto = texto.replace(/\u0000SEC(\d+)\u0000/g, (m, i) => secoes[Number(i)]);
 
-    // 5) Destaca acordes logo após as seções
     texto = texto.replace(
       new RegExp('(<span class="secao">\\[[^\\]]+\\]</span>\\s*)(' + ACORDE + ')(?=\\s|$)', 'g'),
       '$1<span class="acorde">$2</span>'
@@ -400,20 +387,17 @@
 
     document.getElementById('viewConteudo').innerHTML = texto || 'Nenhuma cifra cadastrada.';
 
-    // Reseta a rolagem automática ao abrir
     pararAutoScroll();
     document.getElementById('cifraViewer').scrollTop = 0;
     document.getElementById('velocidadeLabel').textContent = velocidadeAutoScroll;
 
     openModal('modalVisualizar');
 
-    // Adiciona listener para pausar se o usuário rolar manualmente
     const viewer = document.getElementById('cifraViewer');
     viewer.addEventListener('wheel', pausarPorInteracaoManual, { passive: true });
     viewer.addEventListener('touchstart', pausarPorInteracaoManual, { passive: true });
   }
 
-  // ===== Controle de rolagem automática =====
   function toggleAutoScroll() {
     if (autoScrollAtivo) {
       pararAutoScroll();
@@ -424,7 +408,6 @@
 
   function iniciarAutoScroll() {
     const viewer = document.getElementById('cifraViewer');
-    // Se chegou ao fim, volta pro topo
     if (viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 2) {
       viewer.scrollTop = 0;
     }
@@ -444,17 +427,16 @@
         return;
       }
       const now = performance.now();
-      const delta = (now - lastTime) / 1000; // segundos
+      const delta = (now - lastTime) / 1000;
       lastTime = now;
 
       const passo = velocidadeAutoScroll * delta;
       viewer.scrollTop += passo;
 
-      // Se chegou ao final, para
       if (viewer.scrollTop + viewer.clientHeight >= viewer.scrollHeight - 1) {
         pararAutoScroll();
       }
-    }, 30); // ~33fps
+    }, 30);
   }
 
   function pararAutoScroll() {
@@ -472,7 +454,6 @@
   function pausarPorInteracaoManual() {
     if (autoScrollAtivo) {
       pausaPorInteracao = true;
-      // Retoma após 1,5s sem interação
       clearTimeout(window._retomarScrollTimer);
       window._retomarScrollTimer = setTimeout(() => {
         pausaPorInteracao = false;
@@ -490,9 +471,6 @@
     closeModal('modalVisualizar');
   }
 
-  // ==========================================
-  // CADASTRAR / EDITAR
-  // ==========================================
   function abrirModalCifra(id = null) {
     document.getElementById('formCifra').reset();
     document.getElementById('cifraId').value = id || '';
@@ -533,7 +511,8 @@
       escala: document.getElementById('cifraEscala').value,
       BPM: document.getElementById('cifraBpm').value,
       observacao: document.getElementById('cifraObservacao').value,
-      sequencia: document.getElementById('cifraTexto').value
+      sequencia: document.getElementById('cifraTexto').value,
+      ativo: true
     };
 
     let error;
@@ -558,10 +537,10 @@
   });
 
   async function excluirCifra(id) {
-    if (!confirm('Tem certeza que deseja excluir esta música?')) return;
-    const { error } = await db.from(TABELA).delete().eq('id', id);
+    if (!confirm('Desativar esta música? Ela não aparecerá mais no repertório.')) return;
+    const { error } = await db.from(TABELA).update({ ativo: false }).eq('id', id);
     if (error) {
-      alert('Erro ao excluir: ' + error.message);
+      alert('Erro ao desativar: ' + error.message);
       return;
     }
     await carregarCifras();

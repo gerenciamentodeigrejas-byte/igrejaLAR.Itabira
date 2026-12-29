@@ -28,6 +28,36 @@ let currentUser = null;
 
 function $(id) { return document.getElementById(id); }
 
+// ==========================================
+// UTILITÁRIOS GLOBAIS (antes duplicados em cada página)
+// ==========================================
+function formatarMoeda(v) {
+  if (v == null) return 'R$ 0,00';
+  return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function formatarDataBR(dataStr) {
+  if (!dataStr) return '';
+  const dataStrLimpa = String(dataStr).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dataStrLimpa)) {
+    const [ano, mes, dia] = dataStrLimpa.split('-');
+    return `${dia}/${mes}/${ano}`;
+  }
+  if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dataStrLimpa)) {
+    const [dia, mes, ano] = dataStrLimpa.split('/');
+    return `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/${ano}`;
+  }
+  return dataStrLimpa;
+}
+
+function escapeHtml(str) {
+  if (str == null) return '';
+  return String(str)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
 function go(page) {
   if (page.includes('.html') || page.includes('?')) {
     window.location.href = page;
@@ -62,6 +92,9 @@ async function loadMenu() {
       grupos[item.grupo].push(item);
     });
 
+    // ✅ Fallback para userPermissions
+    const perms = Array.isArray(window.userPermissions) ? window.userPermissions : [];
+
     let menuHtml = `
       <div class="sidebar">
         <div class="logo-area"><h2>⛪ Gestão Igreja</h2></div>
@@ -72,7 +105,7 @@ async function loadMenu() {
     for (const [nomeGrupo, itens] of Object.entries(grupos)) {
       if (nomeGrupo === 'Geral') continue; 
 
-      const itensPermitidos = itens.filter(i => window.userPermissions.includes(i.link));
+      const itensPermitidos = itens.filter(i => perms.includes(i.link));
       if (itensPermitidos.length === 0) continue;
 
       menuHtml += `
@@ -123,6 +156,11 @@ async function initLogin() {
       return;
     }
 
+    // ✅ Limpa cache de página pública ao logar
+    Object.keys(sessionStorage).forEach(k => {
+      if (k.startsWith('publica_')) sessionStorage.removeItem(k);
+    });
+
     window.location.href = "home.html"; 
   });
 }
@@ -141,16 +179,30 @@ async function requireAuth() {
   try {
     const { data: vinculo } = await db
       .from('gerenciamento_igrejas_usuarios')
-      .select('igreja_id, cargo_id')
+      .select('igreja_id, cargo_id, ativo')
       .eq('user_id', currentUser.id)
       .single();
 
-    if (vinculo) {
+    if (vinculo && vinculo.ativo !== false) {
       window.igrejaAtualId = vinculo.igreja_id;
       
       if (vinculo.cargo_id) {
-        const { data: cargo } = await db.from('gerenciamento_igrejas_cargos').select('permissoes').eq('id', vinculo.cargo_id).single();
-        if (cargo) window.userPermissions = cargo.permissoes || [];
+        const { data: cargo } = await db
+          .from('gerenciamento_igrejas_cargos')
+          .select('nome, permissoes')
+          .eq('id', vinculo.cargo_id)
+          .single();
+
+        if (cargo) {
+          window.userPermissions = cargo.permissoes || [];
+          window.cargoUsuario = (cargo.nome || '').trim();
+        } else {
+          window.userPermissions = ['home'];
+          window.cargoUsuario = '';
+        }
+      } else {
+        window.userPermissions = ['home'];
+        window.cargoUsuario = '';
       }
 
       const { data: menuDb } = await db
@@ -158,20 +210,21 @@ async function requireAuth() {
         .select('*')
         .eq('igreja_id', window.igrejaAtualId)
         .eq('visivel', true)
+        .eq('ativo', true)
         .order('ordem');
         
       window.menuSistema = menuDb || [];
 
     } else {
-      window.igrejaAtualId = 2;
-      window.userPermissions = ['home'];
-      window.menuSistema = [];
+      // ✅ Vínculo inexistente ou inativo → desloga
+      console.warn('Usuário sem vínculo ativo. Fazendo logout.');
+      await logout();
+      return false;
     }
   } catch (err) {
     console.error("Erro ao buscar dados:", err);
-    window.igrejaAtualId = 2;
-    window.userPermissions = ['home'];
-    window.menuSistema = [];
+    await logout();
+    return false;
   }
 
   const paginaAtual = document.body.dataset.page;
@@ -196,6 +249,9 @@ async function requireAuth() {
 
 async function logout() {
   await db.auth.signOut();
+  Object.keys(sessionStorage).forEach(k => {
+    if (k.startsWith('publica_')) sessionStorage.removeItem(k);
+  });
   window.location.replace("index.html");
 }
 
@@ -219,7 +275,6 @@ function injetarBotaoMobile() {
 
 async function pedirPermissaoNotificacao() {
   if (!("Notification" in window)) return;
-  
   if (Notification.permission === "default") {
     await Notification.requestPermission();
   }
@@ -278,25 +333,33 @@ async function iniciarSistemaDeNotificacoes() {
 // VERIFICAÇÃO DE PÁGINA PÚBLICA NO BANCO
 // ==========================================
 
-/**
- * Consulta a tabela gerenciamento_igrejas_menu para saber se
- * a página atual está marcada como pública (publica = true).
- * Usa sessionStorage como cache para evitar consultas repetidas.
- */
+const CACHE_PUBLICA_TTL_MS = 5 * 60 * 1000; // 5 minutos
+
 async function isPaginaPublica(page) {
   if (!page) return false;
 
   const cacheKey = `publica_${page}`;
   const cached = sessionStorage.getItem(cacheKey);
-  if (cached !== null) return cached === 'true';
+  const cachedTime = sessionStorage.getItem(`${cacheKey}_time`);
+
+  if (cached !== null && cachedTime) {
+    const idade = Date.now() - Number(cachedTime);
+    if (idade < CACHE_PUBLICA_TTL_MS) {
+      return cached === 'true';
+    }
+  }
 
   try {
+    // ✅ Filtra também por igreja_id
+    const igrejaId = window.igrejaAtualId || 2;
     const { data, error } = await db
       .from('gerenciamento_igrejas_menu')
       .select('id')
       .eq('link', page)
       .eq('publica', true)
       .eq('visivel', true)
+      .eq('ativo', true)
+      .eq('igreja_id', igrejaId)
       .limit(1);
 
     if (error) {
@@ -306,6 +369,7 @@ async function isPaginaPublica(page) {
 
     const result = data && data.length > 0;
     sessionStorage.setItem(cacheKey, result ? 'true' : 'false');
+    sessionStorage.setItem(`${cacheKey}_time`, String(Date.now()));
     return result;
   } catch (err) {
     console.error('Erro inesperado ao verificar página pública:', err);
@@ -316,7 +380,6 @@ async function isPaginaPublica(page) {
 document.addEventListener("DOMContentLoaded", async function () {
   const page = document.body.dataset.page;
 
-  // Tela de login
   if (page === "login" || $("loginForm")) {
     const { data: { session } } = await db.auth.getSession();
     if (session) {
@@ -327,34 +390,41 @@ document.addEventListener("DOMContentLoaded", async function () {
     return;
   }
 
-  // Verifica no banco se a página é pública
   const publica = await isPaginaPublica(page);
 
   if (publica) {
-    // Mesmo sendo pública, se houver sessão ativa, carrega o menu normalmente
     const { data: { session } } = await db.auth.getSession();
     if (session) {
       currentUser = session.user;
       window.currentUser = currentUser;
 
-      // Carrega vínculo/igreja/permissões/menu sem bloquear por permissão
       try {
         const { data: vinculo } = await db
           .from('gerenciamento_igrejas_usuarios')
-          .select('igreja_id, cargo_id')
+          .select('igreja_id, cargo_id, ativo')
           .eq('user_id', currentUser.id)
           .single();
 
-        if (vinculo) {
+        if (vinculo && vinculo.ativo !== false) {
           window.igrejaAtualId = vinculo.igreja_id;
 
           if (vinculo.cargo_id) {
             const { data: cargo } = await db
               .from('gerenciamento_igrejas_cargos')
-              .select('permissoes')
+              .select('nome, permissoes')
               .eq('id', vinculo.cargo_id)
               .single();
-            if (cargo) window.userPermissions = cargo.permissoes || [];
+
+            if (cargo) {
+              window.userPermissions = cargo.permissoes || [];
+              window.cargoUsuario = (cargo.nome || '').trim();
+            } else {
+              window.userPermissions = ['home'];
+              window.cargoUsuario = '';
+            }
+          } else {
+            window.userPermissions = ['home'];
+            window.cargoUsuario = '';
           }
 
           const { data: menuDb } = await db
@@ -362,6 +432,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             .select('*')
             .eq('igreja_id', window.igrejaAtualId)
             .eq('visivel', true)
+            .eq('ativo', true)
             .order('ordem');
 
           window.menuSistema = menuDb || [];
@@ -369,20 +440,20 @@ document.addEventListener("DOMContentLoaded", async function () {
           window.igrejaAtualId = 2;
           window.userPermissions = ['home'];
           window.menuSistema = [];
+          window.cargoUsuario = '';
         }
       } catch (err) {
         console.error("Erro ao buscar dados:", err);
         window.igrejaAtualId = 2;
         window.userPermissions = ['home'];
         window.menuSistema = [];
+        window.cargoUsuario = '';
       }
 
       await loadMenu();
-      if (page !== "home") {
-        injetarBotaoMobile();
-      }
+      if (page !== "home") injetarBotaoMobile();
     }
-    return; // libera acesso sem login
+    return;
   }
 
   if (page) {
@@ -390,9 +461,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     
     if (auth) {
       await loadMenu();
-      if (page !== "home") {
-        injetarBotaoMobile();
-      }
+      if (page !== "home") injetarBotaoMobile();
     }
     return; 
   }

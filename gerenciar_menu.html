@@ -61,7 +61,6 @@
           <input type="number" id="mOrdem" value="1">
         </div>
 
-        <!-- NOVO CAMPO: PÁGINA PÚBLICA -->
         <div class="field" style="margin-bottom:15px; display:flex; align-items:center; gap:10px; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
           <input type="checkbox" id="mPublica" style="width: 20px; height: 20px; cursor: pointer;">
           <label for="mPublica" style="margin:0; cursor: pointer; font-size:0.9rem;">Esta é uma Página Pública? (Não exige login)</label>
@@ -80,7 +79,12 @@
   let menus = [];
 
   async function carregarMenu() {
-    const { data } = await db.from('gerenciamento_igrejas_menu').select('*').eq('igreja_id', IGREJA_ID).order('ordem');
+    // ✅ Soft delete: só menus ativos
+    const { data } = await db.from('gerenciamento_igrejas_menu')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .eq('ativo', true)
+      .order('ordem');
     menus = data || [];
     document.getElementById('listaMenu').innerHTML = menus.map(m => `
       <div class="card">
@@ -120,7 +124,6 @@
     e.preventDefault();
     const id = document.getElementById('menuId').value;
     
-    // Pega o link e remove o ".html" se o usuário digitou por engano
     let linkLimpo = document.getElementById('mLink').value.trim();
     if (linkLimpo.endsWith('.html')) linkLimpo = linkLimpo.replace('.html', '');
 
@@ -131,7 +134,8 @@
       link: linkLimpo,
       grupo: document.getElementById('mGrupo').value,
       ordem: parseInt(document.getElementById('mOrdem').value),
-      publica: document.getElementById('mPublica').checked
+      publica: document.getElementById('mPublica').checked,
+      ativo: true
     };
 
     if (id) await db.from('gerenciamento_igrejas_menu').update(payload).eq('id', id);
@@ -142,8 +146,14 @@
   });
 
   async function excluir(id) {
-    if(!confirm('Excluir esta página do menu?')) return;
-    await db.from('gerenciamento_igrejas_menu').delete().eq('id', id);
+    if(!confirm('Desativar esta página do menu?')) return;
+    const { error } = await db.from('gerenciamento_igrejas_menu')
+      .update({ ativo: false })
+      .eq('id', id);
+    if (error) {
+      alert('Erro ao desativar: ' + error.message);
+      return;
+    }
     carregarMenu();
   }
 

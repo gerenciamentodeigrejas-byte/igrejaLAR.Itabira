@@ -67,8 +67,9 @@
   .btn-icon.warning:hover { background: #fef3c7; }
   .btn-icon.whatsapp { color: #25D366; border-color: #dcfce7; background: #f0fdf4; }
   .btn-icon.whatsapp:hover { background: #dcfce7; }
+  .btn-icon.link { color: #4f46e5; border-color: #c7d2fe; background: #eef2ff; }
+  .btn-icon.link:hover { background: #e0e7ff; }
 
-  /* Modais */
   .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
   .modal-overlay.active { display: flex; }
   .modal-content { background: #fff; border-radius: 16px; width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
@@ -294,9 +295,6 @@
 </div>
 
 <script>
-  // ==========================================
-  // USA O 'db' GLOBAL DO app.js (sem criar cliente próprio)
-  // ==========================================
   const IGREJA_ID = window.igrejaAtualId || 2;
 
   let escalas = [];
@@ -311,9 +309,6 @@
   let equipeObreiros = [];
   let secaoAtualAdd = '';
 
-  // ==========================================
-  // INICIALIZAÇÃO (espera o db global existir)
-  // ==========================================
   async function initEscalasPublicas() {
     const hoje = new Date();
     const mesAtual = String(hoje.getMonth() + 1).padStart(2, '0');
@@ -363,9 +358,6 @@
     if (funcoes) listaFuncoes = funcoes;
   }
 
-  // ==========================================
-  // TIPOS / VISITANTES
-  // ==========================================
   function mudarTipo(secao, tipo) {
     tiposSelecionados[secao] = tipo;
     const cap = secao.charAt(0).toUpperCase() + secao.slice(1);
@@ -388,9 +380,6 @@
     }
   }
 
-  // ==========================================
-  // EQUIPES (LOUVOR / DANÇA / OBREIROS)
-  // ==========================================
   function abrirModalEquipe(secao) {
     secaoAtualAdd = secao;
     document.getElementById('addMembroId').value = '';
@@ -459,39 +448,37 @@
     renderList(equipeObreiros, 'lista-obreiros', 'obreiros');
   }
 
-  // ==========================================
-  // LISTAGEM
-  // ==========================================
   async function carregarEscalas() {
-  const mesFiltro = document.getElementById('filtroMes').value;
-  const container = document.getElementById('listaEscalas');
-  container.innerHTML = '<p class="loading-box">Buscando escalas...</p>';
+    const mesFiltro = document.getElementById('filtroMes').value;
+    const container = document.getElementById('listaEscalas');
+    container.innerHTML = '<p class="loading-box">Buscando escalas...</p>';
 
-  let query = db.from('gerenciamento_igrejas_escala')
-    .select('*')
-    .eq('igreja_id', IGREJA_ID)
-    .order('data', { ascending: true });
+    // ✅ Soft delete: só escalas ativas
+    let query = db.from('gerenciamento_igrejas_escala')
+      .select('*')
+      .eq('igreja_id', IGREJA_ID)
+      .eq('ativo', true)
+      .order('data', { ascending: true });
 
-  if (mesFiltro) query = query.like('data', `${mesFiltro}%`);
+    if (mesFiltro) query = query.like('data', `${mesFiltro}%`);
 
-  const { data, error } = await query;
+    const { data, error } = await query;
 
-  if (error) {
-    console.error(error);
-    container.innerHTML = '<div class="empty-state"><div class="icon">❌</div><p>Erro ao carregar escalas.</p></div>';
-    return;
+    if (error) {
+      console.error(error);
+      container.innerHTML = '<div class="empty-state"><div class="icon">❌</div><p>Erro ao carregar escalas.</p></div>';
+      return;
+    }
+
+    const somenteQuartas = (data || []).filter(e => {
+      if (!e.data) return false;
+      const d = new Date(e.data + 'T00:00:00');
+      return d.getDay() === 3;
+    });
+
+    escalas = somenteQuartas;
+    renderizarListaPrincipal();
   }
-
-  // Filtro fixo: somente quarta-feira (getDay() === 3)
-  const somenteQuartas = (data || []).filter(e => {
-    if (!e.data) return false;
-    const d = new Date(e.data + 'T00:00:00');
-    return d.getDay() === 3;
-  });
-
-  escalas = somenteQuartas;
-  renderizarListaPrincipal();
-}
 
   function renderizarListaPrincipal() {
     const container = document.getElementById('listaEscalas');
@@ -552,9 +539,6 @@
     }).join('');
   }
 
-  // ==========================================
-  // COMPARTILHAR WHATSAPP
-  // ==========================================
   async function compartilharWhatsApp(id) {
     const e = escalas.find(x => String(x.id) === String(id));
     if (!e) return;
@@ -606,9 +590,6 @@
     }
   }
 
-  // ==========================================
-  // CONCLUIR / REABRIR
-  // ==========================================
   async function toggleConcluido(id, novoEstado) {
     const { error } = await db
       .from('gerenciamento_igrejas_escala')
@@ -622,9 +603,6 @@
     await carregarEscalas();
   }
 
-  // ==========================================
-  // MODAL DE ESCALA (NOVO / EDITAR)
-  // ==========================================
   function abrirModalEscala(id = null) {
     document.getElementById('formEscala').reset();
     document.getElementById('escalaId').value = id || '';
@@ -699,9 +677,6 @@
     openModal('modalEscala');
   }
 
-  // ==========================================
-  // SALVAR ESCALA
-  // ==========================================
   document.getElementById('formEscala').addEventListener('submit', async (e) => {
     e.preventDefault();
 
@@ -742,7 +717,8 @@
 
       louvor: formatarEquipeParaSalvar(equipeLouvor),
       danca: formatarEquipeParaSalvar(equipeDanca),
-      obreiros: formatarEquipeParaSalvar(equipeObreiros)
+      obreiros: formatarEquipeParaSalvar(equipeObreiros),
+      ativo: true
     };
 
     let error;
@@ -766,25 +742,18 @@
     await carregarEscalas();
   });
 
-  // ==========================================
-  // EXCLUIR ESCALA
-  // ==========================================
   async function excluirEscala(id) {
-    if (!confirm('Tem certeza que deseja excluir esta escala?')) return;
-    const { error } = await db.from('gerenciamento_igrejas_escala').delete().eq('id', id);
-    if (error) { alert('Erro ao excluir: ' + error.message); return; }
+    if (!confirm('Desativar esta escala? Ela não aparecerá mais na lista.')) return;
+    const { error } = await db.from('gerenciamento_igrejas_escala')
+      .update({ ativo: false })
+      .eq('id', id);
+    if (error) { alert('Erro ao desativar: ' + error.message); return; }
     await carregarEscalas();
   }
 
-  // ==========================================
-  // MODAIS
-  // ==========================================
   function openModal(id) { document.getElementById(id).classList.add('active'); }
   function closeModal(id) { document.getElementById(id).classList.remove('active'); }
 
-  // ==========================================
-  // START (espera o 'db' do app.js ficar disponível)
-  // ==========================================
   document.addEventListener('DOMContentLoaded', () => {
     let tentativas = 0;
     const verificar = setInterval(() => {
