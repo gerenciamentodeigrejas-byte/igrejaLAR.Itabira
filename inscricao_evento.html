@@ -130,6 +130,69 @@
   #closedScreen, #loadingScreen { display: none; padding: 50px 25px; text-align: center; }
   #closedScreen h2 { color: #ef4444; font-size: 24px; margin-bottom: 10px; }
   #closedScreen p { color: var(--text-muted); font-size: 15px; }
+
+  /* Controle de quantidade com + e - */
+  .qtd-control {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #f9fafb;
+  }
+  .qtd-control:focus-within {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+  }
+  .qtd-control button {
+    background: #eef2ff;
+    color: #4f46e5;
+    border: none;
+    width: 48px;
+    height: 48px;
+    font-size: 1.4rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .qtd-control button:hover { background: #e0e7ff; }
+  .qtd-control button:active { background: #c7d2fe; }
+  .qtd-control button:disabled { background: #f1f5f9; color: #cbd5e1; cursor: not-allowed; }
+  .qtd-control input {
+    flex: 1;
+    border: none;
+    border-left: 1px solid var(--border-color);
+    border-right: 1px solid var(--border-color);
+    border-radius: 0;
+    text-align: center;
+    font-size: 1.1rem;
+    font-weight: 700;
+    background: white;
+    height: 48px;
+    padding: 0 8px;
+    outline: none;
+    box-shadow: none;
+    min-width: 0;
+  }
+  .qtd-control input:focus {
+    border-color: var(--border-color);
+    box-shadow: none;
+    background: white;
+  }
+  .qtd-control input::-webkit-outer-spin-button,
+  .qtd-control input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .qtd-control input[type=number] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
 </style>
 </head>
 <body data-page="inscricao_evento">
@@ -301,20 +364,17 @@
   const urlParams = new URLSearchParams(window.location.search);
   const eventoIdUrl = urlParams.get('evento_id');
 
-  // ✅ Sempre leva para a página de edição daquele evento
   function irParaEdicao() {
     if (!eventoAtual) return;
     const urlBase = window.location.href.split('?')[0].replace('inscricao_evento.html', '');
     window.location.href = `${urlBase}editar_inscricao.html?evento_id=${eventoAtual.id}`;
   }
 
-  // ✅ Mostra o formulário de inscrição
   function mostrarFormularioInscricao() {
     document.getElementById('escolhaScreen').style.display = 'none';
     document.getElementById('formScreen').style.display = 'block';
   }
 
-  // ✅ Volta para a tela de escolha
   function voltarEscolha() {
     document.getElementById('formScreen').style.display = 'none';
     document.getElementById('escolhaScreen').style.display = 'block';
@@ -509,9 +569,14 @@
         `;
       } else if (tipo === 'grupo_pessoas') {
         html += `
-          <input type="number" class="resposta-input qtd-pessoas" data-pergunta-id="${perguntaId}"
-                 required placeholder="Quantidade" min="0" max="20"
-                 oninput="gerarNomesGrupo(this)">
+          <div class="qtd-control">
+            <button type="button" onclick="alterarQtdGrupo(this, -1)" aria-label="Diminuir quantidade">−</button>
+            <input type="number" class="resposta-input qtd-pessoas" data-pergunta-id="${perguntaId}"
+                   required placeholder="0" min="0" max="20" value="0"
+                   oninput="gerarNomesGrupo(this)"
+                   onblur="corrigirQtdGrupo(this)">
+            <button type="button" onclick="alterarQtdGrupo(this, 1)" aria-label="Aumentar quantidade">+</button>
+          </div>
           <div class="grupo-pessoas-box" style="display: none;">
             <p style="font-size: 0.75rem; color: #64748b; margin-bottom: 10px;">Nomes das pessoas:</p>
             <div class="inputs-nomes"></div>
@@ -527,6 +592,29 @@
     });
 
     container.innerHTML = html;
+  }
+
+  // Botão + / − do controle de quantidade
+  function alterarQtdGrupo(btn, delta) {
+    const controle = btn.closest('.qtd-control');
+    const input = controle.querySelector('.qtd-pessoas');
+    let atual = parseInt(input.value) || 0;
+    let novo = atual + delta;
+    if (novo < 0) novo = 0;
+    if (novo > 20) novo = 20;
+    input.value = novo;
+    gerarNomesGrupo(input);
+  }
+
+  // Se o usuário apagar o valor manualmente, no blur corrige
+  function corrigirQtdGrupo(input) {
+    let v = parseInt(input.value);
+    if (isNaN(v) || v < 0) v = 0;
+    if (v > 20) v = 20;
+    if (String(v) !== input.value) {
+      input.value = v;
+      gerarNomesGrupo(input);
+    }
   }
 
   function verificarCondicional(selectElement, perguntaExtra) {
@@ -545,13 +633,22 @@
   }
 
   function gerarNomesGrupo(inputQtd) {
-    const qtd = parseInt(inputQtd.value) || 0;
+    let qtd = parseInt(inputQtd.value) || 0;
+    if (qtd < 0) qtd = 0;
+    if (qtd > 20) qtd = 20;
+    if (String(qtd) !== inputQtd.value && inputQtd.value !== '') {
+      inputQtd.value = qtd;
+    }
+
     const grupo = inputQtd.closest('.pergunta-grupo');
     const textoPergunta = grupo.getAttribute('data-texto') || '';
 
     const box = grupo.querySelector('.grupo-pessoas-box');
     const containerNomes = grupo.querySelector('.inputs-nomes');
     const nomePrincipal = document.getElementById('nome').value.trim();
+
+    // Preserva nomes já digitados ao aumentar/diminuir
+    const existentes = Array.from(containerNomes.querySelectorAll('.input-nome-acompanhante')).map(i => i.value.trim());
 
     if (qtd > 0) {
       box.style.display = 'block';
@@ -561,13 +658,16 @@
       const ehGrupoAdultos = textoPergunta.includes('adulto');
 
       if (ehGrupoAdultos) {
-        html += `<input type="text" class="input-nome-acompanhante" value="${nomePrincipal}" placeholder="Nome do adulto 1">`;
+        const valor1 = existentes[0] || nomePrincipal;
+        html += `<input type="text" class="input-nome-acompanhante" value="${escapeHtml(valor1)}" placeholder="Nome do adulto 1">`;
         for (let i = 2; i <= qtd; i++) {
-          html += `<input type="text" class="input-nome-acompanhante" placeholder="Nome do adulto ${i}" required>`;
+          const valor = existentes[i - 1] || '';
+          html += `<input type="text" class="input-nome-acompanhante" value="${escapeHtml(valor)}" placeholder="Nome do adulto ${i}" required>`;
         }
       } else {
         for (let i = 1; i <= qtd; i++) {
-          html += `<input type="text" class="input-nome-acompanhante" placeholder="Nome da pessoa ${i}" required>`;
+          const valor = existentes[i - 1] || '';
+          html += `<input type="text" class="input-nome-acompanhante" value="${escapeHtml(valor)}" placeholder="Nome da pessoa ${i}" required>`;
         }
       }
 
@@ -576,6 +676,14 @@
       box.style.display = 'none';
       containerNomes.innerHTML = '';
     }
+  }
+
+  function escapeHtml(str) {
+    if (str == null) return '';
+    return String(str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
   }
 
   document.getElementById('inscricaoForm').addEventListener('submit', async (e) => {
