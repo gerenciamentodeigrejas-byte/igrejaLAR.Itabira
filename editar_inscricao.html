@@ -55,7 +55,6 @@
   .bloqueado h2 { color: #ef4444; margin-bottom: 10px; }
   .bloqueado p { color: var(--text-muted); }
 
-  /* Controle de quantidade com + e - */
   .qtd-control {
     display: flex;
     align-items: center;
@@ -108,7 +107,6 @@
     box-shadow: none;
     background: white;
   }
-  /* Remove as setinhas do input number dentro do controle */
   .qtd-control input::-webkit-outer-spin-button,
   .qtd-control input::-webkit-inner-spin-button {
     -webkit-appearance: none;
@@ -419,6 +417,15 @@
 
     renderizarPerguntasEdicao();
 
+    // ✅ Chama gerarNomesGrupo para cada grupo_pessoas com quantidade > 0
+    // para que os nomes já salvos apareçam preenchidos
+    setTimeout(() => {
+      document.querySelectorAll('.qtd-pessoas').forEach(input => {
+        const qtd = parseInt(input.value) || 0;
+        if (qtd > 0) gerarNomesGrupo(input);
+      });
+    }, 0);
+
     const { data: historico, error: errHist } = await supabaseClient
       .from('gerenciamento_igrejas_inscritos_historico')
       .select('*')
@@ -495,9 +502,7 @@
           </div>
           <div class="grupo-pessoas-box" style="display: ${qtd > 0 ? 'block' : 'none'};">
             <p style="font-size: 0.75rem; color: #64748b; margin-bottom: 10px;">Nomes das pessoas:</p>
-            <div class="inputs-nomes">
-              ${nomes.map((n, i) => `<input type="text" class="input-nome-acompanhante" value="${escapeHtml(n)}" placeholder="Nome da pessoa ${i+1}">`).join('')}
-            </div>
+            <div class="inputs-nomes"></div>
           </div>
         `;
       } else {
@@ -509,7 +514,6 @@
     container.innerHTML = html;
   }
 
-  // Botão + / − do controle de quantidade
   function alterarQtdGrupo(btn, delta) {
     const controle = btn.closest('.qtd-control');
     const input = controle.querySelector('.qtd-pessoas');
@@ -521,7 +525,6 @@
     gerarNomesGrupo(input);
   }
 
-  // Se o usuário apagar o valor manualmente, no blur volta para 0
   function corrigirQtdGrupo(input) {
     let v = parseInt(input.value);
     if (isNaN(v) || v < 0) v = 0;
@@ -558,6 +561,19 @@
     const box = grupo.querySelector('.grupo-pessoas-box');
     const containerNomes = grupo.querySelector('.inputs-nomes');
     const existentes = Array.from(containerNomes.querySelectorAll('.input-nome-acompanhante')).map(i => i.value.trim());
+
+    // Se estamos carregando do banco (containerNomes vazio) e há resposta salva,
+    // precisamos dos nomes salvos para preencher
+    if (existentes.length === 0) {
+      const perguntaId = parseInt(grupo.getAttribute('data-id'));
+      const respostaSalva = respostasAtuais.find(r => r.pergunta_id === perguntaId)?.resposta || '';
+      if (respostaSalva && respostaSalva !== '0') {
+        const nomesSalvos = respostaSalva.split(',').map(n => n.trim()).filter(Boolean);
+        for (let i = 0; i < qtd; i++) {
+          existentes[i] = nomesSalvos[i] || '';
+        }
+      }
+    }
 
     if (qtd > 0) {
       box.style.display = 'block';
@@ -681,6 +697,13 @@
       respostasAtuais = respostasNovas || [];
 
       renderizarPerguntasEdicao();
+
+      setTimeout(() => {
+        document.querySelectorAll('.qtd-pessoas').forEach(input => {
+          const qtd = parseInt(input.value) || 0;
+          if (qtd > 0) gerarNomesGrupo(input);
+        });
+      }, 0);
 
       const { data: historico } = await supabaseClient
         .from('gerenciamento_igrejas_inscritos_historico')

@@ -647,7 +647,6 @@
     const containerNomes = grupo.querySelector('.inputs-nomes');
     const nomePrincipal = document.getElementById('nome').value.trim();
 
-    // Preserva nomes já digitados ao aumentar/diminuir
     const existentes = Array.from(containerNomes.querySelectorAll('.input-nome-acompanhante')).map(i => i.value.trim());
 
     if (qtd > 0) {
