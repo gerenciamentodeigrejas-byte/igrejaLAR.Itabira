@@ -224,8 +224,9 @@
       document.getElementById('countdownGrid').style.display = 'none';
       document.getElementById('overlayFinal').classList.remove('ativo');
 
-      const anoAlvo = dataAlvo.getFullYear();
-      document.getElementById('tituloFeliz').textContent = `Feliz ${anoAlvo}!`;
+      // ✅ SEMPRE mostra o ano seguinte ao ano atual
+      const anoSeguinte = new Date().getFullYear() + 1;
+      document.getElementById('tituloFeliz').textContent = `Feliz ${anoSeguinte}!`;
       document.getElementById('felizAno').classList.add('ativo');
 
       if (!comemoracaoIniciada) {
